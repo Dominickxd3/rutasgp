@@ -81,7 +81,11 @@ export function OrderAssignmentPage() {
       try {
         const result = await dispatchRequest<Board>( '?date=' + encodeURIComponent(date), { signal: controller.signal });
         if (!controller.signal.aborted) {
-          setBoard(result);
+          // Los vehículos CEL-xxxx son los propios celulares (solo guardan su recorrido para
+          // compararlo con el camión); no cargan pedidos, así que no se ofrecen aquí.
+          // Se conservan solo si por algún motivo ya tienen pedidos a bordo.
+          setBoard({ ...result, vehicles: result.vehicles.filter(vehicle =>
+            !vehicle.placa.toUpperCase().startsWith('CEL-') || vehicle.pedidos_a_bordo > 0) });
           setSelection(current => current.filter(id => result.orders.some(order => order.id_pedido === id && order.puede_cargar)));
           setError('');
           setUpdatedAt(new Date());
