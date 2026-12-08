@@ -90,7 +90,10 @@ export function AppLayout() {
       {/* Main Workspace: White Content Panel + Full-width Map */}
       <div className={`app-workspace ${panelOpen ? 'has-open-content-panel' : ''}`}>
         <aside
-          className={`app-content-panel ${!panelOpen ? 'is-collapsed' : ''}`}
+          className={`app-content-panel ${!panelOpen ? 'is-collapsed' : ''} ${
+            // La bandeja de despacho necesita espacio para revisar cientos de pedidos
+            location.pathname.startsWith('/distribucion/asignacion') ? 'app-content-panel--wide' : ''
+          }`}
           aria-label="Panel de información del módulo"
         >
           <Outlet />

@@ -1058,6 +1058,15 @@ input {
   }
 }
 
+// Bandeja de despacho: panel ancho en escritorio, dejando el mapa a la derecha.
+// En pantallas angostas el panel ya ocupa todo el ancho (ver media query).
+@media (min-width: 901px) {
+  .app-content-panel.app-content-panel--wide {
+    flex-basis: min(980px, 64vw);
+    width: min(980px, 64vw);
+  }
+}
+
 .app-panel-expand-btn {
   position: absolute;
   top: 76px;
@@ -1476,7 +1485,9 @@ input {
     width: 100vw;
     position: absolute;
     inset: 0;
-    z-index: 200;
+    // Encima de los controles del mapa (z-index 500), que si no tapan los
+    // botones inferiores del panel cuando este cubre toda la pantalla.
+    z-index: 600;
   }
 
   .map-floating-trip-card {
