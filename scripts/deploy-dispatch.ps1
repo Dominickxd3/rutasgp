@@ -8,7 +8,9 @@ $archivos = @(
     'api\src\orders\orders.module.ts',
     'api\src\orders\dispatch.controller.ts',
     'web\src\features\asignacion-pedidos\pages\OrderAssignmentPage.tsx',
-    'web\src\features\asignacion-pedidos\pages\dispatch.scss'
+    'web\src\features\asignacion-pedidos\pages\dispatch.scss',
+    'web\src\layout\AppLayout.tsx',
+    'web\src\styles\_shell.scss'
 )
 foreach ($archivo in $archivos) {
     if (!(Test-Path -LiteralPath (Join-Path $origen $archivo))) { throw "Falta $archivo en el checkout." }
