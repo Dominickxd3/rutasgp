@@ -39,6 +39,10 @@ export function AppLayout() {
 
   const [panelOpen, setPanelOpen] = useState(true);
   const [kpisOpen, setKpisOpen] = useState(false);
+  // La bandeja de despacho ocupa todo el espacio; el mapa se abre solo cuando se pide
+  const isDispatch = location.pathname.startsWith('/distribucion/asignacion');
+  const [dispatchMap, setDispatchMap] = useState(false);
+  const hideMap = isDispatch && !dispatchMap && panelOpen;
 
   const sections = useMemo(
     () =>
@@ -88,12 +92,15 @@ export function AppLayout() {
       />
 
       {/* Main Workspace: White Content Panel + Full-width Map */}
-      <div className={`app-workspace ${panelOpen ? 'has-open-content-panel' : ''}`}>
+      <div className={`app-workspace ${panelOpen ? 'has-open-content-panel' : ''} ${hideMap ? 'is-map-hidden' : ''}`}>
         <aside
-          className={`app-content-panel ${!panelOpen ? 'is-collapsed' : ''}`}
+          className={`app-content-panel ${!panelOpen ? 'is-collapsed' : ''} ${
+            // La bandeja de despacho necesita espacio para revisar cientos de pedidos
+            isDispatch ? (dispatchMap ? 'app-content-panel--wide' : 'app-content-panel--full') : ''
+          }`}
           aria-label="Panel de información del módulo"
         >
-          <Outlet />
+          <Outlet context={{ mapVisible: dispatchMap, toggleMap: () => setDispatchMap(value => !value) }} />
         </aside>
 
         <MonitoringMap />
