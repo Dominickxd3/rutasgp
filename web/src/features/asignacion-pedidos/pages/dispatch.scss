@@ -54,6 +54,10 @@ $accent-soft: #e0f2fe;
 .dispatch-eyebrow { margin: 0; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: $muted; }
 .dispatch-updated { margin: .15rem 0 0; font-size: .72rem; color: $muted; }
 .dispatch-date { flex-shrink: 0; width: 10rem; }
+.dispatch-head__actions { display: flex; align-items: flex-end; gap: .5rem; flex-shrink: 0; }
+.dispatch-mapbtn { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+// En móvil la barra superior ya tiene el botón Mapa
+@media (max-width: 900px) { .dispatch-mapbtn { display: none; } }
 
 .dispatch-tabs {
   display: flex;
@@ -85,6 +89,7 @@ $accent-soft: #e0f2fe;
     &.is-active { background: #fff; color: $ink; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
   }
 }
+.dispatch-tab__short { display: none; }
 
 .dispatch-count {
   min-width: 1.4rem;
@@ -359,7 +364,10 @@ $accent-soft: #e0f2fe;
   .dispatch-head { padding: .75rem .75rem .5rem; align-items: center; h1 { font-size: 1rem; } }
   .dispatch-eyebrow { display: none; }
   .dispatch-date { width: 9.5rem; font-size: 0; gap: 0; } // la etiqueta queda solo para lectores
-  .dispatch-tabs { margin: 0 .75rem; button { padding: .4rem .55rem; font-size: .76rem; } }
+  // Etiquetas cortas para que las tres pestañas entren sin desplazamiento lateral
+  .dispatch-tabs { margin: 0 .75rem; button { flex: 1 1 0; min-width: 0; padding: .4rem .45rem; font-size: .76rem; } }
+  .dispatch-tab__long { display: none; }
+  .dispatch-tab__short { display: inline; }
 
   // Búsqueda + botón Filtros; los tres filtros se despliegan al pulsarlo
   .dispatch-filters { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: .6rem .75rem .2rem; }

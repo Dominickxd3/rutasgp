@@ -1058,12 +1058,23 @@ input {
   }
 }
 
-// Bandeja de despacho: panel ancho en escritorio, dejando el mapa a la derecha.
+// Bandeja de despacho en escritorio: ocupa todo el espacio y el mapa queda oculto
+// (sigue montado con ancho 0). Con "Ver mapa" vuelve a un panel ancho junto al mapa.
 // En pantallas angostas el panel ya ocupa todo el ancho (ver media query).
 @media (min-width: 901px) {
+  .app-content-panel.app-content-panel--full {
+    flex: 1 1 auto;
+    width: auto;
+    border-right: none;
+  }
   .app-content-panel.app-content-panel--wide {
     flex-basis: min(980px, 64vw);
     width: min(980px, 64vw);
+  }
+  .app-workspace.is-map-hidden .app-map {
+    flex: 0 0 0;
+    width: 0;
+    visibility: hidden;
   }
 }
 

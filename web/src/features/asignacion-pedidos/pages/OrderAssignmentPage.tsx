@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { API_BASE_URL } from '../../flota/services/fleet.service';
 import './dispatch.scss';
 
@@ -16,6 +17,8 @@ type Cancelled = {
 };
 type Board = { orders: Order[]; vehicles: Vehicle[]; cancelled: Cancelled[] };
 type View = 'orders' | 'vehicles' | 'cancelled';
+
+type LayoutContext = { mapVisible?: boolean; toggleMap?: () => void } | undefined;
 
 const MAX_SELECTION = 100;
 const key = import.meta.env.VITE_API_KEY?.trim();
@@ -53,6 +56,7 @@ function TruckTag({ plate }: { plate: string | null }) {
 }
 
 export function OrderAssignmentPage() {
+  const layout = useOutletContext<LayoutContext>();
   const [date, setDate] = useState(today);
   const [board, setBoard] = useState<Board>();
   const [filters, setFilters] = useState({ supervisor: '', group: '', route: '' });
@@ -151,10 +155,10 @@ export function OrderAssignmentPage() {
     }
   }
 
-  const tabs: Array<[View, string, number | undefined]> = [
-    ['orders', 'Listos para despacho', board?.orders.length],
-    ['vehicles', 'Por camión', board?.vehicles.filter(vehicle => vehicle.pedidos_a_bordo > 0).length],
-    ['cancelled', 'Pedidos anulados', board?.cancelled.length],
+  const tabs: Array<[View, string, string, number | undefined]> = [
+    ['orders', 'Listos para despacho', 'Listos', board?.orders.length],
+    ['vehicles', 'Por camión', 'Por camión', board?.vehicles.filter(vehicle => vehicle.pedidos_a_bordo > 0).length],
+    ['cancelled', 'Pedidos anulados', 'Anulados', board?.cancelled.length],
   ];
 
   return <section className="dispatch">
@@ -166,15 +170,23 @@ export function OrderAssignmentPage() {
           {updatedAt ? 'Actualizado ' + formatTime.format(updatedAt) + ' · se actualiza cada 15 s' : 'Cargando despacho…'}
         </p>
       </div>
+      <div className="dispatch-head__actions">
+      {layout?.toggleMap && <button type="button" className="dispatch-btn dispatch-mapbtn" aria-pressed={!!layout.mapVisible}
+        onClick={layout.toggleMap}>
+        <i className={layout.mapVisible ? 'pi pi-times' : 'pi pi-map'} aria-hidden="true" />
+        {layout.mapVisible ? 'Ocultar mapa' : 'Ver mapa'}
+      </button>}
       <label className="dispatch-date">Fecha<input type="date" value={date} disabled={saving} onChange={event => {
         setDate(event.target.value); setBoard(undefined); setSelection([]); setNotice(''); setUpdatedAt(null);
       }} /></label>
+      </div>
     </header>
 
     <nav className="dispatch-tabs" role="tablist" aria-label="Vista de despacho">
-      {tabs.map(([id, label, count]) => <button key={id} type="button" role="tab" aria-selected={view === id}
+      {tabs.map(([id, label, short, count]) => <button key={id} type="button" role="tab" aria-selected={view === id} title={label}
         className={view === id ? 'is-active' : ''} onClick={() => setView(id)}>
-        {label}{count !== undefined && <span className="dispatch-count">{count}</span>}
+        <span className="dispatch-tab__long">{label}</span><span className="dispatch-tab__short" aria-hidden="true">{short}</span>
+        {count !== undefined && <span className="dispatch-count">{count}</span>}
       </button>)}
     </nav>
 
