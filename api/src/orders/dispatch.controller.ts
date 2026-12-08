@@ -1,6 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Header, Headers, Post, Query, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, Post, Query } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../database/database.service';
 import { sqlRequest } from '../database/sql-request';
@@ -8,33 +6,11 @@ import { orderRange } from './orders.validation';
 
 @Controller('orders/dispatch')
 export class DispatchController {
-  constructor(private readonly database: DatabaseService, private readonly config: ConfigService) {}
-
-  private operator(authorization?: string): string {
-    const match = /^Basic ([A-Za-z0-9+/=]{1,1024})$/i.exec(authorization ?? '');
-    const decoded = match ? Buffer.from(match[1], 'base64').toString('utf8') : '';
-    const separator = decoded.indexOf(':');
-    const user = separator > 0 ? decoded.slice(0, separator) : '';
-    const password = separator > 0 ? decoded.slice(separator + 1) : '';
-    let operators: Record<string, string>;
-    try {
-      operators = JSON.parse(this.config.get<string>('DISPATCH_OPERATORS') ?? '{}');
-    } catch {
-      throw new ServiceUnavailableException('Configuración de despacho inválida.');
-    }
-    const digest = operators && typeof operators === 'object' && Object.hasOwn(operators, user) ? operators[user] : '';
-    if (!/^[a-zA-Z0-9._-]{1,64}$/.test(user) || !password || typeof digest !== 'string' ||
-        !/^[0-9a-f]{64}$/i.test(digest) ||
-        !timingSafeEqual(createHash('sha256').update(password).digest(), Buffer.from(digest, 'hex'))) {
-      throw new UnauthorizedException('Credenciales de despacho inválidas.');
-    }
-    return user;
-  }
+  constructor(private readonly database: DatabaseService) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  async list(@Headers('authorization') authorization: string | undefined, @Query('date') date?: string) {
-    this.operator(authorization);
+  async list(@Query('date') date?: string) {
     const period = orderRange(date, date);
     const request = sqlRequest(await this.database.pool, 30_000)
       .input('Desde', sql.Date, new Date(date! + 'T00:00:00Z'))
@@ -52,9 +28,7 @@ export class DispatchController {
 
   @Post('load')
   @Header('Cache-Control', 'no-store')
-  async load(@Headers('authorization') authorization: string | undefined,
-    @Body() body?: { orders?: unknown; vehicle?: unknown; previousVehicle?: unknown }) {
-    const operator = this.operator(authorization);
+  async load(@Body() body?: { orders?: unknown; vehicle?: unknown; previousVehicle?: unknown }) {
     const id = (value: unknown): value is number =>
       typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647;
     const orders = body?.orders;
@@ -71,7 +45,7 @@ export class DispatchController {
         .input('Pedidos', sql.Xml, '<pedidos>' + orders.map(value => '<id>' + value + '</id>').join('') + '</pedidos>')
         .input('Vehiculo', sql.Int, vehicle)
         .input('VehiculoAnterior', sql.Int, previous)
-        .input('Usuario', sql.NVarChar(128), operator)
+        .input('Usuario', sql.NVarChar(128), 'web-despacho')
         .input('SoloValidar', sql.Bit, false)
         .execute('dbo.sp_RegistrarCargaPedidos');
       return result.recordset;

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 import { API_BASE_URL } from '../../flota/services/fleet.service';
 import './dispatch.scss';
 
@@ -18,11 +17,11 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' 
 const routeOf = (order: Order) => order.ruta_entrega?.startsWith('094')
   ? order.ruta_entrega.slice(3).trim() : order.ruta_cliente?.trim();
 
-async function dispatchRequest<T>(authorization: string, path: string, init?: RequestInit): Promise<T> {
+async function dispatchRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(API_BASE_URL + '/orders/dispatch' + path, {
     ...init,
     cache: 'no-store',
-    headers: { Accept: 'application/json', Authorization: authorization,
+    headers: { Accept: 'application/json',
       ...(key ? { 'x-api-key': key } : {}), ...init?.headers },
   });
   if (!response.ok) {
@@ -33,7 +32,6 @@ async function dispatchRequest<T>(authorization: string, path: string, init?: Re
 }
 
 export function OrderAssignmentPage() {
-  const [auth, setAuth] = useState('');
   const [date, setDate] = useState(today);
   const [board, setBoard] = useState<Board>();
   const [filters, setFilters] = useState({ supervisor: '', group: '', route: '' });
@@ -46,12 +44,12 @@ export function OrderAssignmentPage() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    if (!auth || !date) return;
+    if (!date) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function refresh() {
       try {
-        const result = await dispatchRequest<Board>(auth, '?date=' + encodeURIComponent(date), { signal: controller.signal });
+        const result = await dispatchRequest<Board>( '?date=' + encodeURIComponent(date), { signal: controller.signal });
         if (!controller.signal.aborted) {
           setBoard(result);
           setSelection(current => current.filter(id => result.orders.some(order => order.id_pedido === id && order.puede_cargar)));
@@ -65,7 +63,7 @@ export function OrderAssignmentPage() {
     }
     void refresh();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [auth, date, generation]);
+  }, [date, generation]);
 
   const orders = board?.orders ?? [];
   const filterOptions = useMemo(() => ({
@@ -83,23 +81,13 @@ export function OrderAssignmentPage() {
   const selectable = visible.filter(order => order.puede_cargar);
   const selectedTruck = board?.vehicles.find(vehicle => String(vehicle.id_vehiculo) === truck && vehicle.activo);
 
-  function login(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!window.isSecureContext) { setError('Abra despacho por HTTPS o desde localhost.'); return; }
-    const data = new FormData(event.currentTarget);
-    const bytes = new TextEncoder().encode(String(data.get('user')) + ':' + String(data.get('password')));
-    setAuth('Basic ' + btoa(String.fromCharCode(...bytes)));
-    setError('');
-    event.currentTarget.reset();
-  }
-
   async function assign(nextVehicle: number | null) {
     if (!selection.length || selectedOrders.length !== selection.length || saving || !sameSource) return;
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      await dispatchRequest(auth, '/load', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      await dispatchRequest('/load', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orders: selection, vehicle: nextVehicle, previousVehicle: previous }) });
       setSelection([]);
       setNotice(nextVehicle === null ? 'Carga retirada.' : 'Carga confirmada.');
@@ -112,16 +100,10 @@ export function OrderAssignmentPage() {
   }
 
   return <section className="dispatch">
-    <header><h1>Asignación de pedidos</h1>
-      {auth && <button type="button" disabled={saving} onClick={() => { setAuth(''); setBoard(undefined); setSelection([]); setError(''); setNotice(''); }}>Cerrar acceso</button>}
-    </header>
+    <header><h1>Asignación de pedidos</h1></header>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {!auth ? <form className="dispatch-controls" onSubmit={login}>
-      <label>Usuario de despacho<input name="user" autoComplete="username" maxLength={64} required /></label>
-      <label>Clave de despacho<input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>
-      <button type="submit">Abrir despacho</button>
-    </form> : <>
+    <>
       <div className="dispatch-controls">
         <label>Fecha<input type="date" value={date} disabled={saving} onChange={event => {
           setDate(event.target.value); setBoard(undefined); setSelection([]); setNotice('');
@@ -174,6 +156,6 @@ export function OrderAssignmentPage() {
         <tbody>{board.cancelled.map(item => <tr key={item.id_pedido_erp}>
           <td>{item.numero || item.id_pedido_erp}</td><td>{item.notificacion}</td><td>{item.placa_anterior || '—'}</td></tr>)}</tbody>
       </table>{!board.cancelled.length && <p>No hay pedidos anulados para la fecha.</p>}</div>}
-    </>}
+    </>
   </section>;
 }
