@@ -30,3 +30,24 @@
   th, td { padding: .6rem; text-align: left; border-bottom: 1px solid var(--surface-border, #a3aebb); }
   th { background: var(--surface-ground, #edf2f7); }
 }
+
+.dispatch-orders {
+  small { display: block; margin-top: .2rem; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    table, tbody { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr;
+      row-gap: .2rem;
+      margin-bottom: .75rem;
+      padding: .65rem;
+      border: 1px solid var(--surface-border, #a3aebb);
+      border-radius: .45rem;
+    }
+    td { padding: .35rem; border: 0; min-width: 0; overflow-wrap: anywhere; }
+    td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; }
+    td[data-label='Cliente y producto'] { grid-column: 1 / -1; }
+    td[data-label='Grupo y supervisor'] { grid-column: span 2; }
+  }
+}

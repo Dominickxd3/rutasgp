@@ -5,6 +5,8 @@ import './dispatch.scss';
 type Order = {
   id_pedido: number; numero: string; id_cliente: number; peso_neto: number;
   supervisor: string | null; grupo_cliente: string | null; ruta_cliente: string | null;
+  cliente_nombre?: string | null; supervisor_nombre?: string | null; grupo_nombre?: string | null;
+  ruta_nombre?: string | null; productos?: string | null;
   ruta_entrega: string | null; id_vehiculo: number | null; placa: string | null; puede_cargar: boolean;
 };
 type Vehicle = { id_vehiculo: number; placa: string; activo: boolean; pedidos_a_bordo: number };
@@ -35,6 +37,7 @@ export function OrderAssignmentPage() {
   const [date, setDate] = useState(today);
   const [board, setBoard] = useState<Board>();
   const [filters, setFilters] = useState({ supervisor: '', group: '', route: '' });
+  const [search, setSearch] = useState('');
   const [selection, setSelection] = useState<number[]>([]);
   const [truck, setTruck] = useState('');
   const [view, setView] = useState('orders');
@@ -66,15 +69,29 @@ export function OrderAssignmentPage() {
   }, [date, generation]);
 
   const orders = board?.orders ?? [];
-  const filterOptions = useMemo(() => ({
-    supervisor: [...new Set((board?.orders ?? []).map(order => order.supervisor?.trim()).filter(Boolean))].sort(),
-    group: [...new Set((board?.orders ?? []).map(order => order.grupo_cliente?.trim()).filter(Boolean))].sort(),
-    route: [...new Set((board?.orders ?? []).map(routeOf).filter(Boolean))].sort(),
-  }), [board]);
+  const filterOptions = useMemo(() => {
+    const options = (getCode: (order: Order) => string | null | undefined, getName: (order: Order) => string | null | undefined) => {
+      const labels = new Map<string, string>();
+      for (const order of board?.orders ?? []) {
+        const code = getCode(order)?.trim();
+        const name = getName(order)?.trim();
+        if (code && (name || !labels.has(code))) labels.set(code, name || 'Código ' + code);
+      }
+      return [...labels].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+    };
+    return {
+      supervisor: options(order => order.supervisor, order => order.supervisor_nombre),
+      group: options(order => order.grupo_cliente, order => order.grupo_nombre),
+      route: options(routeOf, order => order.ruta_nombre),
+    };
+  }, [board]);
+  const term = search.trim().toLocaleLowerCase('es');
   const visible = orders.filter(order =>
     (!filters.supervisor || order.supervisor?.trim() === filters.supervisor) &&
     (!filters.group || order.grupo_cliente?.trim() === filters.group) &&
-    (!filters.route || routeOf(order) === filters.route));
+    (!filters.route || routeOf(order) === filters.route) &&
+    (!term || [order.numero, order.cliente_nombre, order.productos, order.placa]
+      .some(value => value?.toLocaleLowerCase('es').includes(term))));
   const selectedOrders = orders.filter(order => selection.includes(order.id_pedido));
   const previous = selectedOrders[0]?.id_vehiculo ?? null;
   const sameSource = selectedOrders.every(order => order.id_vehiculo === previous);
@@ -115,10 +132,12 @@ export function OrderAssignmentPage() {
       {!board && !error && <p role="status">Cargando despacho…</p>}
       {board && view === 'orders' && <>
         <div className="dispatch-controls">
+          <label>Buscar pedido, cliente o producto<input type="search" value={search} disabled={saving}
+            onChange={event => { setSearch(event.target.value); setSelection([]); }} /></label>
           {([['supervisor', 'Supervisor'], ['group', 'Grupo de clientes'], ['route', 'Ruta']] as const).map(([field, label]) =>
             <label key={field}>{label}<select value={filters[field]} disabled={saving} onChange={event => {
               setFilters({ ...filters, [field]: event.target.value }); setSelection([]);
-            }}><option value="">Todos</option>{filterOptions[field].map(value => <option key={value} value={value}>{value}</option>)}</select></label>)}
+            }}><option value="">Todos</option>{filterOptions[field].map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>)}
         </div>
         <div className="dispatch-controls">
           <button type="button" disabled={!selectable.length || selectable.length > 100 || saving}
@@ -135,17 +154,22 @@ export function OrderAssignmentPage() {
             onClick={() => void assign(null)}>Retirar carga</button>
         </div>
         {!sameSource && <p>Para mover varios pedidos juntos, seleccione pedidos sin asignar o del mismo camión.</p>}
-        <div className="dispatch-table"><table><thead><tr>
-          <th>Selección</th><th>Pedido</th><th>Cliente</th><th>Peso neto (kg)</th><th>Cliente · grupo</th><th>Ruta</th><th>Camión</th>
+        <div className="dispatch-table dispatch-orders"><table><thead><tr>
+          <th>Selección</th><th>Pedido</th><th>Cliente y producto</th><th>Peso neto</th><th>Grupo y supervisor</th><th>Ruta</th><th>Camión</th>
         </tr></thead><tbody>
           {visible.map(order => <tr key={order.id_pedido}><td><input type="checkbox"
             aria-label={'Seleccionar pedido ' + (order.numero || order.id_pedido)}
             checked={selection.includes(order.id_pedido)}
             disabled={saving || !order.puede_cargar || (selection.length >= 100 && !selection.includes(order.id_pedido))}
             onChange={event => setSelection(current => event.target.checked ? [...current, order.id_pedido] : current.filter(id => id !== order.id_pedido))} /></td>
-            <td>{order.numero || order.id_pedido}</td><td>{order.id_cliente ?? '—'}</td>
-            <td>{order.peso_neto == null ? '—' : formatWeight.format(order.peso_neto)}</td>
-            <td>{order.grupo_cliente?.trim() || '—'}</td><td>{routeOf(order) || '—'}</td><td>{order.placa || '—'}</td></tr>)}
+            <td data-label="Pedido"><strong>{order.numero || order.id_pedido}</strong></td>
+            <td data-label="Cliente y producto"><strong>{order.cliente_nombre?.trim() || 'Cliente sin nombre'}</strong>
+              <small>{order.productos?.trim() || 'Producto sin descripción'}</small></td>
+            <td data-label="Peso neto"><strong>{order.peso_neto == null ? '—' : formatWeight.format(order.peso_neto) + ' kg'}</strong></td>
+            <td data-label="Grupo y supervisor">{order.grupo_nombre?.trim() || 'Sin grupo identificado'}
+              <small>{order.supervisor_nombre?.trim() || 'Sin supervisor identificado'}</small></td>
+            <td data-label="Ruta">{order.ruta_nombre?.trim() || 'Sin ruta identificada'}</td>
+            <td data-label="Camión">{order.placa || 'Sin asignar'}</td></tr>)}
         </tbody></table>{!visible.length && <p>No hay pedidos para los filtros seleccionados.</p>}</div>
       </>}
       {board && view === 'vehicles' && <div className="dispatch-table"><table><thead><tr><th>Camión</th><th>Pedidos a bordo</th></tr></thead>

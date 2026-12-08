@@ -22,8 +22,46 @@ export class DispatchController {
       'SELECT id_pedido_erp,numero,placa_anterior,fecha_deteccion_utc,notificacion FROM dbo.vDistribucion_PedidosAnulados ' +
       "WHERE fecha_pedido=CONVERT(char(8),@Desde,112) OR (id_vehiculo_anterior IS NOT NULL AND fecha_deteccion_utc>=DATEADD(hour,5,CONVERT(datetime2,@Desde)) " +
       "AND fecha_deteccion_utc<DATEADD(hour,5,CONVERT(datetime2,@HastaExclusiva))) ORDER BY fecha_deteccion_utc DESC;");
-    const [orders, vehicles, cancelled] = result.recordsets as unknown as [unknown[], unknown[], unknown[]];
-    return { orders, vehicles, cancelled };
+    const [orders, vehicles, cancelled] = result.recordsets as unknown as [
+      { id_pedido: number; ruta_entrega?: string | null; ruta_cliente?: string | null }[], unknown[], unknown[],
+    ];
+    if (!orders.length) return { orders, vehicles, cancelled };
+
+    // orderRange validates the calendar date and returns digits only.
+    const remote = [
+      'WITH pedidos AS (' +
+        'SELECT id_pvt,id_analit FROM dbGP_2024_GP.dbo.FA001020 ' +
+        "WHERE emp_codigo='003' AND pvt_fecreg='" + period.from + "' AND st_anulado='0'" +
+      '), items AS (' +
+        "SELECT DISTINCT p.id_pvt,RTRIM(COALESCE(NULLIF(RTRIM(m.pro_abrevi),''),m.pro_descri)) AS nombre " +
+        'FROM pedidos p JOIN dbGP_2024_GP.dbo.FA001021 d ON d.id_pvt=p.id_pvt ' +
+        'JOIN dbGP_2024_GP.dbo.MA001110 m ON m.id_producto=d.id_producto' +
+      '), productos AS (' +
+        "SELECT id_pvt,LEFT(STRING_AGG(CONVERT(nvarchar(max),nombre),N' · '),500) AS productos FROM items GROUP BY id_pvt" +
+      ') SELECT p.id_pvt,RTRIM(c.Ana_Descri) cliente_nombre,prod.productos FROM pedidos p ' +
+      'LEFT JOIN dbGP_2024_GP.dbo.MA001090 c ON c.Id_Analit=p.id_analit ' +
+      'LEFT JOIN productos prod ON prod.id_pvt=p.id_pvt',
+      "SELECT RTRIM(tab_grupo) grupo,RTRIM(tab_codigo) codigo,MAX(RTRIM(tab_descri)) nombre " +
+      "FROM dbGP_2024_GP.dbo.MA001160 WHERE tab_grupo IN ('025','028','094') GROUP BY tab_grupo,tab_codigo",
+    ];
+    const lookup = await sqlRequest(await this.database.pool, 30_000).query(
+      remote.map(statement =>
+        "SELECT * FROM OPENQUERY([10.10.1.3,8670],'" + statement.replaceAll("'", "''") + "');").join(' '),
+    );
+    const [details, catalog] = lookup.recordsets as unknown as [
+      { id_pvt: number; cliente_nombre: string | null; productos: string | null }[],
+      { grupo: string; codigo: string; nombre: string | null }[],
+    ];
+    const byOrder = new Map(details.map(detail => [detail.id_pvt, detail]));
+    const names = new Map(catalog.map(item => [item.grupo + ':' + item.codigo, item.nombre]));
+    return { orders: orders.map(order => {
+      const row = order as typeof order & { supervisor?: string | null; grupo_cliente?: string | null };
+      const detail = byOrder.get(order.id_pedido);
+      const route = order.ruta_entrega?.startsWith('094') ? order.ruta_entrega.slice(3).trim() : order.ruta_cliente?.trim();
+      return { ...order, cliente_nombre: detail?.cliente_nombre, productos: detail?.productos,
+        supervisor_nombre: names.get('025:' + row.supervisor?.trim()),
+        grupo_nombre: names.get('028:' + row.grupo_cliente?.trim()), ruta_nombre: names.get('094:' + route) };
+    }), vehicles, cancelled };
   }
 
   @Post('load')
