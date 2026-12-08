@@ -12,9 +12,11 @@ import type {
   MobileDeviceRow,
   MobileEventBatch,
   MobileEventBatchResult,
+  MobileGeofence,
   MobileLiveResult,
 } from './mobile-device.types';
 import { OsrmService } from '../history/osrm.service';
+import { ClientGeofencesService } from '../client-geofences/client-geofences.service';
 import {
   compareTracks, downsample, phoneVehicleIdentity, segmentsForMatching, trackKm, type TrackPoint,
 } from './track-comparison';
@@ -39,6 +41,7 @@ export class MobileDeviceService {
     private readonly database: DatabaseService,
     private readonly geofences: GeofencesService,
     private readonly osrm: OsrmService,
+    private readonly clientGeofences: ClientGeofencesService,
   ) {}
 
   /**
@@ -119,7 +122,7 @@ export class MobileDeviceService {
 
     // Las geocercas de la web son las sedes de la empresa (almacenes): tipo BASE.
     const stored = await this.geofences.getActiveGeofences();
-    const geofences = stored
+    const geofences: MobileGeofence[] = stored
       .filter((g) => g.tipoForma === 'POLIGONO' && g.vertices.length >= 3)
       .map((g) => ({
         id: g.idGeocerca,
@@ -129,11 +132,31 @@ export class MobileDeviceService {
         points: g.vertices.map((v) => [v.latitude, v.longitude] as [number, number]),
       }));
 
+    // Geocercas de clientes dibujadas en la web: una parada dentro = posible entrega
+    try {
+      for (const client of await this.clientGeofences.list()) {
+        const id = `cli-${client.id}`.slice(0, 64);
+        geofences.push(client.geometry.shape === 'circle'
+          ? {
+              id, name: client.name, type: 'CLIENTE', shape: 'circle',
+              latitude: client.geometry.latitude, longitude: client.geometry.longitude,
+              radiusMeters: client.geometry.radius,
+            }
+          : {
+              id, name: client.name, type: 'CLIENTE', shape: 'polygon',
+              points: client.geometry.vertices.map((v) => [v.latitude, v.longitude] as [number, number]),
+            });
+      }
+    } catch (error) {
+      // Sin la tabla (021 aún no ejecutado) el celular sigue con las sedes
+      this.logger.warn(`No se pudieron leer las geocercas de clientes: ${error instanceof Error ? error.message : error}`);
+    }
+
     return {
       assigned: vehicle !== null,
       configVersion: new Date().toISOString(),
       vehicle,
-      // La web aún no guarda coordenadas de clientes, por eso no hay paradas de ruta.
+      // Las paradas de ruta llegan como geocercas de cliente; no hay ruta planificada aún.
       route: null,
       geofences,
     };

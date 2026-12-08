@@ -16,6 +16,7 @@ import { OrdersModule } from './orders/orders.module';
 import { MobileAuthModule } from './mobile-auth/mobile-auth.module';
 import { MobilePositionModule } from './mobile/mobile-position.module';
 import { MobileDeviceModule } from './mobile-device/mobile-device.module';
+import { ClientGeofencesModule } from './client-geofences/client-geofences.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { MobileDeviceModule } from './mobile-device/mobile-device.module';
     MobileAuthModule,
     MobilePositionModule,
     MobileDeviceModule,
+    ClientGeofencesModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -15,6 +15,7 @@ import { useFleet } from '../features/flota/hooks/useFleet';
 import {
   clampGeofenceRadius,
   DEFAULT_GEOFENCE_RADIUS,
+  DEFAULT_CLIENT_GEOFENCE_RADIUS,
   distanceMeters,
   MIN_POLYGON_VERTICES,
   polygonAreaMeters,
@@ -33,6 +34,10 @@ import { validGeofenceColor } from '../features/sede/utils/geofence-appearance.u
 import type { HistoryVisualization } from '../features/historial/types/history.types';
 import type { TripRecord } from '../features/recorridos/types/trip.types';
 import type { MobileLiveResult } from '../features/celulares/services/mobile-devices.service';
+import {
+  useClientGeofenceSync,
+  type ClientGeofenceSyncStatus,
+} from '../features/sede/hooks/useClientGeofenceSync';
 
 interface AppStateValue {
   snapshot: FleetSnapshot | null;
@@ -60,6 +65,8 @@ interface AppStateValue {
   setActiveTripsCount: (value: number) => void;
   selectedTrip: TripRecord | null;
   setSelectedTrip: (trip: TripRecord | null) => void;
+  /** Estado del guardado de geocercas de clientes en el servidor. */
+  clientGeofenceSync: { status: ClientGeofenceSyncStatus; error: string | null };
   /** Ruta de un celular (y su camión) elegida en Rutas y recorridos. */
   phoneOverlay: MobileLiveResult | null;
   setPhoneOverlay: (value: MobileLiveResult | null) => void;
@@ -136,7 +143,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           shape: 'circle',
           latitude: point.latitude,
           longitude: point.longitude,
-          radius: DEFAULT_GEOFENCE_RADIUS,
+          // Un cliente (bodega, tienda) ocupa mucho menos que una sede
+          radius: placementAppearanceRef.current?.purpose === 'cliente'
+            ? DEFAULT_CLIENT_GEOFENCE_RADIUS
+            : DEFAULT_GEOFENCE_RADIUS,
         };
 
         setGeofences((current) => [
@@ -263,6 +273,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setGeofences(current => current.map(item => item.id === selectedGeofenceId ? {
       ...item, name: appearance.name.trim(), color: appearance.color,
       purpose: item.sedeNombre ? 'sede' : appearance.purpose,
+      clienteId: appearance.purpose === 'cliente' ? appearance.clienteId ?? null : null,
     } : item));
   }, [selectedGeofenceId]);
 
@@ -278,6 +289,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     saveGeofences(geofences);
   }, [geofences]);
+
+  // Geocercas de clientes: se guardan en el servidor para los demás usuarios y los celulares
+  const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences);
 
   useEffect(() => {
     if (
@@ -409,6 +423,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setSelectedTrip,
       phoneOverlay,
       setPhoneOverlay,
+      clientGeofenceSync,
       mapRef,
       selectedUnit,
       setSelectedUnit,
@@ -447,6 +462,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       activeTripsCount,
       selectedTrip,
       phoneOverlay,
+      clientGeofenceSync,
       selectedUnit,
       focusUnit,
       fitAll,

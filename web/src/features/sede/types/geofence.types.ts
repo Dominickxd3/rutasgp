@@ -2,7 +2,11 @@ import type { LatLng } from '../../../lib/geo';
 
 export type GeofenceShape = 'circle' | 'polygon';
 export type GeofencePurpose = 'cliente' | 'sede' | 'zona';
-export interface GeofenceAppearance { name: string; purpose: GeofencePurpose; color: string }
+export interface GeofenceAppearance {
+  name: string; purpose: GeofencePurpose; color: string;
+  /** Cliente de ERP_Clientes vinculado (solo zonas de tipo cliente). */
+  clienteId?: number | null;
+}
 
 export interface CircleGeofence {
   shape: 'circle';
@@ -26,5 +30,7 @@ export interface GeofenceRecord {
   sedeNombre?: string;
   purpose?: GeofencePurpose;
   color?: string;
+  /** Cliente de ERP_Clientes (geocercas de cliente, guardadas en el servidor). */
+  clienteId?: number | null;
 }
 

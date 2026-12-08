@@ -42,14 +42,13 @@ export interface MobileDeviceConfig {
   configVersion: string;
   vehicle: { providerUnitId: number; plate: string; name: string } | null;
   route: null;
-  geofences: Array<{
-    id: string;
-    name: string;
-    type: 'BASE';
-    shape: 'polygon';
-    points: Array<[number, number]>;
-  }>;
+  geofences: MobileGeofence[];
 }
+
+/** Sedes (BASE) y clientes (CLIENTE). La app trata un CLIENTE como punto de posible entrega. */
+export type MobileGeofence =
+  | { id: string; name: string; type: 'BASE' | 'CLIENTE'; shape: 'polygon'; points: Array<[number, number]> }
+  | { id: string; name: string; type: 'CLIENTE'; shape: 'circle'; latitude: number; longitude: number; radiusMeters: number };
 
 export interface MobileDeviceRow {
   deviceId: string;

@@ -111,7 +111,7 @@ function collections(data: MobileLiveResult | null): { trails: Collection; point
       const minutes = stop.durationSeconds === null ? '' : ` · ${Math.round(stop.durationSeconds / 60)} min`;
       points.push({
         type: 'Feature',
-        properties: { kind: 'stop', stopType: stop.type, label: `${STOP_SHORT[stop.type] ?? stop.type}${minutes}` },
+        properties: { kind: 'stop', stopType: stop.type, label: `${STOP_SHORT[stop.type] ?? stop.type}${stop.place ? ` · ${stop.place}` : ""}${minutes}` },
         geometry: { type: 'Point', coordinates: [stop.longitude, stop.latitude] },
       });
     }

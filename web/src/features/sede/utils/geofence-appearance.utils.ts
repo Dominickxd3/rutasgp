@@ -6,5 +6,6 @@ export function validGeofenceColor(value: unknown): value is string {
 export function geofenceAppearance(record?: GeofenceRecord | null): GeofenceAppearance {
   const purpose = record?.sedeNombre ? 'sede' : record?.purpose ?? 'zona';
   return { name: record?.name ?? '', purpose,
-    color: validGeofenceColor(record?.color) ? record.color : record?.purpose ? GEOFENCE_COLORS[purpose] : GEOFENCE_COLORS.sede };
+    color: validGeofenceColor(record?.color) ? record.color : record?.purpose ? GEOFENCE_COLORS[purpose] : GEOFENCE_COLORS.sede,
+    ...(purpose === 'cliente' ? { clienteId: record?.clienteId ?? null } : {}) };
 }
