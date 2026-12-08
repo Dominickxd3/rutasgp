@@ -288,7 +288,8 @@ export function OrderAssignmentPage() {
     </>}
 
     {board && view === 'vehicles' && <div className="dispatch-vehicles">
-      {board.vehicles.map(vehicle => {
+      {/* Primero los camiones con carga; los vacíos quedan al final */}
+      {[...board.vehicles].sort((a, b) => b.pedidos_a_bordo - a.pedidos_a_bordo).map(vehicle => {
         const aboard = orders.filter(order => order.id_vehiculo === vehicle.id_vehiculo);
         const open = openVehicles.includes(vehicle.id_vehiculo);
         return <article key={vehicle.id_vehiculo} className={'dispatch-vehicle' + (open ? ' is-open' : '')}>

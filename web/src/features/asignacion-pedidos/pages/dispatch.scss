@@ -279,6 +279,8 @@ $accent-soft: #e0f2fe;
   padding: .75rem 1rem 1rem;
   display: grid;
   align-content: start;
+  // max-content: con muchos camiones las tarjetas (overflow: hidden) no se aplastan
+  grid-auto-rows: max-content;
   gap: .5rem;
 }
 
