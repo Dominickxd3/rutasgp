@@ -1,0 +1,32 @@
+.dispatch {
+  padding: 1rem;
+
+  > header, .dispatch-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem;
+    margin-bottom: 1rem;
+  }
+
+  > header { justify-content: space-between; }
+  h1 { margin: 0; }
+  label { display: grid; gap: .3rem; }
+
+  input:not([type='checkbox']), select, button {
+    min-height: 2.5rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--surface-border, #a3aebb);
+    border-radius: .4rem;
+    color: inherit;
+    background: var(--surface-card, #fff);
+    font: inherit;
+  }
+
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { opacity: .55; }
+  .dispatch-table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .6rem; text-align: left; border-bottom: 1px solid var(--surface-border, #a3aebb); }
+  th { background: var(--surface-ground, #edf2f7); }
+}
