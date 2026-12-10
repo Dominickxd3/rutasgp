@@ -4,11 +4,14 @@ import type { LatLng } from '../../../lib/geo';
 import type { FleetUnit } from '../../flota/types/fleet.types';
 import type { Geofence, GeofenceShape, GeofenceRecord } from '../../sede/types/geofence.types';
 import type { HistoryVisualization } from '../../historial/types/history.types';
+import type { MobileLiveResult } from '../../celulares/services/mobile-devices.service';
 export interface FleetMapHandle {
   focusUnit: (unit: FleetUnit) => void;
   fitAll: () => void;
   resize: () => void;
   panTo?: (lngLat: [number, number]) => void;
+  /** Encuadra los puntos [lng, lat]; con uno solo, acerca el mapa a él. */
+  fitPoints?: (points: [number, number][]) => void;
 }
 export interface FleetMapProps {
   units: FleetUnit[];
@@ -23,6 +26,8 @@ export interface FleetMapProps {
   onGeofenceChange?: (geofence: Geofence) => void;
   history: HistoryVisualization | null;
   showGpsGaps: boolean;
+  /** Recorrido de celulares GPSCamiones y de su camión (null = ocultar). */
+  mobileLive?: MobileLiveResult | null;
 }
 export type GeofenceHandleKind =
   | 'center'

@@ -1,0 +1,150 @@
+import { API_BASE_URL } from '../../flota/services/fleet.service';
+
+const configuredApiKey = import.meta.env.VITE_API_KEY?.trim();
+
+export interface MobileDevice {
+  deviceId: string;
+  model: string | null;
+  lastUser: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  vehicleId: number | null;
+  plate: string | null;
+  providerUnitId: number | null;
+  assignedBy: string | null;
+  assignedAt: string | null;
+  active: boolean;
+}
+
+export interface AssignableVehicle {
+  id: number;
+  providerId: number;
+  plate: string;
+  active: boolean;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(configuredApiKey ? { 'x-api-key': configuredApiKey } : {}),
+      },
+    });
+  } catch {
+    throw new Error('No se pudo conectar con la API. Verifica que el servidor esté en línea.');
+  }
+  if (!response.ok) {
+    let detail: string | null = null;
+    try {
+      const body = (await response.json()) as { message?: unknown };
+      detail = typeof body.message === 'string' ? body.message : null;
+    } catch {
+      detail = null;
+    }
+    throw new Error(detail ?? `La API respondió con HTTP ${response.status}.`);
+  }
+  return (await response.json()) as T;
+}
+
+export function fetchMobileDevices(): Promise<MobileDevice[]> {
+  return request<MobileDevice[]>('/mobile/devices');
+}
+
+export function fetchAssignableVehicles(): Promise<AssignableVehicle[]> {
+  return request<AssignableVehicle[]>('/orders/vehicles');
+}
+
+export function setMobileDeviceActive(deviceId: string, active: boolean): Promise<MobileDevice> {
+  return request<MobileDevice>(`/mobile/devices/${encodeURIComponent(deviceId)}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active }),
+  });
+}
+
+export function assignMobileDevice(deviceId: string, vehicleId: number | null): Promise<MobileDevice> {
+  return request<MobileDevice>(`/mobile/devices/${encodeURIComponent(deviceId)}/vehicle`, {
+    method: 'PUT',
+    body: JSON.stringify({ vehicleId }),
+  });
+}
+
+export type LiveTrackPoint = [number, number, number];
+
+export interface LiveTrack {
+  vehicleId: number;
+  plate: string;
+  last: { latitude: number; longitude: number; time: string; speedKmh: number | null } | null;
+  trail: LiveTrackPoint[];
+  /** Recorrido ajustado a calles (OSRM). Null mientras se calcula. */
+  road: Array<{ coordinates: [number, number][]; kind: 'matched' | 'estimated' }> | null;
+}
+
+export interface TrackComparison {
+  phoneKm: number;
+  truckKm: number;
+  pairedSamples: number;
+  averageSeparationM: number | null;
+  maxSeparationM: number | null;
+  togetherPct: number | null;
+  currentSeparationM: number | null;
+}
+
+export interface MobileLiveDevice {
+  deviceId: string;
+  model: string | null;
+  lastUser: string | null;
+  lastSeenAt: string;
+  /** Camión asignado en Celulares GPS (puede diferir del comparado). */
+  assignedVehicleId: number | null;
+  assignedPlate: string | null;
+  phone: LiveTrack | null;
+  /** Camión con el que se compara; null = solo el celular. */
+  truck: LiveTrack | null;
+  comparison: TrackComparison | null;
+  phoneKm: number;
+  stops: Record<string, number>;
+  stopList: Array<{ latitude: number; longitude: number; type: string; start: string | null; durationSeconds: number | null; place: string | null }>;
+}
+
+export interface MobileLiveResult {
+  from: string;
+  to: string;
+  devices: MobileLiveDevice[];
+}
+
+/**
+ * Recorrido de los celulares y sus camiones. Sin rango: hoy desde las 00:00 de
+ * Lima. Con rango: ese periodo (máximo 3 días).
+ */
+export function fetchMobileLive(
+  signal?: AbortSignal,
+  range?: { from: Date; to: Date },
+  /** Un solo celular comparado con un camión elegido (null = solo celular), sin cambiar la asignación. */
+  compare?: { deviceId: string; vehicleId: number | null },
+): Promise<MobileLiveResult> {
+  const params = new URLSearchParams();
+  if (range) {
+    params.set('from', range.from.toISOString());
+    params.set('to', range.to.toISOString());
+  }
+  if (compare) {
+    params.set('deviceId', compare.deviceId);
+    params.set('vehicleId', compare.vehicleId === null ? 'none' : String(compare.vehicleId));
+  }
+  const query = params.toString();
+  return request<MobileLiveResult>(`/mobile/live${query ? `?${query}` : ''}`, { signal });
+}
+
+/** Día completo en hora de Lima (UTC-5) para una fecha AAAA-MM-DD; hoy termina ahora. */
+export function limaDayRange(date: string): { from: Date; to: Date } {
+  const from = new Date(`${date}T00:00:00-05:00`);
+  const end = new Date(from.getTime() + 24 * 60 * 60 * 1000 - 1);
+  const now = new Date();
+  return { from, to: end.getTime() > now.getTime() ? now : end };
+}

@@ -5,6 +5,7 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import { FleetMap } from './FleetMap';
 import { useAppState } from '../../../context/AppStateContext';
 import { MIN_POLYGON_VERTICES } from '../../../lib/geo';
+import { useMobileLive } from '../../celulares/hooks/useMobileLive';
 
 interface MonitoringMapProps {
   onToggleMobileNav?: () => void;
@@ -47,6 +48,7 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
     handleCancelPlacement,
     handleUndoDraftVertex,
     handleFinishPolygon,
+    phoneOverlay,
   } = useAppState();
 
   const location = useLocation();
@@ -56,6 +58,13 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
   const [filterOtherTrips, setFilterOtherTrips] = useState(false);
   const [followTruck, setFollowTruck] = useState(true);
   const [mapMode, setMapMode] = useState<'map' | 'satellite'>('map');
+  // Celulares GPSCamiones: recorrido en naranja junto al del camión en azul.
+  // En vivo es opcional (apagado por defecto); en Rutas y recorridos se dibuja
+  // el celular elegido en la lista.
+  const [showPhones, setShowPhones] = useState(false);
+  const phonesEnabled = showPhones && !isTripsRoute;
+  const mobileLive = useMobileLive(phonesEnabled);
+  const mobileOverlay = isTripsRoute ? phoneOverlay : phonesEnabled ? mobileLive.data : null;
 
   const showLoadingOverlay = !hasLoaded;
   const showErrorOverlay = hasLoaded && units.length === 0 && error !== null;
@@ -112,6 +121,17 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
             />
             <span>Otros recorridos</span>
           </label>
+
+          {!isTripsRoute && (
+            <label className="map-legend-check">
+              <input
+                type="checkbox"
+                checked={showPhones}
+                onChange={(e) => setShowPhones(e.target.checked)}
+              />
+              <span>Celulares</span>
+            </label>
+          )}
 
           <span className="map-legend-tag map-legend-tag--parada">
             <span className="dot-amber" /> Parada
@@ -170,6 +190,7 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
         onGeofenceChange={handleGeofenceChange}
         history={filterSelectedTrip ? history : null}
         showGpsGaps={showGpsGaps}
+        mobileLive={mobileOverlay}
       />
 
       {/* Standard bottom legend when not in trips view */}

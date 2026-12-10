@@ -8,6 +8,8 @@ export interface LatLng {
 export const MIN_GEOFENCE_RADIUS = 50;
 export const MAX_GEOFENCE_RADIUS = 20_000;
 export const DEFAULT_GEOFENCE_RADIUS = 300;
+/** Radio inicial de la geocerca de un cliente (bodega, tienda, puesto). */
+export const DEFAULT_CLIENT_GEOFENCE_RADIUS = 60;
 export const MIN_POLYGON_VERTICES = 3;
 
 const EARTH_RADIUS_M = 6_371_008.8;
