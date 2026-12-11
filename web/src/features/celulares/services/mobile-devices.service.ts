@@ -8,6 +8,7 @@ export interface MobileDevice {
   lastUser: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
+  lastGpsAt?: string | null;
   vehicleId: number | null;
   plate: string | null;
   providerUnitId: number | null;

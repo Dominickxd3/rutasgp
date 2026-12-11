@@ -21,6 +21,15 @@ const dateFormat = new Intl.DateTimeFormat('es-PE', {
   timeZone: 'America/Lima',
 });
 
+const GPS_ALERT_MS = 10 * 60_000;
+const DEVICE_REFRESH_MS = 30_000;
+
+function hasStaleGps(device: MobileDevice, now: number): boolean {
+  if (!device.active || !device.plate || device.lastGpsAt === undefined) return false;
+  const reference = Date.parse(device.lastGpsAt ?? device.assignedAt ?? device.firstSeenAt);
+  return Number.isFinite(reference) && now - reference >= GPS_ALERT_MS;
+}
+
 function formatDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
@@ -50,6 +59,8 @@ export function MobileDevicesPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const [apkVersion, setApkVersion] = useState<{ code: number; name: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,6 +68,7 @@ export function MobileDevicesPage() {
     try {
       const [deviceList, vehicleList] = await Promise.all([fetchMobileDevices(), fetchAssignableVehicles()]);
       setDevices(deviceList);
+      setNow(Date.now());
       // Los vehículos CEL-xxxx son los propios celulares, no camiones asignables
       setVehicles(vehicleList.filter((vehicle) => vehicle.active && !vehicle.plate.startsWith('CEL-')));
       setDrafts({});
@@ -70,6 +82,43 @@ export function MobileDevicesPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/rutas-gp-updates/latest.json', { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.ok ? response.json() as Promise<unknown> : null)
+      .then((manifest) => {
+        if (!manifest || typeof manifest !== 'object') return;
+        const { versionCode, versionName } = manifest as Record<string, unknown>;
+        if (!controller.signal.aborted && typeof versionCode === 'number'
+            && Number.isSafeInteger(versionCode) && versionCode > 0 && versionCode <= 2_147_483_647) {
+          setApkVersion({ code: versionCode, name: typeof versionName === 'string' ? versionName : String(versionCode) });
+        }
+      }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let refreshing = false;
+    const timer = window.setInterval(async () => {
+      if (refreshing || savingId !== null) return;
+      refreshing = true;
+      try {
+        const updated = await fetchMobileDevices();
+        if (!cancelled) {
+          setDevices(updated);
+          setNow(Date.now());
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) setError('No se pudo actualizar el estado GPS de los celulares.');
+      } finally {
+        refreshing = false;
+      }
+    }, DEVICE_REFRESH_MS);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [savingId]);
 
   const vehicleOptions = useMemo(
     () => [
@@ -89,6 +138,7 @@ export function MobileDevicesPage() {
   }, [devices, search, showRetired]);
 
   const pendingCount = devices.filter((device) => device.active && !device.plate).length;
+  const staleCount = devices.filter((device) => hasStaleGps(device, now)).length;
 
   const changeStatus = async (device: MobileDevice) => {
     if (device.active && !window.confirm('¿Retirar este celular y liberar su camión asignado?')) return;
@@ -178,10 +228,19 @@ export function MobileDevicesPage() {
           </span>
           <Button label={showRetired ? 'Ver activos' : 'Ver retirados'} text size="small"
             onClick={() => setShowRetired(!showRetired)} />
+          {apkVersion && (
+            <a href={`/rutas-gp-updates/RUTAS-GP-${apkVersion.code}.apk`} download>
+              Descargar RUTAS GP {apkVersion.name}
+            </a>
+          )}
         </div>
 
         {error && <Message severity="error" text={error} className="device-panel__message" />}
         {notice && <Message severity="success" text={notice} className="device-panel__message" />}
+        {!showRetired && staleCount > 0 && (
+          <Message severity="warn" className="device-panel__message"
+            text={`${staleCount} ${staleCount === 1 ? 'celular asignado' : 'celulares asignados'} sin una posición GPS reciente (10 min o más).`} />
+        )}
       </header>
 
       <div className="fleet-panel__list" role="list">
@@ -223,6 +282,12 @@ export function MobileDevicesPage() {
                     <i className="pi pi-clock" aria-hidden="true" /> {formatAgo(device.lastSeenAt) || formatDate(device.lastSeenAt)}
                   </span>
                 </div>
+
+                {hasStaleGps(device, now) && (
+                  <Message severity="warn" text={device.lastGpsAt
+                    ? `Último GPS: ${formatDate(device.lastGpsAt)}`
+                    : 'Aún no se ha recibido una posición GPS.'} />
+                )}
 
                 {device.active && <div className="device-card__assign">
                   <Dropdown

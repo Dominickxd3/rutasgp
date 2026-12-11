@@ -5,11 +5,12 @@ import { ClientGeofencesModule } from '../client-geofences/client-geofences.modu
 import { OsrmService } from '../history/osrm.service';
 import { MobileDeviceController } from './mobile-device.controller';
 import { MobileDeviceService } from './mobile-device.service';
+import { MobileDeliveriesService } from './mobile-deliveries.service';
 
 @Module({
   imports: [GeofencesModule, ClientGeofencesModule],
   controllers: [MobileDeviceController],
   // Mismo map matching de Historial, para que el recorrido siga las calles
-  providers: [MobileDeviceService, OsrmService],
+  providers: [MobileDeviceService, MobileDeliveriesService, OsrmService],
 })
 export class MobileDeviceModule {}

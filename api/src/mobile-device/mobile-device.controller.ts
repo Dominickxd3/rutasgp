@@ -1,10 +1,11 @@
-import { BadRequestException, Body, Controller, Get, Header, Headers, Param, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Headers, Param, Post, Put, Query, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
 import { verifyMobileToken } from '../common/auth/mobile-token';
 import { MobileDeviceService } from './mobile-device.service';
 import { parseDeviceId, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
+import { MobileDeliveriesService, parseDeliveries } from './mobile-deliveries.service';
 
 @ApiTags('mobile')
 @ApiSecurity('api-key')
@@ -13,6 +14,7 @@ export class MobileDeviceController {
   constructor(
     private readonly devices: MobileDeviceService,
     private readonly config: ConfigService,
+    private readonly deliveriesService: MobileDeliveriesService,
   ) {}
 
   /** Usuario del token móvil, comprobando que el celular sea el mismo del login. */
@@ -49,6 +51,18 @@ export class MobileDeviceController {
     const batch = parseMobileEventBatch(body);
     this.session(authorization, batch.deviceId);
     return this.devices.ingestEvents(batch);
+  }
+
+  @Post('deliveries/batch')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Recibir las entregas guardadas por el celular' })
+  deliveries(@Body() body: unknown, @Headers('authorization') authorization?: string) {
+    const [scheme, token] = (authorization ?? '').split(' ');
+    const secret = this.config.get<string>('auth.secret', '');
+    const session = scheme?.toLowerCase() === 'bearer' && token && secret
+      ? verifyMobileToken(token.trim(), secret) : null;
+    if (!session?.deviceId) throw new UnauthorizedException('Se requiere una sesión vinculada al celular.');
+    return this.deliveriesService.ingest(parseDeliveries(body, session.deviceId), session.sub);
   }
 
   @Get('devices')

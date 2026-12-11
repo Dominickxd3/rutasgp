@@ -238,7 +238,27 @@ export class MobileDeviceService {
       LEFT JOIN dbo.Vehiculos v ON v.id_vehiculo = d.id_vehiculo
       ORDER BY d.ultimo_contacto_utc DESC;
     `);
-    return result.recordset;
+    const devices = result.recordset;
+    if (devices.length === 0) return devices;
+    const phones = devices.map(({ deviceId }) => ({
+      deviceId, providerUnitId: phoneVehicleIdentity(deviceId).providerUnitId,
+    }));
+    const positions = await pool.request()
+      .input('phones', sql.NVarChar(sql.MAX), JSON.stringify(phones))
+      .query<{ deviceId: string; lastGpsAt: Date | null }>(`
+        SELECT phone.deviceId, point.fecha_gps_utc AS lastGpsAt
+        FROM OPENJSON(@phones) WITH (deviceId varchar(128), providerUnitId int) AS phone
+        LEFT JOIN dbo.Vehiculos v ON v.id_unidad_proveedor = phone.providerUnitId
+        OUTER APPLY (
+          SELECT TOP (1) p.fecha_gps_utc
+          FROM dbo.GPS_Posiciones p
+          WHERE p.id_vehiculo = v.id_vehiculo AND p.fecha_gps_utc <= sysutcdatetime()
+          ORDER BY p.fecha_gps_utc DESC
+        ) point;
+      `);
+    const lastGps = new Map(positions.recordset.map(({ deviceId, lastGpsAt }) =>
+      [deviceId, lastGpsAt ? new Date(lastGpsAt).toISOString() : null] as const));
+    return devices.map((device) => ({ ...device, lastGpsAt: lastGps.get(device.deviceId) ?? null }));
   }
 
   /**
