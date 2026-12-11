@@ -10,7 +10,7 @@ import { MobileAuthService } from './mobile-auth.service';
 function service(secret: string, onDatabase: () => void) {
   const config = { get: (key: string, fallback?: unknown) => (key === 'auth.secret' ? secret : fallback) };
   const database = { get pool() { onDatabase(); return Promise.reject(new Error('sin BD en la prueba')); } };
-  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService);
+  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never);
 }
 
 test('sin AUTH_SECRET el login móvil responde 503 y no consulta usuarios', async () => {
@@ -36,7 +36,7 @@ function refreshService(rows: Array<{ userActive: number; deviceBlocked: number 
   const config = { get: (key: string, fallback?: unknown) => (key in values ? values[key] : fallback) };
   const request = { input() { return request; }, query: async () => ({ recordset: rows }) };
   const database = { get pool() { onDatabase(); return Promise.resolve({ request: () => request }); } };
-  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService);
+  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never);
 }
 
 const day = 24 * 60 * 60 * 1_000;

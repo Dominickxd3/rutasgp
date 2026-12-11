@@ -157,3 +157,31 @@ export function limaDayRange(date: string): { from: Date; to: Date } {
   const now = new Date();
   return { from, to: end.getTime() > now.getTime() ? now : end };
 }
+
+export type GoogleAccountStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+/** Cuenta de Google que pidió entrar a la app (separada de los usuarios del ERP). */
+export interface GoogleAccount {
+  id: number;
+  email: string;
+  name: string | null;
+  status: GoogleAccountStatus;
+  deviceId: string | null;
+  deviceModel: string | null;
+  plate: string | null;
+  requestedAt: string;
+  lastAttemptAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+
+export function fetchGoogleAccounts(): Promise<GoogleAccount[]> {
+  return request<GoogleAccount[]>('/mobile/google-accounts');
+}
+
+export function setGoogleAccountStatus(id: number, status: GoogleAccountStatus): Promise<GoogleAccount> {
+  return request<GoogleAccount>(`/mobile/google-accounts/${id}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+  });
+}

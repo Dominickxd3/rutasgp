@@ -1,0 +1,152 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import sql from 'mssql/msnodesqlv8';
+
+import type { GoogleIdentity } from '../common/auth/google-id-token';
+import { DatabaseService } from '../database/database.service';
+
+export type EstadoCuentaGoogle = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+const ESTADOS: readonly EstadoCuentaGoogle[] = ['PENDIENTE', 'APROBADA', 'RECHAZADA'];
+
+export interface CuentaGoogle {
+  id: number;
+  email: string;
+  name: string | null;
+  status: EstadoCuentaGoogle;
+  deviceId: string | null;
+  deviceModel: string | null;
+  plate: string | null;
+  requestedAt: string;
+  lastAttemptAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+
+interface CuentaRow {
+  id_cuenta: number;
+  correo: string;
+  nombre: string | null;
+  estado: EstadoCuentaGoogle;
+  device_id: string | null;
+  modelo: string | null;
+  placa: string | null;
+  solicitado_utc: Date;
+  ultimo_intento_utc: Date;
+  revisado_utc: Date | null;
+  revisado_por: string | null;
+}
+
+const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+
+function aCuenta(r: CuentaRow): CuentaGoogle {
+  return {
+    id: Number(r.id_cuenta),
+    email: r.correo,
+    name: r.nombre,
+    status: r.estado,
+    deviceId: r.device_id,
+    deviceModel: r.modelo,
+    plate: r.placa?.trim() || null,
+    requestedAt: iso(r.solicitado_utc)!,
+    lastAttemptAt: iso(r.ultimo_intento_utc)!,
+    reviewedAt: iso(r.revisado_utc),
+    reviewedBy: r.revisado_por,
+  };
+}
+
+const SELECT_CUENTAS = `
+  SELECT c.id_cuenta, c.correo, c.nombre, c.estado, c.device_id,
+         COALESCE(d.modelo, c.modelo) AS modelo, v.placa,
+         c.solicitado_utc, c.ultimo_intento_utc, c.revisado_utc, c.revisado_por
+  FROM dbo.GPS_CuentasGoogleMoviles c
+  LEFT JOIN dbo.GPS_DispositivosMoviles d ON d.device_id = c.device_id
+  LEFT JOIN dbo.Vehiculos v ON v.id_vehiculo = d.id_vehiculo AND v.activo = 1`;
+
+/**
+ * Cuentas de Google de la app, separadas de los usuarios del ERP. Una cuenta
+ * nueva queda PENDIENTE; solo entra cuando un administrador la aprueba en la web.
+ */
+@Injectable()
+export class MobileGoogleAccountsService {
+  constructor(private readonly database: DatabaseService) {}
+
+  /**
+   * Registra el intento de ingreso (o lo crea como PENDIENTE) y devuelve la cuenta.
+   * También da de alta el celular en GPS_DispositivosMoviles para que la web
+   * pueda asignarle un camión antes de aprobar la cuenta.
+   */
+  async registrarIntento(identidad: GoogleIdentity, deviceId: string | null, modelo: string | null): Promise<CuentaGoogle> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('sub', sql.VarChar(64), identidad.subject.slice(0, 64))
+      .input('correo', sql.VarChar(150), identidad.email.slice(0, 150))
+      .input('nombre', sql.NVarChar(150), identidad.name?.slice(0, 150) ?? null)
+      .input('deviceId', sql.VarChar(128), deviceId)
+      .input('modelo', sql.NVarChar(120), modelo)
+      .query<CuentaRow>(`
+        MERGE dbo.GPS_CuentasGoogleMoviles WITH (HOLDLOCK) AS c
+        USING (SELECT @sub AS google_sub) AS s ON c.google_sub = s.google_sub
+        WHEN MATCHED THEN UPDATE SET
+          correo = @correo,
+          nombre = COALESCE(@nombre, c.nombre),
+          device_id = COALESCE(@deviceId, c.device_id),
+          modelo = COALESCE(@modelo, c.modelo),
+          ultimo_intento_utc = sysutcdatetime()
+        WHEN NOT MATCHED THEN INSERT (google_sub, correo, nombre, device_id, modelo)
+          VALUES (@sub, @correo, @nombre, @deviceId, @modelo);
+
+        IF @deviceId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.GPS_DispositivosMoviles WHERE device_id = @deviceId)
+          INSERT INTO dbo.GPS_DispositivosMoviles (device_id, modelo, ultimo_usuario)
+          VALUES (@deviceId, @modelo, LEFT(@correo, 50));
+
+        ${SELECT_CUENTAS}
+        WHERE c.google_sub = @sub;
+      `);
+    const row = result.recordset[0];
+    if (!row) throw new NotFoundException('No se pudo registrar la cuenta de Google.');
+    return aCuenta(row);
+  }
+
+  async list(): Promise<CuentaGoogle[]> {
+    const pool = await this.database.pool;
+    const result = await pool.request().query<CuentaRow>(`
+      ${SELECT_CUENTAS}
+      ORDER BY CASE c.estado WHEN 'PENDIENTE' THEN 0 WHEN 'APROBADA' THEN 1 ELSE 2 END,
+               c.ultimo_intento_utc DESC;
+    `);
+    return result.recordset.map(aCuenta);
+  }
+
+  async setEstado(id: number, estado: unknown, revisadoPor: string | null): Promise<CuentaGoogle> {
+    if (!ESTADOS.includes(estado as EstadoCuentaGoogle)) {
+      throw new BadRequestException('status debe ser PENDIENTE, APROBADA o RECHAZADA.');
+    }
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('id', sql.Int, id)
+      .input('estado', sql.VarChar(12), estado)
+      .input('revisadoPor', sql.VarChar(50), revisadoPor)
+      .query<CuentaRow>(`
+        UPDATE dbo.GPS_CuentasGoogleMoviles
+        SET estado = @estado, revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
+        WHERE id_cuenta = @id;
+
+        ${SELECT_CUENTAS}
+        WHERE c.id_cuenta = @id;
+      `);
+    const row = result.recordset[0];
+    if (!row) throw new NotFoundException('Cuenta de Google no encontrada.');
+    return aCuenta(row);
+  }
+
+  /** Para renovar la sesión: la cuenta (por correo) sigue aprobada. */
+  async estaAprobada(correo: string): Promise<boolean> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('correo', sql.VarChar(150), correo)
+      .query<{ ok: number }>(`
+        SELECT TOP (1) 1 AS ok FROM dbo.GPS_CuentasGoogleMoviles
+        WHERE correo = @correo AND estado = 'APROBADA';
+      `);
+    return result.recordset.length > 0;
+  }
+}

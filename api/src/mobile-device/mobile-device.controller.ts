@@ -41,7 +41,7 @@ export class MobileDeviceController {
     const id = parseDeviceId(deviceId);
     const username = this.session(authorization, id);
     const cleanModel = typeof model === 'string' && model.trim() ? model.trim().slice(0, 120) : null;
-    return this.devices.config(id, username, cleanModel);
+    return this.devices.config(id, username?.slice(0, 50) ?? null, cleanModel);
   }
 
   @Post('events/batch')

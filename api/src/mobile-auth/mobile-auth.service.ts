@@ -5,6 +5,7 @@ import sql from 'mssql/msnodesqlv8';
 import { GoogleTokenError, type ObtenerLlaves, verificarIdTokenGoogle } from '../common/auth/google-id-token';
 import { signMobileToken, verifyMobileToken } from '../common/auth/mobile-token';
 import { DatabaseService } from '../database/database.service';
+import { MobileGoogleAccountsService } from './mobile-google-accounts.service';
 import type {
   MobileGoogleLoginInput,
   MobileLoginInput,
@@ -24,6 +25,7 @@ export class MobileAuthService {
   constructor(
     private readonly database: DatabaseService,
     private readonly config: ConfigService,
+    private readonly cuentas: MobileGoogleAccountsService,
   ) {}
 
   async login(input: MobileLoginInput): Promise<MobileLoginResult> {
@@ -62,9 +64,9 @@ export class MobileAuthService {
   }
 
   /**
-   * "Ingresar con Google": Google solo confirma quién es la persona. El acceso lo
-   * decide el ERP: el correo verificado debe pertenecer a UN usuario activo de
-   * dbo.Tab_SYS_Usuarios (User_Email). Si no, 403 y no se emite token.
+   * "Ingresar con Google": cuentas separadas de los usuarios del ERP. Google solo
+   * confirma quién es la persona; la primera vez la cuenta queda PENDIENTE y solo
+   * entra cuando un administrador la aprueba en la web (Celulares GPS).
    */
   async loginGoogle(input: MobileGoogleLoginInput, obtenerLlaves?: ObtenerLlaves): Promise<MobileLoginResult> {
     if (!this.config.get<string>('auth.secret', '').trim()) {
@@ -90,29 +92,23 @@ export class MobileAuthService {
       throw new ForbiddenException('Use su cuenta de Google corporativa.');
     }
 
-    const pool = await this.database.pool;
-    const result = await pool
-      .request()
-      .input('email', sql.VarChar(150), identidad.email)
-      .query<UserRow>(`
-        SELECT TOP (2)
-          User_Logon,
-          User_Fullname,
-          User_Email,
-          User_EsAdmin,
-          Rol
-        FROM dbo.Tab_SYS_Usuarios
-        WHERE LOWER(LTRIM(RTRIM(User_Email))) = @email
-          AND User_Estado = '1';
-      `);
-    // Un correo compartido por varios usuarios es ambiguo: no se adivina cuál.
-    if (result.recordset.length !== 1) {
-      throw new ForbiddenException('Esta cuenta de Google no está autorizada para usar GP Rutas. Comuníquese con Sistemas.');
+    const cuenta = await this.cuentas.registrarIntento(identidad, input.deviceId, input.deviceModel ?? null);
+    if (cuenta.status === 'PENDIENTE') {
+      throw new ForbiddenException(
+        'Tu solicitud de acceso fue enviada. Espera a que Sistemas la apruebe en la web y vuelve a ingresar con Google.',
+      );
     }
-    return this.emitirSesion(result.recordset[0], input.deviceId);
+    if (cuenta.status !== 'APROBADA') {
+      throw new ForbiddenException('Esta cuenta de Google no tiene acceso a GP Rutas. Comuníquese con Sistemas.');
+    }
+    return this.emitirSesion(
+      { User_Logon: cuenta.email, User_Fullname: cuenta.name, User_Email: cuenta.email, User_EsAdmin: 0, Rol: 'conductor' },
+      input.deviceId,
+      'google',
+    );
   }
 
-  private emitirSesion(user: UserRow, deviceId: string | null): MobileLoginResult {
+  private emitirSesion(user: UserRow, deviceId: string | null, src?: 'google'): MobileLoginResult {
     const ttlHours = this.config.get<number>('auth.tokenTtlHours', 720);
     const expiresAt = Date.now() + ttlHours * 60 * 60 * 1_000;
     const secret = this.config.get<string>('auth.secret', '');
@@ -122,6 +118,7 @@ export class MobileAuthService {
         name: user.User_Fullname ?? user.User_Logon,
         deviceId: deviceId ?? undefined,
         exp: expiresAt,
+        ...(src ? { src } : {}),
       },
       secret,
     );
@@ -161,13 +158,17 @@ export class MobileAuthService {
       throw new UnauthorizedException('La sesión venció hace demasiado tiempo. Inicie sesión de nuevo.');
     }
 
+    if (payload.src === 'google' && !(await this.cuentas.estaAprobada(payload.sub))) {
+      throw new UnauthorizedException('La cuenta de Google ya no está aprobada en la web.');
+    }
     const pool = await this.database.pool;
     const check = await pool.request()
-      .input('username', sql.VarChar(50), payload.sub)
+      .input('username', sql.VarChar(50), payload.sub.slice(0, 50))
       .input('deviceId', sql.VarChar(128), payload.deviceId ?? null)
+      .input('google', sql.Bit, payload.src === 'google')
       .query<{ userActive: number; deviceBlocked: number }>(`
         SELECT
-          CASE WHEN EXISTS (SELECT 1 FROM dbo.Tab_SYS_Usuarios
+          CASE WHEN @google = 1 OR EXISTS (SELECT 1 FROM dbo.Tab_SYS_Usuarios
                             WHERE User_Logon = @username AND User_Estado = '1') THEN 1 ELSE 0 END AS userActive,
           CASE WHEN @deviceId IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.GPS_DispositivosMoviles
                             WHERE device_id = @deviceId AND activo = 0) THEN 1 ELSE 0 END AS deviceBlocked;
@@ -180,7 +181,7 @@ export class MobileAuthService {
     const expiresAt = Date.now() + ttlHours * 60 * 60 * 1_000;
     return {
       success: true,
-      token: signMobileToken({ sub: payload.sub, name: payload.name, deviceId: payload.deviceId, exp: expiresAt }, secret),
+      token: signMobileToken({ sub: payload.sub, name: payload.name, deviceId: payload.deviceId, exp: expiresAt, ...(payload.src ? { src: payload.src } : {}) }, secret),
       expiresAt: new Date(expiresAt).toISOString(),
     };
   }

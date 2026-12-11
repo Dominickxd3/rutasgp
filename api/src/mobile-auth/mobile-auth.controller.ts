@@ -40,8 +40,8 @@ export class MobileAuthController {
     summary: 'Iniciar sesión de la app móvil con la cuenta de Google',
     description:
       'Valida el idToken de Google (firma, emisor, audiencia GOOGLE_CLIENT_IDS y vigencia) y ' +
-      'exige que el correo pertenezca a un único usuario activo de dbo.Tab_SYS_Usuarios. ' +
-      'Devuelve la misma respuesta que /login; 403 si la cuenta no está autorizada.',
+      'registra la cuenta en dbo.GPS_CuentasGoogleMoviles (separada de los usuarios del ERP). ' +
+      'Solo una cuenta APROBADA en la web recibe token; PENDIENTE o RECHAZADA responde 403 con el motivo.',
   })
   google(@Body() body: unknown) {
     return this.auth.loginGoogle(parseMobileGoogleLogin(body));

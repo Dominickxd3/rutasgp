@@ -22,4 +22,5 @@ export interface MobileLoginResult {
 export interface MobileGoogleLoginInput {
   idToken: string;
   deviceId: string | null;
+  deviceModel?: string | null;
 }

@@ -59,6 +59,11 @@
     background: #fef3c7;
     color: #92400e;
   }
+
+  &.is-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+  }
 }
 
 .device-card__meta {

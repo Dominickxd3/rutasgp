@@ -9,6 +9,8 @@ export interface MobileTokenPayload {
   deviceId?: string;
   /** Momento de expiración en milisegundos. */
   exp: number;
+  /** Origen de la sesión: cuenta de Google aprobada en la web (sub = correo). Sin valor = usuario del ERP. */
+  src?: 'google';
 }
 
 function encode(value: string): string {

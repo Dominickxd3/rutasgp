@@ -4,11 +4,12 @@ import test from 'node:test';
 import { ForbiddenException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 
-import { verificarIdTokenGoogle, type ObtenerLlaves } from '../common/auth/google-id-token';
+import { verificarIdTokenGoogle, type GoogleIdentity, type ObtenerLlaves } from '../common/auth/google-id-token';
 import { verifyMobileToken } from '../common/auth/mobile-token';
 import type { DatabaseService } from '../database/database.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { parseMobileGoogleLogin } from './mobile-auth.validation';
+import type { MobileGoogleAccountsService } from './mobile-google-accounts.service';
 
 const CLIENTE = '508188004586-prueba.apps.googleusercontent.com';
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -42,65 +43,74 @@ test('rechaza firma alterada, otra audiencia, otro emisor y token vencido', asyn
   await assert.rejects(verificarIdTokenGoogle(tokenGoogle({}, 'desconocida'), [CLIENTE], llaves), /no es reconocida/);
 });
 
-function servicio(valores: Record<string, unknown>, filas: unknown[], alConsultar: (email: unknown) => void = () => undefined) {
+type Estado = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+/** Servicio con una tabla de cuentas falsa en memoria. */
+function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE') {
   const config = { get: (k: string, def?: unknown) => (k in valores ? valores[k] : def) };
-  const params: Record<string, unknown> = {};
-  const request = {
-    input(nombre: string, _tipo: unknown, valor: unknown) { params[nombre] = valor; return request; },
-    query: async (texto: string) => {
-      // Cada parámetro declarado debe aparecer en el SQL y el WHERE no puede quedar incompleto.
-      for (const nombre of Object.keys(params)) assert.match(texto, new RegExp(`@${nombre}\\b`));
-      assert.doesNotMatch(texto, /=\s*\n\s*AND/);
-      alConsultar(params.email); return { recordset: filas };
+  const registros: Array<{ sub: string; email: string; deviceId: string | null; modelo: string | null }> = [];
+  const cuentas = {
+    async registrarIntento(id: GoogleIdentity, deviceId: string | null, modelo: string | null) {
+      registros.push({ sub: id.subject, email: id.email, deviceId, modelo });
+      return { id: 1, email: id.email, name: id.name, status: estado };
     },
+    async estaAprobada() { return estado === 'APROBADA'; },
   };
-  const database = { get pool() { return Promise.resolve({ request: () => request }); } };
-  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService);
+  const database = { get pool() { return Promise.reject(new Error('no debe consultar el ERP')); } };
+  const svc = new MobileAuthService(
+    database as unknown as DatabaseService,
+    config as unknown as ConfigService,
+    cuentas as unknown as MobileGoogleAccountsService,
+  );
+  return { svc, registros };
 }
 
 const base = { 'auth.secret': 'secreto', 'auth.googleClientIds': [CLIENTE], 'auth.tokenTtlHours': 720 };
-const usuario = { User_Logon: 'dortiz', User_Fullname: 'Ortiz, Dominick', User_Email: 'persona@grupopecuario.pe', User_EsAdmin: 1, Rol: null };
+const entrar = (valores: Record<string, unknown>, estado?: Estado, datos = {}) =>
+  servicio(valores, estado).svc.loginGoogle({ idToken: tokenGoogle(datos), deviceId: 'abc123', deviceModel: 'Samsung A15' }, llaves);
 
 test('sin GOOGLE_CLIENT_IDS responde 503', async () => {
+  await assert.rejects(entrar({ 'auth.secret': 'secreto' }),
+    (e: unknown) => e instanceof ServiceUnavailableException && /GOOGLE_CLIENT_IDS/.test(e.message));
+});
+
+test('la primera vez la cuenta queda pendiente: 403 con aviso y sin consultar el ERP', async () => {
+  const { svc, registros } = servicio(base, 'PENDIENTE');
   await assert.rejects(
-    servicio({ 'auth.secret': 'secreto' }, []).loginGoogle({ idToken: tokenGoogle({}), deviceId: null }, llaves),
-    (e: unknown) => e instanceof ServiceUnavailableException && /GOOGLE_CLIENT_IDS/.test(e.message),
+    svc.loginGoogle({ idToken: tokenGoogle({}), deviceId: 'abc123', deviceModel: 'Samsung A15' }, llaves),
+    (e: unknown) => e instanceof ForbiddenException && /solicitud de acceso fue enviada/.test(e.message),
   );
+  assert.deepEqual(registros, [{ sub: '123', email: 'persona@grupopecuario.pe', deviceId: 'abc123', modelo: 'Samsung A15' }]);
 });
 
-test('un correo de un usuario activo inicia sesión con el mismo token del ERP', async () => {
-  let consultado: unknown;
-  const r = await servicio(base, [usuario], (e) => { consultado = e; })
-    .loginGoogle({ idToken: tokenGoogle({}), deviceId: 'abc123' }, llaves);
-  assert.equal(consultado, 'persona@grupopecuario.pe');
-  assert.equal(r.user.username, 'dortiz');
-  assert.equal(r.user.isAdmin, true);
-  assert.equal(verifyMobileToken(r.token, 'secreto')?.deviceId, 'abc123');
+test('una cuenta aprobada recibe token de Google vinculado al celular', async () => {
+  const r = await entrar(base, 'APROBADA');
+  const token = verifyMobileToken(r.token, 'secreto');
+  assert.equal(token?.sub, 'persona@grupopecuario.pe');
+  assert.equal(token?.src, 'google');
+  assert.equal(token?.deviceId, 'abc123');
+  assert.equal(r.user.isAdmin, false);
 });
 
-test('cuenta no registrada, correo repetido o sin verificar: 403 sin token', async () => {
-  const pedir = (filas: unknown[], datos = {}) =>
-    servicio(base, filas).loginGoogle({ idToken: tokenGoogle(datos), deviceId: null }, llaves);
-  await assert.rejects(pedir([]), (e: unknown) => e instanceof ForbiddenException);
-  await assert.rejects(pedir([usuario, { ...usuario, User_Logon: 'otro' }]), (e: unknown) => e instanceof ForbiddenException);
-  await assert.rejects(pedir([usuario], { email_verified: false }), /no está verificado/);
+test('una cuenta rechazada o sin correo verificado no entra', async () => {
+  await assert.rejects(entrar(base, 'RECHAZADA'), /no tiene acceso/);
+  await assert.rejects(entrar(base, 'APROBADA', { email_verified: false }), /no está verificado/);
 });
 
 test('con GOOGLE_ALLOWED_DOMAINS solo entran cuentas de ese dominio', async () => {
   const conDominio = { ...base, 'auth.googleAllowedDomains': ['grupopecuario.pe'] };
-  await assert.rejects(
-    servicio(conDominio, [usuario]).loginGoogle({ idToken: tokenGoogle({}), deviceId: null }, llaves),
-    /corporativa/,
-  );
-  const r = await servicio(conDominio, [usuario]).loginGoogle({ idToken: tokenGoogle({ hd: 'grupopecuario.pe' }), deviceId: null }, llaves);
-  assert.equal(r.user.username, 'dortiz');
+  await assert.rejects(entrar(conDominio, 'APROBADA'), /corporativa/);
+  const r = await entrar(conDominio, 'APROBADA', { hd: 'grupopecuario.pe' });
+  assert.equal(r.user.email, 'persona@grupopecuario.pe');
 });
 
 test('un token inválido responde 401', async () => {
-  await assert.rejects(
-    servicio(base, [usuario]).loginGoogle({ idToken: tokenGoogle({ aud: 'otra' }), deviceId: null }, llaves),
-    (e: unknown) => e instanceof UnauthorizedException,
-  );
+  await assert.rejects(entrar(base, 'APROBADA', { aud: 'otra' }), (e: unknown) => e instanceof UnauthorizedException);
+});
+
+test('renovar una sesión de Google exige que la cuenta siga aprobada', async () => {
+  const token = (await entrar(base, 'APROBADA')).token;
+  await assert.rejects(servicio(base, 'RECHAZADA').svc.refresh(token), /ya no está aprobada/);
 });
 
 test('la validación rechaza cuerpos sin idToken', () => {

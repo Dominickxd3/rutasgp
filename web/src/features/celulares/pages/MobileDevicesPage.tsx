@@ -6,6 +6,8 @@ import { InputIcon } from 'primereact/inputicon';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
+import { GoogleAccountsList } from '../components/GoogleAccountsList';
+
 import {
   assignMobileDevice,
   setMobileDeviceActive,
@@ -74,6 +76,8 @@ export function MobileDevicesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [apkVersion, setApkVersion] = useState<{ code: number; name: string } | null>(null);
+  const [view, setView] = useState<'devices' | 'google'>('devices');
+  const [googlePending, setGooglePending] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -248,6 +252,15 @@ export function MobileDevicesPage() {
           )}
         </div>
 
+        <div className="fleet-panel__subbar">
+          <Button label="Celulares" size="small" text={view !== 'devices'}
+            onClick={() => setView('devices')} />
+          <Button label={`Cuentas Google${googlePending > 0 ? ` · ${googlePending} pendiente${googlePending === 1 ? '' : 's'}` : ''}`}
+            icon="pi pi-google" size="small" text={view !== 'google'}
+            severity={googlePending > 0 ? 'warning' : undefined}
+            onClick={() => setView('google')} />
+        </div>
+
         {error && <Message severity="error" text={error} className="device-panel__message" />}
         {notice && <Message severity="success" text={notice} className="device-panel__message" />}
         {!showRetired && staleCount > 0 && (
@@ -256,7 +269,18 @@ export function MobileDevicesPage() {
         )}
       </header>
 
-      <div className="fleet-panel__list" role="list">
+      <GoogleAccountsList
+        hidden={view !== 'google'}
+        onPendingChange={setGooglePending}
+        onAssignTruck={(deviceId) => {
+          setView('devices');
+          setShowRetired(false);
+          setSearch(deviceId);
+          void load();
+        }}
+      />
+
+      {view === 'devices' && <div className="fleet-panel__list" role="list">
         {loading && devices.length === 0 ? (
           <div className="fleet-panel__loading">
             <i className="pi pi-spin pi-spinner" aria-hidden="true" />
@@ -348,7 +372,7 @@ export function MobileDevicesPage() {
             );
           })
         )}
-      </div>
+      </div>}
     </section>
   );
 }

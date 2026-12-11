@@ -46,5 +46,7 @@ export function parseMobileGoogleLogin(value: unknown): MobileGoogleLoginInput {
   if (deviceId !== null && !/^[A-Za-z0-9._-]{3,128}$/.test(deviceId)) {
     throw new BadRequestException('deviceId no es válido.');
   }
-  return { idToken, deviceId };
+  const deviceModel =
+    typeof raw.deviceModel === 'string' && raw.deviceModel.trim() ? raw.deviceModel.trim().slice(0, 120) : null;
+  return { idToken, deviceId, deviceModel };
 }
