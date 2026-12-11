@@ -18,3 +18,8 @@ export interface MobileLoginResult {
   expiresAt: string;
   user: MobileLoginUser;
 }
+
+export interface MobileGoogleLoginInput {
+  idToken: string;
+  deviceId: string | null;
+}

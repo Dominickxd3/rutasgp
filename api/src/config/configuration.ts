@@ -52,6 +52,11 @@ export default () => {
       // Un token vencido aún puede renovarse durante este plazo (celular apagado
       // mucho tiempo). Pasado el plazo hay que iniciar sesión de nuevo.
       refreshGraceDays: toInt(process.env.AUTH_REFRESH_GRACE_DAYS, 90, 0),
+      // "Ingresar con Google" (app móvil): IDs de cliente web de Google Cloud, separados por coma.
+      // Vacío = acceso con Google desactivado (503). Dominios opcionales: solo cuentas de esos
+      // dominios de Google Workspace (p. ej. "grupopecuario.pe").
+      googleClientIds: (process.env.GOOGLE_CLIENT_IDS ?? '').split(',').map((v) => v.trim()).filter(Boolean),
+      googleAllowedDomains: (process.env.GOOGLE_ALLOWED_DOMAINS ?? '').split(',').map((v) => v.trim().toLowerCase()).filter(Boolean),
     },
     trustProxy: toBool(process.env.TRUST_PROXY, false),
     swaggerEnabled: toBool(process.env.SWAGGER_ENABLED, true),

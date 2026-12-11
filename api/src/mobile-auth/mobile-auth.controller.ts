@@ -11,7 +11,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Public } from '../common/decorators/public.decorator';
 import { MobileAuthService } from './mobile-auth.service';
-import { parseMobileLogin } from './mobile-auth.validation';
+import { parseMobileGoogleLogin, parseMobileLogin } from './mobile-auth.validation';
 
 @ApiTags('mobile')
 @Controller('mobile/auth')
@@ -30,6 +30,21 @@ export class MobileAuthController {
   })
   login(@Body() body: unknown) {
     return this.auth.login(parseMobileLogin(body));
+  }
+
+  @Public()
+  @Post('google')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Iniciar sesión de la app móvil con la cuenta de Google',
+    description:
+      'Valida el idToken de Google (firma, emisor, audiencia GOOGLE_CLIENT_IDS y vigencia) y ' +
+      'exige que el correo pertenezca a un único usuario activo de dbo.Tab_SYS_Usuarios. ' +
+      'Devuelve la misma respuesta que /login; 403 si la cuenta no está autorizada.',
+  })
+  google(@Body() body: unknown) {
+    return this.auth.loginGoogle(parseMobileGoogleLogin(body));
   }
 
   /** Público para el guard: el token se valida dentro (puede estar recién vencido). */

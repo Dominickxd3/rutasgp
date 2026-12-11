@@ -1,10 +1,12 @@
-import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import sql from 'mssql/msnodesqlv8';
 
+import { GoogleTokenError, type ObtenerLlaves, verificarIdTokenGoogle } from '../common/auth/google-id-token';
 import { signMobileToken, verifyMobileToken } from '../common/auth/mobile-token';
 import { DatabaseService } from '../database/database.service';
 import type {
+  MobileGoogleLoginInput,
   MobileLoginInput,
   MobileLoginResult,
 } from './mobile-auth.types';
@@ -56,6 +58,61 @@ export class MobileAuthService {
       throw new UnauthorizedException('Usuario o contraseña incorrectos.');
     }
 
+    return this.emitirSesion(user, input.deviceId);
+  }
+
+  /**
+   * "Ingresar con Google": Google solo confirma quién es la persona. El acceso lo
+   * decide el ERP: el correo verificado debe pertenecer a UN usuario activo de
+   * dbo.Tab_SYS_Usuarios (User_Email). Si no, 403 y no se emite token.
+   */
+  async loginGoogle(input: MobileGoogleLoginInput, obtenerLlaves?: ObtenerLlaves): Promise<MobileLoginResult> {
+    if (!this.config.get<string>('auth.secret', '').trim()) {
+      throw new ServiceUnavailableException('El servidor no tiene AUTH_SECRET configurado. Avise al administrador.');
+    }
+    const clientIds = this.config.get<string[]>('auth.googleClientIds', []);
+    if (clientIds.length === 0) {
+      throw new ServiceUnavailableException('El acceso con Google no está configurado en el servidor (GOOGLE_CLIENT_IDS).');
+    }
+
+    let identidad;
+    try {
+      identidad = await verificarIdTokenGoogle(input.idToken, clientIds, obtenerLlaves);
+    } catch (error) {
+      if (error instanceof GoogleTokenError) throw new UnauthorizedException(error.message);
+      throw new ServiceUnavailableException('No se pudo validar la cuenta con Google. Intente de nuevo.');
+    }
+    if (!identidad.emailVerified) {
+      throw new ForbiddenException('El correo de esta cuenta de Google no está verificado.');
+    }
+    const dominios = this.config.get<string[]>('auth.googleAllowedDomains', []);
+    if (dominios.length > 0 && !dominios.includes(identidad.hostedDomain ?? '')) {
+      throw new ForbiddenException('Use su cuenta de Google corporativa.');
+    }
+
+    const pool = await this.database.pool;
+    const result = await pool
+      .request()
+      .input('email', sql.VarChar(150), identidad.email)
+      .query<UserRow>(`
+        SELECT TOP (2)
+          User_Logon,
+          User_Fullname,
+          User_Email,
+          User_EsAdmin,
+          Rol
+        FROM dbo.Tab_SYS_Usuarios
+        WHERE LOWER(LTRIM(RTRIM(User_Email))) = 
+          AND User_Estado = '1';
+      `);
+    // Un correo compartido por varios usuarios es ambiguo: no se adivina cuál.
+    if (result.recordset.length !== 1) {
+      throw new ForbiddenException('Esta cuenta de Google no está autorizada para usar GP Rutas. Comuníquese con Sistemas.');
+    }
+    return this.emitirSesion(result.recordset[0], input.deviceId);
+  }
+
+  private emitirSesion(user: UserRow, deviceId: string | null): MobileLoginResult {
     const ttlHours = this.config.get<number>('auth.tokenTtlHours', 720);
     const expiresAt = Date.now() + ttlHours * 60 * 60 * 1_000;
     const secret = this.config.get<string>('auth.secret', '');
@@ -63,7 +120,7 @@ export class MobileAuthService {
       {
         sub: user.User_Logon,
         name: user.User_Fullname ?? user.User_Logon,
-        deviceId: input.deviceId ?? undefined,
+        deviceId: deviceId ?? undefined,
         exp: expiresAt,
       },
       secret,

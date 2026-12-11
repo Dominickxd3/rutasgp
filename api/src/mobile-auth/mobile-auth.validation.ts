@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-import type { MobileLoginInput } from './mobile-auth.types';
+import type { MobileGoogleLoginInput, MobileLoginInput } from './mobile-auth.types';
 
 export function parseMobileLogin(value: unknown): MobileLoginInput {
   if (!value || typeof value !== 'object') {
@@ -29,4 +29,22 @@ export function parseMobileLogin(value: unknown): MobileLoginInput {
   }
 
   return { username, password, deviceId };
+}
+
+export function parseMobileGoogleLogin(value: unknown): MobileGoogleLoginInput {
+  if (!value || typeof value !== 'object') {
+    throw new BadRequestException('El cuerpo JSON no es válido.');
+  }
+  const raw = value as Record<string, unknown>;
+  const idToken = typeof raw.idToken === 'string' ? raw.idToken.trim() : '';
+  const deviceId =
+    typeof raw.deviceId === 'string' && raw.deviceId.trim().length > 0 ? raw.deviceId.trim() : null;
+
+  if (idToken.length < 20 || idToken.length > 8_000 || idToken.split('.').length !== 3) {
+    throw new BadRequestException('El token de Google no es válido.');
+  }
+  if (deviceId !== null && !/^[A-Za-z0-9._-]{3,128}$/.test(deviceId)) {
+    throw new BadRequestException('deviceId no es válido.');
+  }
+  return { idToken, deviceId };
 }
