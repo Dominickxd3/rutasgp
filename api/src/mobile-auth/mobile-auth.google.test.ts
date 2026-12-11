@@ -47,7 +47,12 @@ function servicio(valores: Record<string, unknown>, filas: unknown[], alConsulta
   const params: Record<string, unknown> = {};
   const request = {
     input(nombre: string, _tipo: unknown, valor: unknown) { params[nombre] = valor; return request; },
-    query: async () => { alConsultar(params.email); return { recordset: filas }; },
+    query: async (texto: string) => {
+      // Cada parámetro declarado debe aparecer en el SQL y el WHERE no puede quedar incompleto.
+      for (const nombre of Object.keys(params)) assert.match(texto, new RegExp(`@${nombre}\\b`));
+      assert.doesNotMatch(texto, /=\s*\n\s*AND/);
+      alConsultar(params.email); return { recordset: filas };
+    },
   };
   const database = { get pool() { return Promise.resolve({ request: () => request }); } };
   return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService);

@@ -102,7 +102,7 @@ export class MobileAuthService {
           User_EsAdmin,
           Rol
         FROM dbo.Tab_SYS_Usuarios
-        WHERE LOWER(LTRIM(RTRIM(User_Email))) = 
+        WHERE LOWER(LTRIM(RTRIM(User_Email))) = @email
           AND User_Estado = '1';
       `);
     // Un correo compartido por varios usuarios es ambiguo: no se adivina cuál.
