@@ -9,8 +9,7 @@ BEGIN
         recibida_utc datetime2(3) NOT NULL CONSTRAINT DF_GPS_EntregasMoviles_Recibida DEFAULT sysutcdatetime(),
         usuario_sync nvarchar(128) NOT NULL,
         datos_json nvarchar(max) NOT NULL,
-        CONSTRAINT PK_GPS_EntregasMoviles PRIMARY KEY (device_id, entrega_id),
-        CONSTRAINT CK_GPS_EntregasMoviles_Json CHECK (ISJSON(datos_json) = 1)
+        CONSTRAINT PK_GPS_EntregasMoviles PRIMARY KEY (device_id, entrega_id)
     );
     CREATE INDEX IX_GPS_EntregasMoviles_Destino ON dbo.GPS_EntregasMoviles
         (despacho_id, destino_id, confirmada_utc);

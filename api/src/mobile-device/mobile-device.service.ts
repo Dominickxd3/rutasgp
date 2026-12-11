@@ -268,11 +268,18 @@ export class MobileDeviceService {
     const phones = devices.map(({ deviceId }) => ({
       deviceId, providerUnitId: phoneVehicleIdentity(deviceId).providerUnitId,
     }));
-    const positions = await pool.request()
-      .input('phones', sql.NVarChar(sql.MAX), JSON.stringify(phones))
+    // SQL Server 2014 (10.10.1.6) no tiene OPENJSON: los celulares van como VALUES parametrizado.
+    // El driver ODBC genera parámetros internos @pN; se usan nombres propios.
+    const phoneTable = (request: sql.Request) => '(VALUES ' + phones.map(({ deviceId, providerUnitId }, i) => {
+      request.input(`phoneDevice${i}`, sql.VarChar(128), deviceId);
+      request.input(`phoneUnit${i}`, sql.Int, providerUnitId);
+      return `(@phoneDevice${i}, @phoneUnit${i})`;
+    }).join(', ') + ') AS phone(deviceId, providerUnitId)';
+    const positionsRequest = pool.request();
+    const positions = await positionsRequest
       .query<{ deviceId: string; lastGpsAt: Date | null }>(`
         SELECT phone.deviceId, point.fecha_gps_utc AS lastGpsAt
-        FROM OPENJSON(@phones) WITH (deviceId varchar(128), providerUnitId int) AS phone
+        FROM ${phoneTable(positionsRequest)}
         LEFT JOIN dbo.Vehiculos v ON v.id_unidad_proveedor = phone.providerUnitId
         OUTER APPLY (
           SELECT TOP (1) p.fecha_gps_utc
@@ -283,13 +290,14 @@ export class MobileDeviceService {
       `);
     const lastGps = new Map(positions.recordset.map(({ deviceId, lastGpsAt }) =>
       [deviceId, lastGpsAt ? new Date(lastGpsAt).toISOString() : null] as const));
-    const notices = await pool.request()
-      .input('phones', sql.NVarChar(sql.MAX), JSON.stringify(phones))
+    const noticesRequest = pool.request();
+    const phonesSql = phoneTable(noticesRequest);
+    const notices = await noticesRequest
       .query<{ deviceId: string; state: MobileLocationNotice['state']; plate: string;
         observedAt: Date; latest: boolean }>(`
         SELECT phone.deviceId, e.estado AS state, e.placa AS plate, e.observado_utc AS observedAt,
                CAST(1 AS bit) AS latest
-        FROM OPENJSON(@phones) WITH (deviceId varchar(128)) phone
+        FROM ${phonesSql}
         CROSS APPLY (
           SELECT TOP (1) estado, placa, observado_utc
           FROM dbo.GPS_EstadosUbicacionMovil s WHERE s.device_id = phone.deviceId
@@ -297,7 +305,7 @@ export class MobileDeviceService {
         ) e
         UNION ALL
         SELECT phone.deviceId, e.estado, e.placa, e.observado_utc, CAST(0 AS bit)
-        FROM OPENJSON(@phones) WITH (deviceId varchar(128)) phone
+        FROM ${phonesSql}
         CROSS APPLY (
           SELECT TOP (1) estado, placa, observado_utc
           FROM dbo.GPS_EstadosUbicacionMovil s
