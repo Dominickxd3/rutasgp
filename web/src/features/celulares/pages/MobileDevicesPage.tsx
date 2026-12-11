@@ -13,6 +13,7 @@ import {
   fetchMobileDevices,
   type AssignableVehicle,
   type MobileDevice,
+  type MobileLocationNotice,
 } from '../services/mobile-devices.service';
 
 const dateFormat = new Intl.DateTimeFormat('es-PE', {
@@ -23,6 +24,18 @@ const dateFormat = new Intl.DateTimeFormat('es-PE', {
 
 const GPS_ALERT_MS = 10 * 60_000;
 const DEVICE_REFRESH_MS = 30_000;
+
+const locationLabels: Record<MobileLocationNotice['state'], string> = {
+  UBICACION_ACTIVADA: 'Ubicación habilitada',
+  UBICACION_DESACTIVADA: 'El celular reportó que la ubicación fue desactivada',
+  PERMISO_UBICACION_FALTANTE: 'El celular reportó que falta el permiso de ubicación',
+  APAGADO_REPORTADO: 'El celular reportó que se estaba apagando o reiniciando',
+};
+
+function formatNotice(notice: MobileLocationNotice): string {
+  const plate = notice.plate ? ` · Camión ${notice.plate}` : '';
+  return `${locationLabels[notice.state]}${plate} · ${formatDate(notice.observedAt)}`;
+}
 
 function hasStaleGps(device: MobileDevice, now: number): boolean {
   if (!device.active || !device.plate || device.lastGpsAt === undefined) return false;
@@ -283,6 +296,12 @@ export function MobileDevicesPage() {
                   </span>
                 </div>
 
+                {device.locationState && device.locationState.state !== 'UBICACION_ACTIVADA' && (
+                  <Message severity="warn" text={formatNotice(device.locationState)} />
+                )}
+                {device.locationState?.state === 'UBICACION_ACTIVADA' && device.lastLocationIncident && (
+                  <span>Último aviso: {formatNotice(device.lastLocationIncident)}</span>
+                )}
                 {hasStaleGps(device, now) && (
                   <Message severity="warn" text={device.lastGpsAt
                     ? `Último GPS: ${formatDate(device.lastGpsAt)}`

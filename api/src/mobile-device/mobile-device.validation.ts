@@ -6,6 +6,7 @@ import {
   type MobileEvent,
   type MobileEventBatch,
   type MobileEventType,
+  type MobileLocationEvent,
   type MobileStopType,
 } from './mobile-device.types';
 
@@ -13,6 +14,26 @@ const DEVICE_ID = /^[A-Za-z0-9._-]{3,128}$/;
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const MAX_AGE_MS = 31 * 24 * 60 * 60 * 1_000;
 const MAX_FUTURE_MS = 10 * 60 * 1_000;
+
+export function parseLocationStates(body: unknown, deviceId: string): MobileLocationEvent[] {
+  const states = (body as { states?: unknown } | null)?.states;
+  if (!Array.isArray(states) || states.length < 1 || states.length > 50) {
+    throw new BadRequestException('El lote debe contener entre 1 y 50 estados.');
+  }
+  return states.map((value: unknown) => {
+    if (!value || typeof value !== 'object') throw new BadRequestException('Estado de ubicación inválido.');
+    const row = value as Record<string, unknown>;
+    const { id, state, timestamp } = row;
+    if (row.deviceId !== deviceId || typeof id !== 'string' || !UUID.test(id)
+      || (state !== 'UBICACION_ACTIVADA' && state !== 'UBICACION_DESACTIVADA'
+        && state !== 'PERMISO_UBICACION_FALTANTE' && state !== 'APAGADO_REPORTADO')
+      || typeof timestamp !== 'number' || !Number.isSafeInteger(timestamp)
+      || timestamp <= 0 || timestamp > Date.UTC(9999, 11, 31, 23, 59, 59, 999)) {
+      throw new BadRequestException('Estado, celular o fecha inválido.');
+    }
+    return { id, deviceId, state, timestamp, plate: optionalText(row.plate, 15) ?? '' };
+  });
+}
 
 export function parseDeviceId(value: unknown): string {
   const deviceId = typeof value === 'string' ? value.trim() : '';

@@ -14,6 +14,8 @@ import type {
   MobileEventBatchResult,
   MobileGeofence,
   MobileLiveResult,
+  MobileLocationEvent,
+  MobileLocationNotice,
 } from './mobile-device.types';
 import { OsrmService } from '../history/osrm.service';
 import { ClientGeofencesService } from '../client-geofences/client-geofences.service';
@@ -225,6 +227,29 @@ export class MobileDeviceService {
     return { processedIds, inserted, duplicates };
   }
 
+  async ingestLocationStates(events: MobileLocationEvent[]): Promise<{ processedIds: string[] }> {
+    const pool = await this.database.pool;
+    const processedIds: string[] = [];
+    for (const event of events) {
+      await pool.request()
+        .input('device', sql.VarChar(128), event.deviceId)
+        .input('id', sql.UniqueIdentifier, event.id)
+        .input('state', sql.VarChar(32), event.state)
+        .input('plate', sql.VarChar(15), event.plate)
+        .input('observed', sql.DateTime2(3), new Date(event.timestamp))
+        .query(`
+          INSERT dbo.GPS_EstadosUbicacionMovil (device_id, evento_id, estado, placa, observado_utc)
+          SELECT @device, @id, @state, @plate, @observed
+          WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.GPS_EstadosUbicacionMovil WITH (UPDLOCK, HOLDLOCK)
+            WHERE device_id = @device AND evento_id = @id
+          );
+        `);
+      processedIds.push(event.id);
+    }
+    return { processedIds };
+  }
+
   /** Celulares que han contactado la API, con su camión asignado. */
   async list(): Promise<MobileDeviceRow[]> {
     const pool = await this.database.pool;
@@ -258,7 +283,40 @@ export class MobileDeviceService {
       `);
     const lastGps = new Map(positions.recordset.map(({ deviceId, lastGpsAt }) =>
       [deviceId, lastGpsAt ? new Date(lastGpsAt).toISOString() : null] as const));
-    return devices.map((device) => ({ ...device, lastGpsAt: lastGps.get(device.deviceId) ?? null }));
+    const notices = await pool.request()
+      .input('phones', sql.NVarChar(sql.MAX), JSON.stringify(phones))
+      .query<{ deviceId: string; state: MobileLocationNotice['state']; plate: string;
+        observedAt: Date; latest: boolean }>(`
+        SELECT phone.deviceId, e.estado AS state, e.placa AS plate, e.observado_utc AS observedAt,
+               CAST(1 AS bit) AS latest
+        FROM OPENJSON(@phones) WITH (deviceId varchar(128)) phone
+        CROSS APPLY (
+          SELECT TOP (1) estado, placa, observado_utc
+          FROM dbo.GPS_EstadosUbicacionMovil s WHERE s.device_id = phone.deviceId
+          ORDER BY observado_utc DESC, recibido_utc DESC
+        ) e
+        UNION ALL
+        SELECT phone.deviceId, e.estado, e.placa, e.observado_utc, CAST(0 AS bit)
+        FROM OPENJSON(@phones) WITH (deviceId varchar(128)) phone
+        CROSS APPLY (
+          SELECT TOP (1) estado, placa, observado_utc
+          FROM dbo.GPS_EstadosUbicacionMovil s
+          WHERE s.device_id = phone.deviceId AND s.estado <> 'UBICACION_ACTIVADA'
+          ORDER BY observado_utc DESC, recibido_utc DESC
+        ) e;
+      `);
+    const states = new Map<string, MobileLocationNotice>();
+    const incidents = new Map<string, MobileLocationNotice>();
+    for (const notice of notices.recordset) {
+      (notice.latest ? states : incidents).set(notice.deviceId, {
+        state: notice.state, plate: notice.plate, observedAt: new Date(notice.observedAt).toISOString(),
+      });
+    }
+    return devices.map((device) => ({
+      ...device, lastGpsAt: lastGps.get(device.deviceId) ?? null,
+      locationState: states.get(device.deviceId) ?? null,
+      lastLocationIncident: incidents.get(device.deviceId) ?? null,
+    }));
   }
 
   /**

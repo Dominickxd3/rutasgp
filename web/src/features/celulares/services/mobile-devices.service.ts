@@ -9,12 +9,20 @@ export interface MobileDevice {
   firstSeenAt: string;
   lastSeenAt: string;
   lastGpsAt?: string | null;
+  locationState?: MobileLocationNotice | null;
+  lastLocationIncident?: MobileLocationNotice | null;
   vehicleId: number | null;
   plate: string | null;
   providerUnitId: number | null;
   assignedBy: string | null;
   assignedAt: string | null;
   active: boolean;
+}
+
+export interface MobileLocationNotice {
+  state: 'UBICACION_ACTIVADA' | 'UBICACION_DESACTIVADA' | 'PERMISO_UBICACION_FALTANTE' | 'APAGADO_REPORTADO';
+  plate: string;
+  observedAt: string;
 }
 
 export interface AssignableVehicle {

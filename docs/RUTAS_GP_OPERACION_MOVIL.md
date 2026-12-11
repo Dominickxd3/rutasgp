@@ -18,6 +18,13 @@ aparece una alerta visual cuando un celular activo y asignado lleva 10 minutos o
 sin una posición reciente. La lista se actualiza cada 30 segundos. El indicador muestra
 la falta de posiciones recibidas, que también puede deberse a problemas de cobertura.
 
+Aplicar también `database/024_estados_ubicacion_moviles.sql`. La app registra cambios
+de ubicación y permisos y los reporta por `POST /api/mobile/device/location-states`.
+La lista conserva el último incidente aunque el GPS vuelva a habilitarse.
+El aviso de apagado o reinicio depende de que Android entregue el evento al servicio.
+Si no consigue enviarlo en ese momento, la app lo intenta al reconectar. Un equipo
+apagado de golpe o desconectado puede generar únicamente la alerta por falta de posiciones.
+
 ## Publicar una actualización
 
 Configurar `RUTAS_GP_UPDATES_DIR` con una carpeta absoluta fuera del directorio web y

@@ -57,12 +57,31 @@ export interface MobileDeviceRow {
   firstSeenAt: string;
   lastSeenAt: string;
   lastGpsAt?: string | null;
+  locationState?: MobileLocationNotice | null;
+  lastLocationIncident?: MobileLocationNotice | null;
   vehicleId: number | null;
   plate: string | null;
   providerUnitId: number | null;
   assignedBy: string | null;
   assignedAt: string | null;
   active: boolean;
+}
+
+export type MobileLocationState = 'UBICACION_ACTIVADA' | 'UBICACION_DESACTIVADA'
+  | 'PERMISO_UBICACION_FALTANTE' | 'APAGADO_REPORTADO';
+
+export interface MobileLocationNotice {
+  state: MobileLocationState;
+  plate: string;
+  observedAt: string;
+}
+
+export interface MobileLocationEvent {
+  id: string;
+  deviceId: string;
+  state: MobileLocationState;
+  plate: string;
+  timestamp: number;
 }
 
 /** Recorrido en [lng, lat, epochMs] para dibujar directamente en MapLibre. */

@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
+import { parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
+
+test('distingue ubicación desactivada de un apagado reportado', () => {
+  const deviceId = 'a1b2c3';
+  const event = { id: '6DF33C83-91EE-45E8-8608-78BE1C4C824B', deviceId,
+    timestamp: 1_763_450_000_000, plate: 'CJS-722' };
+  const states = [
+    { ...event, state: 'UBICACION_DESACTIVADA' },
+    { ...event, id: '4DF33C83-91EE-45E8-8608-78BE1C4C824B', state: 'APAGADO_REPORTADO' },
+  ];
+  assert.deepEqual(parseLocationStates({ states }, deviceId), states);
+  assert.throws(() => parseLocationStates({ states }, 'otro-celular'));
+});
 
 const now = 1_763_450_000_000;
 
