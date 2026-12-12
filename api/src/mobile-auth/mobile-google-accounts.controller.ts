@@ -19,12 +19,12 @@ export class MobileGoogleAccountsController {
 
   @Put(':id/status')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Aprobar, rechazar o devolver a pendiente una cuenta de Google' })
+  @ApiOperation({ summary: 'Aprobar, rechazar o devolver a pendiente una cuenta de Google (y opcionalmente fijar su rol)' })
   setStatus(@Param('id') idValue: string, @Body() body: unknown) {
     const id = Number(idValue);
     if (!Number.isSafeInteger(id) || id < 1) throw new BadRequestException('id no es válido.');
     const raw = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
     const revisadoPor = typeof raw.reviewedBy === 'string' && raw.reviewedBy.trim() ? raw.reviewedBy.trim().slice(0, 50) : null;
-    return this.cuentas.setEstado(id, raw.status, revisadoPor);
+    return this.cuentas.setEstado(id, raw.status, revisadoPor, raw.role);
   }
 }

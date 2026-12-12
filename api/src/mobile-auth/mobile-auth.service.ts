@@ -101,8 +101,15 @@ export class MobileAuthService {
     if (cuenta.status !== 'APROBADA') {
       throw new ForbiddenException('Esta cuenta de Google no tiene acceso a GP Rutas. Comuníquese con Sistemas.');
     }
+    // El rol se elige al aprobar la cuenta en la web (CONDUCTOR por defecto).
     return this.emitirSesion(
-      { User_Logon: cuenta.email, User_Fullname: cuenta.name, User_Email: cuenta.email, User_EsAdmin: 0, Rol: 'conductor' },
+      {
+        User_Logon: cuenta.email,
+        User_Fullname: cuenta.name,
+        User_Email: cuenta.email,
+        User_EsAdmin: cuenta.role === 'ADMIN' ? 1 : 0,
+        Rol: cuenta.role === 'ADMIN' ? 'admin' : cuenta.role === 'SUPERVISOR' ? 'supervisor' : 'conductor',
+      },
       input.deviceId,
       'google',
     );

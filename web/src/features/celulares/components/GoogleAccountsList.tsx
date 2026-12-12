@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
+import { Dropdown } from 'primereact/dropdown';
 import { Message } from 'primereact/message';
 
 import {
   fetchGoogleAccounts,
   setGoogleAccountStatus,
   type GoogleAccount,
+  type GoogleAccountRole,
   type GoogleAccountStatus,
 } from '../services/mobile-devices.service';
 
@@ -22,6 +24,12 @@ const statusLabel: Record<GoogleAccountStatus, string> = {
   APROBADA: 'Aprobada',
   RECHAZADA: 'Rechazada',
 };
+
+const roleOptions: Array<{ label: string; value: GoogleAccountRole }> = [
+  { label: 'Conductor / Auxiliar', value: 'CONDUCTOR' },
+  { label: 'Supervisor', value: 'SUPERVISOR' },
+  { label: 'Administrador', value: 'ADMIN' },
+];
 
 const statusClass: Record<GoogleAccountStatus, string> = {
   PENDIENTE: 'is-pending',
@@ -68,21 +76,24 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const change = async (account: GoogleAccount, status: GoogleAccountStatus) => {
+  const change = async (account: GoogleAccount, status: GoogleAccountStatus, role?: GoogleAccountRole) => {
     if (status === 'RECHAZADA' && account.status === 'APROBADA'
         && !window.confirm(`¿Quitar el acceso de ${account.email}? Su sesión dejará de renovarse.`)) return;
     setSavingId(account.id);
     setError(null);
     setNotice(null);
     try {
-      const updated = await setGoogleAccountStatus(account.id, status);
+      const updated = await setGoogleAccountStatus(account.id, status, role);
       setAccounts((current) => {
         const next = current.map((item) => (item.id === updated.id ? updated : item));
         onPendingChange(next.filter((item) => item.status === 'PENDIENTE').length);
         return next;
       });
-      setNotice(status === 'APROBADA'
-        ? `${updated.email} aprobada. Ya puede ingresar con Google en la app.`
+      const rolTexto = roleOptions.find((option) => option.value === updated.role)?.label ?? updated.role;
+      setNotice(role && status === account.status
+        ? `${updated.email} ahora entra como ${rolTexto}. Se aplica la próxima vez que ingrese con Google.`
+        : status === 'APROBADA'
+        ? `${updated.email} aprobada como ${rolTexto}. Ya puede ingresar con Google en la app.`
         : status === 'RECHAZADA' ? `${updated.email} no tendrá acceso.` : `${updated.email} volvió a pendiente.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el cambio.');
@@ -127,6 +138,18 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
                 <i className="pi pi-clock" aria-hidden="true" /> {dateFormat.format(new Date(account.lastAttemptAt))}
               </span>
             </div>
+
+            <label className="device-card__role">
+              <span>Rol en la app</span>
+              <Dropdown value={account.role} options={roleOptions} disabled={savingId !== null}
+                aria-label={`Rol de ${account.email} en la app`}
+                onChange={(event) => {
+                  const role = event.value as GoogleAccountRole;
+                  if (role === account.role) return;
+                  if (role === 'ADMIN' && !window.confirm(`¿Dar acceso de Administrador a ${account.email}? Podrá abrir la configuración técnica de la app.`)) return;
+                  void change(account, account.status, role);
+                }} />
+            </label>
 
             <div className="device-card__assign">
               {account.status !== 'APROBADA' && (

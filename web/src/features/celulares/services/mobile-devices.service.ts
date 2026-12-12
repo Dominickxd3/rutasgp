@@ -159,6 +159,7 @@ export function limaDayRange(date: string): { from: Date; to: Date } {
 }
 
 export type GoogleAccountStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+export type GoogleAccountRole = 'CONDUCTOR' | 'SUPERVISOR' | 'ADMIN';
 
 /** Cuenta de Google que pidió entrar a la app (separada de los usuarios del ERP). */
 export interface GoogleAccount {
@@ -166,6 +167,8 @@ export interface GoogleAccount {
   email: string;
   name: string | null;
   status: GoogleAccountStatus;
+  /** Rol con el que entra a la app; se elige al aprobar. */
+  role: GoogleAccountRole;
   deviceId: string | null;
   deviceModel: string | null;
   plate: string | null;
@@ -179,9 +182,13 @@ export function fetchGoogleAccounts(): Promise<GoogleAccount[]> {
   return request<GoogleAccount[]>('/mobile/google-accounts');
 }
 
-export function setGoogleAccountStatus(id: number, status: GoogleAccountStatus): Promise<GoogleAccount> {
+export function setGoogleAccountStatus(
+  id: number,
+  status: GoogleAccountStatus,
+  role?: GoogleAccountRole,
+): Promise<GoogleAccount> {
   return request<GoogleAccount>(`/mobile/google-accounts/${id}/status`, {
     method: 'PUT',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(role ? { status, role } : { status }),
   });
 }

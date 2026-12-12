@@ -46,13 +46,13 @@ test('rechaza firma alterada, otra audiencia, otro emisor y token vencido', asyn
 type Estado = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 
 /** Servicio con una tabla de cuentas falsa en memoria. */
-function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE') {
+function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE', rol = 'CONDUCTOR') {
   const config = { get: (k: string, def?: unknown) => (k in valores ? valores[k] : def) };
   const registros: Array<{ sub: string; email: string; deviceId: string | null; modelo: string | null }> = [];
   const cuentas = {
     async registrarIntento(id: GoogleIdentity, deviceId: string | null, modelo: string | null) {
       registros.push({ sub: id.subject, email: id.email, deviceId, modelo });
-      return { id: 1, email: id.email, name: id.name, status: estado };
+      return { id: 1, email: id.email, name: id.name, status: estado, role: rol };
     },
     async estaAprobada() { return estado === 'APROBADA'; },
   };
@@ -90,6 +90,17 @@ test('una cuenta aprobada recibe token de Google vinculado al celular', async ()
   assert.equal(token?.src, 'google');
   assert.equal(token?.deviceId, 'abc123');
   assert.equal(r.user.isAdmin, false);
+  assert.equal(r.user.role, 'conductor');
+});
+
+test('el rol elegido al aprobar la cuenta llega a la app', async () => {
+  const token = { idToken: tokenGoogle({}), deviceId: 'abc123', deviceModel: 'Samsung A15' };
+  const admin = await servicio(base, 'APROBADA', 'ADMIN').svc.loginGoogle(token, llaves);
+  assert.equal(admin.user.role, 'admin');
+  assert.equal(admin.user.isAdmin, true);
+  const supervisor = await servicio(base, 'APROBADA', 'SUPERVISOR').svc.loginGoogle(token, llaves);
+  assert.equal(supervisor.user.role, 'supervisor');
+  assert.equal(supervisor.user.isAdmin, false);
 });
 
 test('una cuenta rechazada o sin correo verificado no entra', async () => {

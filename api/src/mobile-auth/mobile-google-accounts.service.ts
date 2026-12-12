@@ -6,12 +6,15 @@ import { DatabaseService } from '../database/database.service';
 
 export type EstadoCuentaGoogle = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 const ESTADOS: readonly EstadoCuentaGoogle[] = ['PENDIENTE', 'APROBADA', 'RECHAZADA'];
+export type RolCuentaGoogle = 'CONDUCTOR' | 'SUPERVISOR' | 'ADMIN';
+const ROLES: readonly RolCuentaGoogle[] = ['CONDUCTOR', 'SUPERVISOR', 'ADMIN'];
 
 export interface CuentaGoogle {
   id: number;
   email: string;
   name: string | null;
   status: EstadoCuentaGoogle;
+  role: RolCuentaGoogle;
   deviceId: string | null;
   deviceModel: string | null;
   plate: string | null;
@@ -26,6 +29,7 @@ interface CuentaRow {
   correo: string;
   nombre: string | null;
   estado: EstadoCuentaGoogle;
+  rol: string | null;
   device_id: string | null;
   modelo: string | null;
   placa: string | null;
@@ -43,6 +47,7 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
     email: r.correo,
     name: r.nombre,
     status: r.estado,
+    role: ROLES.includes(r.rol as RolCuentaGoogle) ? (r.rol as RolCuentaGoogle) : 'CONDUCTOR',
     deviceId: r.device_id,
     deviceModel: r.modelo,
     plate: r.placa?.trim() || null,
@@ -54,7 +59,7 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
 }
 
 const SELECT_CUENTAS = `
-  SELECT c.id_cuenta, c.correo, c.nombre, c.estado, c.device_id,
+  SELECT c.id_cuenta, c.correo, c.nombre, c.estado, c.rol, c.device_id,
          COALESCE(d.modelo, c.modelo) AS modelo, v.placa,
          c.solicitado_utc, c.ultimo_intento_utc, c.revisado_utc, c.revisado_por
   FROM dbo.GPS_CuentasGoogleMoviles c
@@ -116,18 +121,23 @@ export class MobileGoogleAccountsService {
     return result.recordset.map(aCuenta);
   }
 
-  async setEstado(id: number, estado: unknown, revisadoPor: string | null): Promise<CuentaGoogle> {
+  /** Cambia el estado y, si se envía, el rol. Sin rol se conserva el actual. */
+  async setEstado(id: number, estado: unknown, revisadoPor: string | null, rol?: unknown): Promise<CuentaGoogle> {
     if (!ESTADOS.includes(estado as EstadoCuentaGoogle)) {
       throw new BadRequestException('status debe ser PENDIENTE, APROBADA o RECHAZADA.');
+    }
+    if (rol !== undefined && rol !== null && !ROLES.includes(rol as RolCuentaGoogle)) {
+      throw new BadRequestException('role debe ser CONDUCTOR, SUPERVISOR o ADMIN.');
     }
     const pool = await this.database.pool;
     const result = await pool.request()
       .input('id', sql.Int, id)
       .input('estado', sql.VarChar(12), estado)
       .input('revisadoPor', sql.VarChar(50), revisadoPor)
+      .input('rol', sql.VarChar(12), (rol as string | null | undefined) ?? null)
       .query<CuentaRow>(`
         UPDATE dbo.GPS_CuentasGoogleMoviles
-        SET estado = @estado, revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
+        SET estado = @estado, rol = COALESCE(@rol, rol), revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
         WHERE id_cuenta = @id;
 
         ${SELECT_CUENTAS}
