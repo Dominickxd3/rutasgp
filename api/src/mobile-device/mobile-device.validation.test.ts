@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
+import { parseDeviceIdentity, parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
 
 test('distingue ubicación desactivada de un apagado reportado', () => {
   const deviceId = 'a1b2c3';
@@ -79,4 +79,11 @@ test('asignación acepta null para quitar el camión', () => {
   assert.deepEqual(parseVehicleAssignment({ vehicleId: null }), { vehicleId: null, assignedBy: null });
   assert.equal(parseVehicleAssignment({ vehicleId: 7, assignedBy: 'admin' }).vehicleId, 7);
   assert.throws(() => parseVehicleAssignment({ vehicleId: -1 }), /entero positivo/);
+});
+
+test('IMEI con espacios o guiones se guarda limpio; uno inválido se rechaza', () => {
+  assert.deepEqual(parseDeviceIdentity({ imei: '35 123456-789012 3', imei2: '', serialNumber: 'r7ax10fj2bt' }),
+    { imei: '351234567890123', imei2: null, serialNumber: 'R7AX10FJ2BT' });
+  assert.throws(() => parseDeviceIdentity({ imei: '1234' }), /15 dígitos/);
+  assert.throws(() => parseDeviceIdentity({ serialNumber: 'R7AX/10' }), /letras y números/);
 });

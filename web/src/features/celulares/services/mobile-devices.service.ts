@@ -17,6 +17,16 @@ export interface MobileDevice {
   assignedBy: string | null;
   assignedAt: string | null;
   active: boolean;
+  /** IMEI y número de serie anotados a mano (*#06#): Android no deja que la app los lea. */
+  identity?: MobileDeviceIdentity;
+  /** Cuentas que solo pueden entrar desde este celular. */
+  linkedAccounts?: string[];
+}
+
+export interface MobileDeviceIdentity {
+  imei: string | null;
+  imei2: string | null;
+  serialNumber: string | null;
 }
 
 export interface MobileLocationNotice {
@@ -74,6 +84,18 @@ export function setMobileDeviceActive(deviceId: string, active: boolean): Promis
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ active }),
   });
+}
+
+export function setMobileDeviceIdentity(deviceId: string, identity: MobileDeviceIdentity): Promise<MobileDevice> {
+  return request<MobileDevice>(`/mobile/devices/${encodeURIComponent(deviceId)}/identity`, {
+    method: 'PUT',
+    body: JSON.stringify(identity),
+  });
+}
+
+/** Libera la cuenta para que pueda entrar desde otro celular (quedará vinculada a ese). */
+export function releaseAccountLink(account: string): Promise<{ released: true }> {
+  return request<{ released: true }>(`/mobile/account-links?account=${encodeURIComponent(account)}`, { method: 'DELETE' });
 }
 
 export function assignMobileDevice(deviceId: string, vehicleId: number | null): Promise<MobileDevice> {

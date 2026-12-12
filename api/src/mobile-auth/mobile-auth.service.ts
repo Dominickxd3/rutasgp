@@ -12,6 +12,7 @@ import sql from 'mssql/msnodesqlv8';
 import { GoogleTokenError, type ObtenerLlaves, verificarIdTokenGoogle } from '../common/auth/google-id-token';
 import { signMobileToken, verifyMobileToken } from '../common/auth/mobile-token';
 import { DatabaseService } from '../database/database.service';
+import { AccountDeviceLinkService } from './account-device-link.service';
 import { LoginAttempts } from './login-attempts';
 import { MobileGoogleAccountsService } from './mobile-google-accounts.service';
 import type {
@@ -37,7 +38,26 @@ export class MobileAuthService {
     private readonly database: DatabaseService,
     private readonly config: ConfigService,
     private readonly cuentas: MobileGoogleAccountsService,
+    private readonly vinculos: AccountDeviceLinkService,
   ) {}
+
+  /**
+   * Una cuenta, un celular: la primera vez queda vinculada al celular con el que
+   * entra; desde otro se rechaza hasta que Sistemas libere el vínculo en la web.
+   * Los administradores pueden entrar desde cualquier celular.
+   */
+  private async exigirCelularVinculado(cuenta: string, deviceId: string | null, esAdmin: boolean): Promise<void> {
+    if (esAdmin) return;
+    if (!deviceId) {
+      throw new ForbiddenException('No se pudo identificar este celular. Actualice GP Rutas e intente de nuevo.');
+    }
+    const vinculo = await this.vinculos.vincular(cuenta, deviceId);
+    if (vinculo && vinculo.deviceId !== deviceId) {
+      throw new ForbiddenException(
+        'Esta cuenta ya está registrada en otro celular. Para usarla aquí, pida a Sistemas que libere el celular anterior.',
+      );
+    }
+  }
 
   async login(input: MobileLoginInput): Promise<MobileLoginResult> {
     // Sin AUTH_SECRET el guard rechaza todos los tokens móviles (401): no tiene
@@ -85,6 +105,7 @@ export class MobileAuthService {
     }
 
     this.intentos.registrarExito(input.username, input.deviceId);
+    await this.exigirCelularVinculado(user.User_Logon, input.deviceId, Number(user.User_EsAdmin) === 1);
     return this.emitirSesion(user, input.deviceId);
   }
 
@@ -126,6 +147,7 @@ export class MobileAuthService {
     if (cuenta.status !== 'APROBADA') {
       throw new ForbiddenException('Esta cuenta de Google no tiene acceso a GP Rutas. Comuníquese con Sistemas.');
     }
+    await this.exigirCelularVinculado(cuenta.email, input.deviceId, cuenta.role === 'ADMIN');
     // El rol se elige al aprobar la cuenta en la web (CONDUCTOR por defecto).
     return this.emitirSesion(
       {
@@ -138,6 +160,21 @@ export class MobileAuthService {
       input.deviceId,
       'google',
     );
+  }
+
+  /** Administrador: cuenta de Google con rol ADMIN o usuario del ERP con User_EsAdmin = 1. */
+  private async esAdmin(payload: { sub: string; src?: string }): Promise<boolean> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('cuenta', sql.VarChar(150), payload.sub.slice(0, 150))
+      .input('google', sql.Bit, payload.src === 'google')
+      .query<{ admin: number }>(`
+        SELECT CASE WHEN @google = 1
+          THEN (SELECT COUNT(*) FROM dbo.GPS_CuentasGoogleMoviles WHERE correo = @cuenta AND rol = 'ADMIN')
+          ELSE (SELECT COUNT(*) FROM dbo.Tab_SYS_Usuarios WHERE User_Logon = @cuenta AND User_EsAdmin = 1)
+        END AS admin;
+      `);
+    return Number(result.recordset[0]?.admin ?? 0) > 0;
   }
 
   private emitirSesion(user: UserRow, deviceId: string | null, src?: 'google'): MobileLoginResult {
@@ -208,6 +245,13 @@ export class MobileAuthService {
     const row = check.recordset[0];
     if (!row || Number(row.userActive) !== 1) throw new UnauthorizedException('El usuario ya no está activo en el ERP.');
     if (Number(row.deviceBlocked) === 1) throw new UnauthorizedException('Este celular fue desactivado en la web.');
+    if (payload.deviceId && !(await this.esAdmin(payload))) {
+      // Las sesiones abiertas antes de este control quedan vinculadas a su celular aquí.
+      const vinculo = await this.vinculos.vincular(payload.sub, payload.deviceId);
+      if (vinculo && vinculo.deviceId !== payload.deviceId) {
+        throw new UnauthorizedException('Esta cuenta se registró en otro celular. Inicie sesión de nuevo.');
+      }
+    }
 
     const ttlHours = this.config.get<number>('auth.tokenTtlHours', 720);
     const expiresAt = Date.now() + ttlHours * 60 * 60 * 1_000;

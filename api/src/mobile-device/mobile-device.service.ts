@@ -9,6 +9,7 @@ import type {
   LiveTrack,
   LiveTrackPoint,
   MobileDeviceConfig,
+  MobileDeviceIdentity,
   MobileDeviceRow,
   MobileEventBatch,
   MobileEventBatchResult,
@@ -18,10 +19,13 @@ import type {
   MobileLocationNotice,
 } from './mobile-device.types';
 import { OsrmService } from '../history/osrm.service';
+import { AccountDeviceLinkService } from '../mobile-auth/account-device-link.service';
 import { ClientGeofencesService } from '../client-geofences/client-geofences.service';
 import {
   compareTracks, downsample, phoneVehicleIdentity, segmentsForMatching, trackKm, type TrackPoint,
 } from './track-comparison';
+
+const SIN_IDENTIDAD: MobileDeviceIdentity = { imei: null, imei2: null, serialNumber: null };
 
 /** Tiempo máximo que la consulta en vivo espera al ajuste a calles. */
 const ROAD_WAIT_MS = 12_000;
@@ -44,6 +48,7 @@ export class MobileDeviceService {
     private readonly geofences: GeofencesService,
     private readonly osrm: OsrmService,
     private readonly clientGeofences: ClientGeofencesService,
+    private readonly vinculos: AccountDeviceLinkService,
   ) {}
 
   /**
@@ -161,7 +166,55 @@ export class MobileDeviceService {
       // Las paradas de ruta llegan como geocercas de cliente; no hay ruta planificada aún.
       route: null,
       geofences,
+      identity: (await this.identidades([deviceId])).get(deviceId) ?? SIN_IDENTIDAD,
     };
+  }
+
+  /**
+   * IMEI y número de serie registrados en la web. Si aún no se ejecutó
+   * 027_vinculo_cuenta_celular_e_imei.sql, devuelve vacío en lugar de fallar.
+   */
+  private async identidades(deviceIds?: string[]): Promise<Map<string, MobileDeviceIdentity>> {
+    const pool = await this.database.pool;
+    const request = pool.request();
+    let filtro = '';
+    if (deviceIds) {
+      if (deviceIds.length === 0) return new Map();
+      filtro = 'WHERE device_id IN (' + deviceIds.map((id, i) => {
+        request.input(`identityDevice${i}`, sql.VarChar(128), id);
+        return `@identityDevice${i}`;
+      }).join(', ') + ')';
+    }
+    try {
+      const result = await request.query<{ device_id: string; imei: string | null; imei2: string | null; numero_serie: string | null }>(
+        `SELECT device_id, imei, imei2, numero_serie FROM dbo.GPS_DispositivosMoviles ${filtro};`,
+      );
+      return new Map(result.recordset.map((r) => [r.device_id, {
+        imei: r.imei?.trim() || null, imei2: r.imei2?.trim() || null, serialNumber: r.numero_serie?.trim() || null,
+      }]));
+    } catch (error) {
+      if ((error as { number?: number })?.number === 207) return new Map(); // columna inexistente
+      throw error;
+    }
+  }
+
+  /** Guarda IMEI, IMEI 2 y número de serie escritos en la web (vacío = borrar). */
+  async setIdentity(deviceId: string, identity: MobileDeviceIdentity): Promise<MobileDeviceRow> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('deviceId', sql.VarChar(128), deviceId)
+      .input('imei', sql.VarChar(20), identity.imei)
+      .input('imei2', sql.VarChar(20), identity.imei2)
+      .input('serie', sql.VarChar(40), identity.serialNumber)
+      .query(`
+        UPDATE dbo.GPS_DispositivosMoviles
+        SET imei = @imei, imei2 = @imei2, numero_serie = @serie
+        WHERE device_id = @deviceId;
+      `);
+    if (!result.rowsAffected?.[0]) throw new NotFoundException('Celular no encontrado.');
+    const row = (await this.list()).find((item) => item.deviceId === deviceId);
+    if (!row) throw new NotFoundException('Celular no encontrado.');
+    return row;
   }
 
   /** Guarda de forma idempotente los eventos de paradas y geocercas del celular. */
@@ -320,10 +373,17 @@ export class MobileDeviceService {
         state: notice.state, plate: notice.plate, observedAt: new Date(notice.observedAt).toISOString(),
       });
     }
+    const identidades = await this.identidades();
+    const cuentas = new Map<string, string[]>();
+    for (const vinculo of await this.vinculos.list()) {
+      cuentas.set(vinculo.deviceId, [...(cuentas.get(vinculo.deviceId) ?? []), vinculo.account]);
+    }
     return devices.map((device) => ({
       ...device, lastGpsAt: lastGps.get(device.deviceId) ?? null,
       locationState: states.get(device.deviceId) ?? null,
       lastLocationIncident: incidents.get(device.deviceId) ?? null,
+      identity: identidades.get(device.deviceId) ?? SIN_IDENTIDAD,
+      linkedAccounts: cuentas.get(device.deviceId) ?? [],
     }));
   }
 

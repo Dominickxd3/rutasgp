@@ -6,6 +6,7 @@ import { InputIcon } from 'primereact/inputicon';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
+import { DeviceIdentityPanel } from '../components/DeviceIdentityPanel';
 import { GoogleAccountsList } from '../components/GoogleAccountsList';
 
 import {
@@ -150,7 +151,8 @@ export function MobileDevicesPage() {
     const visible = devices.filter((device) => device.active !== showRetired);
     if (!term) return visible;
     return visible.filter((device) =>
-      [device.deviceId, device.plate, device.model, device.lastUser]
+      [device.deviceId, device.plate, device.model, device.lastUser,
+        device.identity?.imei, device.identity?.imei2, device.identity?.serialNumber, ...(device.linkedAccounts ?? [])]
         .some((value) => value?.toLowerCase().includes(term)));
   }, [devices, search, showRetired]);
 
@@ -364,6 +366,17 @@ export function MobileDevicesPage() {
                     onClick={() => void save(device, true)}
                   />
                 )}
+                <DeviceIdentityPanel
+                  device={device}
+                  disabled={savingId !== null}
+                  onSaved={(updated, message) => {
+                    setDevices((current) => current.map((item) => item.deviceId === updated.deviceId ? updated : item));
+                    setError(null);
+                    setNotice(message);
+                  }}
+                  onReleased={(message) => { setError(null); setNotice(message); void load(); }}
+                  onError={(message) => { setNotice(null); setError(message); }}
+                />
                 <Button label={device.active ? 'Retirar celular' : 'Reactivar celular'} text size="small"
                   severity={device.active ? 'danger' : 'secondary'}
                   disabled={savingId !== null}

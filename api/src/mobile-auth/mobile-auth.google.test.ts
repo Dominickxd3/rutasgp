@@ -46,7 +46,7 @@ test('rechaza firma alterada, otra audiencia, otro emisor y token vencido', asyn
 type Estado = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 
 /** Servicio con una tabla de cuentas falsa en memoria. */
-function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE', rol = 'CONDUCTOR') {
+function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE', rol = 'CONDUCTOR', celularVinculado?: string) {
   const config = { get: (k: string, def?: unknown) => (k in valores ? valores[k] : def) };
   const registros: Array<{ sub: string; email: string; deviceId: string | null; modelo: string | null }> = [];
   const cuentas = {
@@ -61,6 +61,7 @@ function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE'
     database as unknown as DatabaseService,
     config as unknown as ConfigService,
     cuentas as unknown as MobileGoogleAccountsService,
+    { async vincular(_c: string, deviceId: string) { return { deviceId: celularVinculado ?? deviceId }; } } as never,
   );
   return { svc, registros };
 }
@@ -127,4 +128,14 @@ test('renovar una sesión de Google exige que la cuenta siga aprobada', async ()
 test('la validación rechaza cuerpos sin idToken', () => {
   assert.throws(() => parseMobileGoogleLogin({}), /no es válido/);
   assert.throws(() => parseMobileGoogleLogin({ idToken: 'a.b.c', deviceId: 'x' }), /no es válido/);
+});
+
+test('una cuenta registrada en otro celular no entra; un administrador sí', async () => {
+  const token = { idToken: tokenGoogle({}), deviceId: 'abc123', deviceModel: 'Samsung A15' };
+  await assert.rejects(
+    servicio(base, 'APROBADA', 'CONDUCTOR', 'otro-celular').svc.loginGoogle(token, llaves),
+    (e: unknown) => e instanceof ForbiddenException && /registrada en otro celular/.test(e.message),
+  );
+  const admin = await servicio(base, 'APROBADA', 'ADMIN', 'otro-celular').svc.loginGoogle(token, llaves);
+  assert.equal(admin.user.isAdmin, true);
 });

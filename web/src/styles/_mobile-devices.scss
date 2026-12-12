@@ -204,3 +204,53 @@
   padding: 2px 4px;
   font-size: 0.74rem;
 }
+
+.device-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e5e5;
+  font-size: 0.75rem;
+}
+
+.device-identity__data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+
+  dt { color: #64748b; }
+  dd { margin: 0; color: #171717; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+}
+
+.device-identity__accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  span { overflow-wrap: anywhere; }
+  .p-button { padding: 2px 4px; font-size: 0.72rem; }
+}
+
+.device-identity__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label { display: flex; flex-direction: column; gap: 4px; color: #404040; font-weight: 500; }
+  .p-inputtext { font-size: 0.8rem; padding: 6px 8px; }
+}
+
+.device-identity__hint { margin: 0; color: #737373; font-weight: 400; }
+.device-identity__actions { display: flex; gap: 8px; }
+
+.device-identity__edit.p-button {
+  align-self: flex-start;
+  padding: 2px 4px;
+  font-size: 0.74rem;
+}

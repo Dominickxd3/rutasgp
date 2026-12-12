@@ -6,6 +6,7 @@ import {
   type MobileEvent,
   type MobileEventBatch,
   type MobileEventType,
+  type MobileDeviceIdentity,
   type MobileLocationEvent,
   type MobileStopType,
 } from './mobile-device.types';
@@ -156,4 +157,21 @@ export function parseVehicleAssignment(value: unknown): { vehicleId: number | nu
     throw new BadRequestException('vehicleId debe ser un entero positivo o null.');
   }
   return { vehicleId, assignedBy: optionalText(raw.assignedBy, 50) };
+}
+
+/** IMEI (15 dígitos), IMEI 2 y número de serie (letras y números). Vacío = sin registrar. */
+export function parseDeviceIdentity(body: unknown): MobileDeviceIdentity {
+  const raw = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const limpio = (value: unknown) => typeof value === 'string' ? value.replace(/[\s-]/g, '').toUpperCase() : '';
+  const imei = (campo: string, value: unknown) => {
+    const texto = limpio(value);
+    if (!texto) return null;
+    if (!/^\d{15}$/.test(texto)) throw new BadRequestException(`${campo} debe tener 15 dígitos.`);
+    return texto;
+  };
+  const serie = limpio(raw.serialNumber);
+  if (serie && !/^[A-Z0-9]{4,40}$/.test(serie)) {
+    throw new BadRequestException('El número de serie solo puede tener letras y números (4 a 40).');
+  }
+  return { imei: imei('El IMEI', raw.imei), imei2: imei('El IMEI 2', raw.imei2), serialNumber: serie || null };
 }

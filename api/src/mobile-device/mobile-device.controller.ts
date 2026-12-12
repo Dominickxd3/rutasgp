@@ -4,7 +4,7 @@ import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
 import { verifyMobileToken } from '../common/auth/mobile-token';
 import { MobileDeviceService } from './mobile-device.service';
-import { parseDeviceId, parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
+import { parseDeviceId, parseDeviceIdentity, parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from './mobile-device.validation';
 import { MobileDeliveriesService, parseDeliveries } from './mobile-deliveries.service';
 
 @ApiTags('mobile')
@@ -130,6 +130,13 @@ export class MobileDeviceController {
   assign(@Param('deviceId') deviceId: string, @Body() body: unknown) {
     const { vehicleId, assignedBy } = parseVehicleAssignment(body);
     return this.devices.assignVehicle(parseDeviceId(deviceId), vehicleId, assignedBy);
+  }
+
+  @Put('devices/:deviceId/identity')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Registrar IMEI, IMEI 2 y número de serie de un celular (se anotan con *#06#)' })
+  setIdentity(@Param('deviceId') deviceId: string, @Body() body: unknown) {
+    return this.devices.setIdentity(parseDeviceId(deviceId), parseDeviceIdentity(body));
   }
 
   @Put('devices/:deviceId/status')

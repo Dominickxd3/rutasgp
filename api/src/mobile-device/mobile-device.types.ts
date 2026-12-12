@@ -43,6 +43,14 @@ export interface MobileDeviceConfig {
   vehicle: { providerUnitId: number; plate: string; name: string } | null;
   route: null;
   geofences: MobileGeofence[];
+  /** IMEI y número de serie registrados a mano en la web (Android no deja leerlos). */
+  identity: MobileDeviceIdentity;
+}
+
+export interface MobileDeviceIdentity {
+  imei: string | null;
+  imei2: string | null;
+  serialNumber: string | null;
 }
 
 /** Sedes (BASE) y clientes (CLIENTE). La app trata un CLIENTE como punto de posible entrega. */
@@ -65,6 +73,9 @@ export interface MobileDeviceRow {
   assignedBy: string | null;
   assignedAt: string | null;
   active: boolean;
+  identity?: MobileDeviceIdentity;
+  /** Cuentas que solo pueden entrar desde este celular. */
+  linkedAccounts?: string[];
 }
 
 export type MobileLocationState = 'UBICACION_ACTIVADA' | 'UBICACION_DESACTIVADA'
