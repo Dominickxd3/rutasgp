@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { HttpException, ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 
 import type { DatabaseService } from '../database/database.service';
@@ -66,4 +66,19 @@ test('refresh rechaza celulares desactivados y usuarios inactivos', async () => 
   const token = signMobileToken({ sub: 'dortiz', name: 'D', deviceId: 'abc123', exp: Date.now() + day }, 'secreto');
   await assert.rejects(refreshService([{ userActive: 1, deviceBlocked: 1 }], () => undefined).refresh(token), /desactivado/);
   await assert.rejects(refreshService([{ userActive: 0, deviceBlocked: 0 }], () => undefined).refresh(token), /ya no está activo/);
+});
+
+test('con 3 contraseñas incorrectas el login responde 429 y no consulta la BD', async () => {
+  let consultas = 0;
+  const values: Record<string, unknown> = { 'auth.secret': 'secreto' };
+  const config = { get: (key: string, fallback?: unknown) => (key in values ? values[key] : fallback) };
+  const request = { input() { return request; }, query: async () => ({ recordset: [] }) };
+  const database = { get pool() { consultas += 1; return Promise.resolve({ request: () => request }); } };
+  const svc = new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never);
+  const intento = () => svc.login({ username: 'dortiz', password: 'mala', deviceId: 'cel1' });
+  await assert.rejects(intento(), /Le quedan 2 intentos/);
+  await assert.rejects(intento(), /Le queda 1 intento/);
+  await assert.rejects(intento(), /espere 10 minutos/);
+  await assert.rejects(intento(), (e: unknown) => e instanceof HttpException && e.getStatus() === 429);
+  assert.equal(consultas, 3);
 });

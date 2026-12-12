@@ -1,10 +1,18 @@
-import { ForbiddenException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import sql from 'mssql/msnodesqlv8';
 
 import { GoogleTokenError, type ObtenerLlaves, verificarIdTokenGoogle } from '../common/auth/google-id-token';
 import { signMobileToken, verifyMobileToken } from '../common/auth/mobile-token';
 import { DatabaseService } from '../database/database.service';
+import { LoginAttempts } from './login-attempts';
 import { MobileGoogleAccountsService } from './mobile-google-accounts.service';
 import type {
   MobileGoogleLoginInput,
@@ -22,6 +30,9 @@ interface UserRow {
 
 @Injectable()
 export class MobileAuthService {
+  /** 3 contraseñas incorrectas seguidas bloquean 10 minutos (por celular y por usuario). */
+  readonly intentos = new LoginAttempts();
+
   constructor(
     private readonly database: DatabaseService,
     private readonly config: ConfigService,
@@ -34,6 +45,14 @@ export class MobileAuthService {
     if (!this.config.get<string>('auth.secret', '').trim()) {
       throw new ServiceUnavailableException(
         'El servidor no tiene AUTH_SECRET configurado; la app móvil no puede iniciar sesión. Avise al administrador.',
+      );
+    }
+    const espera = this.intentos.esperaRestante(input.username, input.deviceId);
+    if (espera > 0) {
+      const minutos = Math.ceil(espera / 60_000);
+      throw new HttpException(
+        `Demasiados intentos fallidos. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} para volver a intentarlo.`,
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     const pool = await this.database.pool;
@@ -57,9 +76,15 @@ export class MobileAuthService {
     const user = result.recordset[0];
 
     if (!user) {
-      throw new UnauthorizedException('Usuario o contraseña incorrectos.');
+      const restantes = this.intentos.registrarFallo(input.username, input.deviceId);
+      throw new UnauthorizedException(
+        restantes === 0
+          ? 'Usuario o contraseña incorrectos. Por seguridad, espere 10 minutos para volver a intentarlo.'
+          : `Usuario o contraseña incorrectos. Le ${restantes === 1 ? 'queda 1 intento' : `quedan ${restantes} intentos`}.`,
+      );
     }
 
+    this.intentos.registrarExito(input.username, input.deviceId);
     return this.emitirSesion(user, input.deviceId);
   }
 
