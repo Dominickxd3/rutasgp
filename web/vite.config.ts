@@ -13,6 +13,16 @@ export default defineConfig({
     },
   },
   build: {
+    rollupOptions: {
+      output: {
+        // Las bibliotecas cambian poco: en archivos aparte, el navegador las conserva entre versiones.
+        manualChunks: {
+          mapa: ['maplibre-gl'],
+          react: ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 1_100, // MapLibre ya pesa cerca de 1 MB
     sourcemap: process.env.GENERATE_SOURCEMAP === 'true',
   },
 });

@@ -1,0 +1,285 @@
+/* -------------------------------------------------------------------------- */
+/* Herramientas > Celulares GPS (panel lateral angosto)                        */
+/* -------------------------------------------------------------------------- */
+
+.device-panel__message.p-message {
+  margin: 0;
+  .p-message-wrapper { padding: 8px 12px; }
+  .p-message-text { font-size: 0.8rem; }
+}
+
+.device-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e2e2;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: #cfcfcf;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  }
+}
+
+.device-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.device-card__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #000000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.device-card__badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  &.is-assigned {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &.is-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &.is-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.device-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.75rem;
+  color: #5e5e5e;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  i {
+    font-size: 0.72rem;
+    color: #6b6b6b;
+  }
+}
+
+.device-card__role {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: #5e5e5e;
+
+  .p-dropdown {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.device-card__assign {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  .p-button {
+    flex-shrink: 0;
+  }
+}
+
+.device-card__dropdown.p-dropdown {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  font-size: 0.8rem;
+
+  .p-dropdown-label {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+  }
+}
+
+
+/* -------------------------------------------------------------------------- */
+/* Rutas y recorridos: selector Camiones | Celulares                           */
+/* -------------------------------------------------------------------------- */
+
+.daily-trips-source {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f3f3f3;
+}
+
+.daily-trips-source__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5e5e5e;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: #000000;
+  }
+
+  &.is-active {
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* Icono del celular en la tarjeta (naranja, como su ruta en el mapa) */
+.trip-truck-badge--phone {
+  background: #fff7ed !important;
+  color: #ea580c !important;
+}
+
+.phone-route-stops {
+  font-size: 0.72rem;
+  color: #5e5e5e;
+}
+
+/* Selector "Comparar con" en la tarjeta del celular */
+.phone-route-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: #5e5e5e;
+
+  label {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+}
+
+.phone-route-compare__dropdown.p-dropdown {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+
+  .p-dropdown-label {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+  }
+}
+
+.device-card__unassign.p-button {
+  align-self: flex-start;
+  padding: 2px 4px;
+  font-size: 0.74rem;
+}
+
+.device-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e5e5;
+  font-size: 0.75rem;
+}
+
+.device-identity__data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+
+  dt { color: #5e5e5e; }
+  dd { margin: 0; color: #171717; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+}
+
+.device-identity__accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  span { overflow-wrap: anywhere; }
+  .p-button { padding: 2px 4px; font-size: 0.72rem; }
+}
+
+.device-identity__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label { display: flex; flex-direction: column; gap: 4px; color: #404040; font-weight: 500; }
+  .p-inputtext { font-size: 0.8rem; padding: 6px 8px; }
+}
+
+.device-identity__hint { margin: 0; color: #737373; font-weight: 400; }
+.device-identity__actions { display: flex; gap: 8px; }
+
+.device-identity__edit.p-button {
+  align-self: flex-start;
+  padding: 2px 4px;
+  font-size: 0.74rem;
+}
+
+.phone-companion-warning {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  cursor: default;
+
+  button {
+    grid-column: 2;
+    justify-self: start;
+    padding: 4px 10px;
+    border: 1px solid #b45309;
+    border-radius: 8px;
+    background: #fff;
+    color: #78350f;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

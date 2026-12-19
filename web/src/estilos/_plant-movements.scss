@@ -1,0 +1,95 @@
+.daily-trips-source:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.plant-movements,
+.plant-movement__trips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plant-movements {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.plant-movement {
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.8rem;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.plant-movement__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.plant-movement__place {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f3f3f3;
+  color: #3d3d3d;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--planta {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &--ruta {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+}
+
+.plant-movement__note {
+  color: #5e5e5e;
+}
+
+.plant-movement__stale {
+  color: #92400e;
+}
+
+.plant-movement__trips {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding: 5px 0;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  i {
+    color: #5e5e5e;
+    font-size: 0.74rem;
+  }
+}
+
+.plant-movement__time {
+  margin-left: auto;
+  color: #5e5e5e;
+}

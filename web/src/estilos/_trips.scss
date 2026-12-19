@@ -1,0 +1,554 @@
+@use './tokens' as *;
+
+/* -------------------------------------------------------------------------- */
+/* Panel de Recorridos Consolidados (Daily Trips Panel - Despachos y Rutas)   */
+/* -------------------------------------------------------------------------- */
+
+.daily-trips-panel {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.daily-trips-header {
+  padding: 16px 16px 10px;
+  border-bottom: 1px solid #f3f3f3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  background: #ffffff;
+}
+
+.daily-trips-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.daily-trips-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.daily-trips-date-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.daily-trips-date-input {
+  padding: 5px 8px;
+  border: 1px solid #cfcfcf;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  background: #ffffff;
+  color: #000000;
+  font-weight: 500;
+  transition: all 0.15s ease;
+
+  &:focus {
+    outline: none;
+    border-color: #000000;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.daily-trips-sync-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid #cfcfcf;
+  background: #ffffff;
+  color: #000000;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #f3f3f3;
+    border-color: #000000;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: 0.85rem;
+  }
+}
+
+/* Search Wrap */
+
+.daily-trips-search-wrap {
+  position: relative;
+  width: 100%;
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b6b6b;
+    font-size: 0.82rem;
+    pointer-events: none;
+  }
+
+  .daily-trips-search-input {
+    width: 100%;
+    padding: 7px 28px 7px 32px;
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    background: #f6f6f6;
+    color: #000000;
+    transition: all 0.15s ease;
+
+    &:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: #000000;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.12);
+    }
+  }
+
+  .clear-search-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #6b6b6b;
+    font-size: 0.72rem;
+    cursor: pointer;
+    padding: 2px;
+
+    &:hover {
+      color: #000000;
+    }
+  }
+}
+
+/* Actionable Segment Tabs */
+
+.daily-trips-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f3f3f3;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+
+.trips-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #5e5e5e;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: #000000;
+  }
+
+  &.is-active {
+    background: #ffffff;
+    color: #000000;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    .tab-badge {
+      background: #f3f3f3;
+      color: #000000;
+    }
+
+    .tab-badge.is-active-badge {
+      background: #dcfce7;
+      color: #15803d;
+    }
+  }
+
+  .tab-badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.06);
+    color: #5e5e5e;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+}
+
+/* Subtle Summary Line */
+
+.daily-trips-summary-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #5e5e5e;
+  font-weight: 500;
+
+  .dot-sep {
+    color: #cfcfcf;
+    font-size: 0.8rem;
+  }
+}
+
+/* Trips List Container */
+
+.daily-trips-list-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #cfcfcf;
+    border-radius: 4px;
+  }
+}
+
+.trips-error-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.76rem;
+}
+
+.trip-live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #f3f3f3;
+  border: 1px solid #efefef;
+  color: #000000;
+  font-size: 0.74rem;
+  font-weight: 500;
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #000000;
+    box-shadow: 0 0 6px #000000;
+  }
+}
+
+.trips-empty-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  color: #6b6b6b;
+  font-size: 0.85rem;
+  text-align: center;
+
+  i {
+    font-size: 1.5rem;
+  }
+}
+
+/* Trip Record Card */
+
+.trip-record-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e2e2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: #cfcfcf;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  &.is-selected {
+    border-color: #000000;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2);
+  }
+}
+
+.trip-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.trip-card-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-truck-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f3f3f3;
+  border: 1px solid #cfcfcf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  .pi {
+    font-size: 1.05rem;
+    color: #000000;
+    line-height: 1;
+    display: block;
+  }
+}
+
+.trip-truck-icon-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+}
+
+.trip-plate-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.trip-card-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trip-status-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+
+  &--active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &--done {
+    background: #f3f3f3;
+    color: #5e5e5e;
+  }
+}
+
+.trip-arrow-icon {
+  color: #6b6b6b;
+  font-size: 0.85rem;
+}
+
+/* Trip Metrics Row */
+
+.trip-card-metrics-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #5e5e5e;
+}
+
+.metric-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  i {
+    color: #6b6b6b;
+    font-size: 0.8rem;
+  }
+}
+
+.metric-progress-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.progress-pct-text {
+  font-weight: 700;
+  color: #16a34a;
+  font-size: 0.72rem;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: #e2e2e2;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: #22c55e;
+}
+
+.trip-plate-order {
+  display: block;
+  font-size: 0.72rem;
+  color: #5e5e5e;
+}
+
+.trip-card-current-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #166534;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: #bbf7d0; }
+}
+
+.trip-card-clock-warning {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f3f3f3;
+  color: #4b4b4b;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+/* Trip Actions Row */
+
+.trip-card-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.trip-action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #cfcfcf;
+  background: #f3f3f3;
+  color: #000000;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #efefef;
+    color: #333333;
+  }
+
+  &.is-active-btn {
+    background: #000000;
+    color: #ffffff;
+    border-color: #000000;
+  }
+
+  &--play {
+    border-color: #e2e2e2;
+    background: #ffffff;
+    color: #4b4b4b;
+
+    &:hover {
+      background: #f6f6f6;
+      color: #000000;
+    }
+  }
+}
+
+/* Comparación celular-camión sobre el mapa */
+.phone-comparison-card__tracks {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.phone-comparison-card__track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  cursor: pointer;
+
+  input { accent-color: #000000; }
+
+  strong {
+    margin-left: auto;
+    padding-left: 8px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.phone-comparison-card__line {
+  flex: 0 0 22px;
+  height: 4px;
+  border-radius: 2px;
+
+  &--phone { background: #f97316; }
+  &--truck { background: #2563eb; }
+}
+
+.phone-comparison-card__name {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-comparison-card__empty {
+  color: #5e5e5e;
+  font-size: 0.8rem;
+}

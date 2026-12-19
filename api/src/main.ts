@@ -4,13 +4,16 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+
+import { resolve } from 'node:path';
 
 import { AppModule } from './app.module';
-import { resolve } from 'node:path';
-import { configureWebHost } from './production/web-host';
+import { createHttpAdapter, enableCompression } from './comun/http/http-adapter';
+import configuration from './configuracion/configuration';
+import { configureWebHost } from './servidorWeb/web-host';
 
-function setupSwagger(app: NestExpressApplication, port: number): void {
+function setupSwagger(app: NestFastifyApplication, port: number): void {
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
@@ -56,7 +59,11 @@ function setupSwagger(app: NestExpressApplication, port: number): void {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    // AppModule ya cargó los .env al importarse.
+    createHttpAdapter(configuration().trustProxy),
+  );
   const config = app.get(ConfigService);
 
   if (process.env.NODE_ENV === 'production' && !config.get<string>('apiKey')) {
@@ -65,10 +72,7 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix('api');
 
-  if (config.get<boolean>('trustProxy', false)) {
-    // Necesario para que el rate limit use la IP real detrás de Nginx/Traefik.
-    app.set('trust proxy', 1);
-  }
+  await enableCompression(app);
 
   app.enableCors({
     origin: (config.get<string>('corsOrigin') ?? '')
@@ -79,8 +83,10 @@ async function bootstrap(): Promise<void> {
     allowedHeaders: ['x-api-key', 'authorization', 'content-type', 'accept'],
   });
   app.enableShutdownHooks();
+  // Copia iniciada por el balanceador: si este termina, la copia también.
+  if (process.send) process.once('disconnect', () => void app.close().finally(() => process.exit(0)));
   if (config.get<boolean>('serveWeb', false)) {
-    configureWebHost(app, resolve(__dirname, '../../web/dist'));
+    await configureWebHost(app, resolve(__dirname, '../../web/dist'));
   }
 
   const port = config.get<number>('port', 3000);
@@ -100,5 +106,6 @@ async function bootstrap(): Promise<void> {
 
 void bootstrap().catch(error => {
   Logger.error(error instanceof Error ? error.message : String(error), 'Bootstrap');
-  process.exitCode = 1;
+  // Terminar de verdad, para que el servicio o el balanceador la vuelvan a iniciar.
+  process.exit(1);
 });

@@ -38,3 +38,9 @@ Thumbs.db
 .idea/
 .vscode/
 *.tsbuildinfo
+
+/api/.datos/
+
+/aprendizajeAutomatico/.venv/
+__pycache__/
+.pytest_cache/

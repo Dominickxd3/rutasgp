@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -5,15 +6,17 @@ import {
   Routes,
 } from 'react-router-dom';
 
-import { AppStateProvider } from './context/AppStateContext';
-import { AppLayout } from './layout/AppLayout';
-import { FleetPage } from './features/flota/pages/FleetPage';
-import { TripsPage } from './features/recorridos/pages/TripsPage';
-import { HistoryPage } from './features/historial/pages/HistoryPage';
-import { GeofencesPage } from './features/sede/pages/GeofencesPage';
-import { OrdersPage } from './features/pedidos/pages/OrdersPage';
-import { OrderAssignmentPage } from './features/asignacion-pedidos/pages/OrderAssignmentPage';
-import { MobileDevicesPage } from './features/celulares/pages/MobileDevicesPage';
+import { AppStateProvider } from './contexto/AppStateContext';
+import { AppLayout } from './plantilla/AppLayout';
+
+// Cada pantalla se descarga al abrirla, no todas al entrar.
+const FleetPage = lazy(() => import('./modulos/flota/paginas/FleetPage').then((page) => ({ default: page.FleetPage })));
+const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').then((page) => ({ default: page.TripsPage })));
+const HistoryPage = lazy(() => import('./modulos/historial/paginas/HistoryPage').then((page) => ({ default: page.HistoryPage })));
+const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
+const OrdersPage = lazy(() => import('./modulos/pedidos/paginas/OrdersPage').then((page) => ({ default: page.OrdersPage })));
+const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
+const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
 
 export default function App() {
   return (

@@ -3,20 +3,22 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
-import { ApiKeyGuard } from './common/guards/api-key.guard';
-import { CollectionModule } from './collection/collection.module';
-import configuration from './config/configuration';
-import { DatabaseModule } from './database/database.module';
-import { FleetModule } from './fleet/fleet.module';
-import { GeofencesModule } from './geofences/geofences.module';
-import { HealthController } from './health.controller';
-import { HistoryModule } from './history/history.module';
-import { TripsModule } from './trips/trips.module';
-import { OrdersModule } from './orders/orders.module';
-import { MobileAuthModule } from './mobile-auth/mobile-auth.module';
-import { MobilePositionModule } from './mobile/mobile-position.module';
-import { MobileDeviceModule } from './mobile-device/mobile-device.module';
-import { ClientGeofencesModule } from './client-geofences/client-geofences.module';
+import { ApiKeyGuard } from './comun/guardias/api-key.guard';
+import { CollectionModule } from './modulos/recoleccionGps/collection.module';
+import configuration from './configuracion/configuration';
+import { DatabaseModule } from './baseDatos/database.module';
+import { FleetModule } from './modulos/flota/fleet.module';
+import { GeofencesModule } from './modulos/geocercas/geofences.module';
+import { MapsModule } from './modulos/mapas/maps.module';
+import { PredictionsModule } from './modulos/aprendizajeAutomatico/predictions.module';
+import { HealthController } from './modulos/salud/controladores/health.controller';
+import { HistoryModule } from './modulos/historial/history.module';
+import { TripsModule } from './modulos/recorridos/trips.module';
+import { OrdersModule } from './modulos/pedidos/orders.module';
+import { MobileAuthModule } from './modulos/accesoMovil/mobile-auth.module';
+import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-position.module';
+import { MobileDeviceModule } from './modulos/dispositivosMoviles/mobile-device.module';
+import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofences.module';
 
 @Module({
   imports: [
@@ -50,6 +52,8 @@ import { ClientGeofencesModule } from './client-geofences/client-geofences.modul
     MobilePositionModule,
     MobileDeviceModule,
     ClientGeofencesModule,
+    MapsModule,
+    PredictionsModule,
   ],
   controllers: [HealthController],
   providers: [

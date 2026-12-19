@@ -11,23 +11,23 @@ El diseño debe priorizar **leer rápido y no equivocarse**, no la decoración.
 
 ## 1. Estructura de la aplicación
 
-- `web/src/layout/AppLayout.tsx`: barra lateral + `app-content-panel` (380 px, `--content-panel-width`) + `MonitoringMap`.
+- `web/src/plantilla/AppLayout.tsx`: barra lateral + `app-content-panel` (380 px, `--content-panel-width`) + `MonitoringMap`.
 - Pantallas de trabajo con muchos datos (ej. `/distribucion/asignacion`) usan `app-content-panel--full`:
   ocupan todo el ancho y el mapa se abre solo con el botón «Ver mapa» (contexto del `Outlet`: `mapVisible`, `toggleMap`).
   Nunca ocultar el mapa con `display: none`: se deja con ancho 0 para que MapLibre se redimensione al volver.
 - Móvil (≤ 900 px): el panel ocupa toda la pantalla y la barra superior tiene el botón «Mapa».
   El panel va con `z-index: 600` para quedar sobre los controles del mapa (500).
-- Cada pantalla tiene su propio `.scss` junto al componente; los tokens globales están en `web/src/styles/_tokens.scss`.
+- Cada pantalla tiene su propio `.scss` junto al componente; los tokens globales están en `web/src/estilos/_tokens.scss`.
 
 ## 2. Tokens visuales
 
 | Uso | Valor |
 | --- | --- |
-| Texto principal | `#0f172a` (`$ink`) |
-| Texto secundario | `#64748b` (`$muted`) |
-| Bordes / separadores | `#e2e8f0` (`$line`) |
-| Fondo suave | `#f8fafc` / `#f1f5f9` |
-| Acción principal | `#0284c7` (`$accent`), fondo suave `#e0f2fe` |
+| Texto principal | `#000000` (`$ink`) |
+| Texto secundario | `#5e5e5e` (`$muted`) |
+| Bordes / separadores | `#e2e2e2` (`$line`) |
+| Fondo suave | `$soft` |
+| Acción principal y opción activa | negro `$ink` con texto blanco, botones tipo píldora; nada de azul salvo los puntos para editar geocercas |
 | Estado pendiente (sin camión, falta dato) | ámbar `#f59e0b` sobre `#fef3c7` |
 | Estado peligro (anulado, error) | rojo `#dc2626` sobre `#fee2e2` |
 | Correcto | verde `#16a34a` |

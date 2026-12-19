@@ -2,9 +2,10 @@
 
 Adaptación del visor original a una aplicación tipada:
 
-- **API:** NestJS + Node.js + TypeScript (proxy, normalización y cache del feed GPS)
+- **API:** NestJS sobre Fastify + Node.js + TypeScript + SQL Server (`mssql`)
 - **Web:** React 18 + TypeScript + SCSS + PrimeReact + MapLibre GL JS
-- **Mapa:** OpenFreeMap (estilo vectorial Liberty) con datos de OpenStreetMap
+- **Mapa:** OpenFreeMap (estilo vectorial Positron) con datos de OpenStreetMap; Google Maps opcional
+- **Predicciones:** FastAPI, definido y apagado ([aprendizajeAutomatico](aprendizajeAutomatico/README.md))
 
 ## Despliegue en Windows Server
 
@@ -23,10 +24,52 @@ El frontend nunca llama al servidor GPS directamente. Esto evita el bloqueo por
 CORS/mixed content (el feed es HTTP), oculta el `id_usuario` y permite cachear
 las respuestas cuando varios operadores tienen el tablero abierto.
 
+### Carpetas
+
+Es un monolito: una sola API y una sola web, separadas por módulos del negocio.
+
+```
+api/src/
+  balanceador/     reparte peticiones entre copias de la API (opcional)
+  baseDatos/       conexión a SQL Server
+  comun/           autenticacion, decoradores, guardias, gps, http
+  configuracion/   variables de entorno
+  servidorWeb/     entrega la web compilada y las actualizaciones de la app
+  modulos/<modulo>/
+    controladores/ rutas HTTP: validan y delegan
+    servicios/     reglas del negocio y lectura/escritura de sus datos
+    consultas/     SQL extenso
+    utilidades/    cálculos sin base de datos ni red
+    validaciones/  tipos/  dto/
+web/src/
+  compartido/  configuracion/  contexto/  estilos/  hooks/  plantilla/  utilidades/
+  modulos/<modulo>/ componentes, paginas, hooks, servicios, tipos, utilidades
+aprendizajeAutomatico/   servicio FastAPI
+```
+
+Reglas: carpetas en español, sin ñ y en camelCase; ningún archivo de código pasa de 700 líneas
+(lo comprueba `npm test`); un servicio, una responsabilidad. Por ejemplo, en `recorridos`:
+`trips.service` consulta, `trip-consolidation.service` guarda y `trip-audit.service` revisa la integridad.
+
+### Balanceador de carga
+
+Con `API_COPIES=3` en `api/.env.production`, `npm start` inicia el balanceador en el puerto de siempre y tres
+copias de la API en puertos internos. No hay que cambiar IIS ni el servicio de Windows.
+
+- Las consultas van a la copia con menos peticiones en curso. Si una se cae, responde otra y la caída se reinicia sola.
+- La copia **principal** es la única que recolecta el GPS, recibe las escrituras y atiende `/api/mobile`, `/api/maps` y
+  `/api/fleet`, que guardan datos en memoria. Si se reinicia, esas rutas responden 503 unos segundos.
+- `THROTTLE_LIMIT` y el máximo de conexiones a SQL Server aplican a cada copia.
+- Reparte carga dentro de **un** servidor: no protege si ese equipo se apaga.
+
 ### Mapa
 
+Se puede elegir entre OpenStreetMap, Google Maps y satélite. Google necesita `GOOGLE_MAPS_API_KEY` en el `.env` de la API;
+la clave nunca llega al navegador. Al alcanzar `GOOGLE_MAPS_DAILY_TILE_LIMIT` o `GOOGLE_MAPS_MONTHLY_TILE_LIMIT`, o si
+Google falla, el mapa vuelve solo a OpenStreetMap. El consumo se consulta en `GET /api/maps/usage`.
+
 El módulo usa **MapLibre GL JS** con el estilo vectorial
-`https://tiles.openfreemap.org/styles/liberty`. La vista inicial se centra en
+`https://tiles.openfreemap.org/styles/positron`. La vista inicial se centra en
 **Grupo Pecuario S.A.C., Av. Canto Bello 177, San Juan de Lurigancho 15408,
 Lima, Perú** a zoom **16**, inclinación **0°** y orientación **0°**.
 
@@ -34,7 +77,7 @@ La URL del estilo y la vista inicial se configuran en `web/.env` (creado por
 `npm run setup` a partir de `web/.env.example`):
 
 ```dotenv
-VITE_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/liberty
+VITE_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/positron
 VITE_MAP_CENTER_LAT=-11.9805473
 VITE_MAP_CENTER_LNG=-77.0138466
 VITE_MAP_ZOOM=16
@@ -44,7 +87,7 @@ VITE_MAP_BEARING=0
 
 Al cambiar `VITE_MAP_STYLE_URL` se puede usar otro proveedor compatible con
 MapLibre (por ejemplo MapTiler) sin modificar los componentes. Si la variable no
-se define, la aplicación usa OpenFreeMap Liberty por defecto.
+se define, la aplicación usa OpenFreeMap Positron por defecto.
 
 OpenFreeMap no exige API key ni tarjeta para el uso inicial, pero **no implica
 que toda la infraestructura sea gratuita e ilimitada**: el software libre, los
@@ -63,6 +106,9 @@ estilo y de OpenStreetMap se mantiene visible en el mapa.
 | `GET` | `/api/trips/audit` | API key | Auditoría de integridad de recorridos y paradas |
 | `GET` | `/api/trips/{id}/stops` | API key | Paradas y evidencia de un recorrido |
 | `GET` | `/api/trips/stops/sample?date=...` | API key | Muestra estratificada para validación manual |
+| `GET` | `/api/maps/providers` | API key | Mapas disponibles y motivo si alguno no lo está |
+| `GET` | `/api/maps/usage` | API key | Imágenes pedidas a Google hoy y en el mes |
+| `GET` | `/api/predictions/status` | API key | Si hay un modelo de predicción disponible |
 | `GET` | `/api/health` | pública | Healthcheck |
 | `GET` | `/api/docs` | pública | Swagger UI |
 | `GET` | `/api/docs-json` | pública | Contrato OpenAPI 3 |
@@ -171,6 +217,9 @@ Comprueba que todo responde con `npm run verify`.
 | `API_KEY`               | *(vacía)* | Clave para `x-api-key`. **Obligatoria en producción** |
 | `TRUST_PROXY`           | `false` | `true` detrás de Nginx/balanceador   |
 | `SWAGGER_ENABLED`       | `true`  | Publica `/api/docs`                  |
+| `API_COPIES`            | `1`     | Copias de la API detrás del balanceador (2 a 8) |
+| `GOOGLE_MAPS_API_KEY`   | *(vacía)* | Activa los mapas de Google           |
+| `ML_ENABLED`            | `false` | Conecta el servicio de predicciones  |
 | `THROTTLE_TTL_MS`       | `60000` | Ventana del rate limit               |
 | `THROTTLE_LIMIT`        | `120`   | Peticiones por IP y ventana          |
 | `FLEET_SOURCE_URL`      | `listar_unidades_asignadas` | URL completa del proveedor GPS (27 unidades) |
@@ -191,7 +240,7 @@ Si el proveedor cambia de usuario o endpoint, solo se edita `FLEET_SOURCE_URL`.
 
 | Variable                | Default | Descripción |
 | ----------------------- | ------- | ----------- |
-| `VITE_MAP_STYLE_URL`    | `https://tiles.openfreemap.org/styles/liberty` | Estilo vectorial de MapLibre |
+| `VITE_MAP_STYLE_URL`    | `https://tiles.openfreemap.org/styles/positron` | Estilo vectorial de MapLibre |
 | `VITE_MAP_CENTER_LAT`   | `-11.9805473` | Latitud inicial (Grupo Pecuario S.A.C.) |
 | `VITE_MAP_CENTER_LNG`   | `-77.0138466` | Longitud inicial (Grupo Pecuario S.A.C.) |
 | `VITE_MAP_ZOOM`         | `16`    | Zoom inicial |
