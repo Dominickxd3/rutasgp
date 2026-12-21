@@ -3810,9 +3810,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/componentes/DailyTripsPanel.tsx": {
-    "mtime": 1797826697.194906,
-    "seen": 1797826953.2285411,
-    "ast_hash": "3c4391938236afb5d8f724ba70d26c1a",
+    "mtime": 1797827066.9231133,
+    "seen": 1797827149.7872875,
+    "ast_hash": "a062eb9412e45c68a8dfff76447479cd",
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/configuracion/trips.config.ts": {
@@ -4248,15 +4248,15 @@
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/utilidades/truck-day.utils.test.ts": {
-    "mtime": 1797825561.7741046,
-    "seen": 1797826037.2517383,
-    "ast_hash": "b1456afdc668aa8d8ea8039dd57476e6",
+    "mtime": 1797827027.2893987,
+    "seen": 1797827149.7904303,
+    "ast_hash": "79d6a1dc27f9721af719aee8f319a223",
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/utilidades/truck-day.utils.ts": {
-    "mtime": 1797825899.5390108,
-    "seen": 1797826037.251741,
-    "ast_hash": "20e6498be68b82c49199d012c4436f21",
+    "mtime": 1797827066.8680627,
+    "seen": 1797827149.7904332,
+    "ast_hash": "93dffb0400837519f2ae5cde5e7625b8",
     "semantic_hash": ""
   },
   "api/src/modulos/historial/servicios/history-prewarm.service.ts": {
@@ -4452,9 +4452,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/google-history.ts": {
-    "mtime": 1797825899.4922817,
-    "seen": 1797826037.2447922,
-    "ast_hash": "7ffb352298531a6842122c7692c20bbe",
+    "mtime": 1797827066.8098786,
+    "seen": 1797827149.7815516,
+    "ast_hash": "39a1c583d996675a478508380015e11f",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/google-lines.ts": {
@@ -4476,9 +4476,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/google-units.ts": {
-    "mtime": 1797826860.4036534,
-    "seen": 1797826953.2233856,
-    "ast_hash": "8140342dde638fb6e5c6d159fbdacb35",
+    "mtime": 1797827066.750115,
+    "seen": 1797827149.7820168,
+    "ast_hash": "4acf29200903cc2bae1f23972326f23d",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/useGoogleFleetMap.ts": {
@@ -4758,9 +4758,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/hooks/useTruckSelection.ts": {
-    "mtime": 1797826697.156485,
-    "seen": 1797826953.2298527,
-    "ast_hash": "b5505d1519f268b15553283826472b6d",
+    "mtime": 1797827066.979232,
+    "seen": 1797827149.7887702,
+    "ast_hash": "dc97fcd322dea972d85a527739d0ffff",
     "semantic_hash": ""
   },
   "distribucion_rutas/package-lock.json": {

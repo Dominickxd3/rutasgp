@@ -4,6 +4,7 @@ import test from 'node:test';
 import type { PlantMovement } from '../../geocercas/tipos/plant-movement.types';
 import type { TripRecord } from '../tipos/trip.types';
 import {
+  addFleetTrucks,
   buildTruckDays, countByPlace, filterTruckDays, tripDurationSeconds, truckDayMetrics, truckSubtitle,
   type TruckTrip,
 } from './truck-day.utils';
@@ -85,4 +86,16 @@ test('métricas del día: tiempo fuera de planta y cobertura ponderada', () => {
   assert.equal(metrics.outsideSeconds, 14_400);
   assert.equal(metrics.coveragePct, 92.5);
   assert.equal(truckDayMetrics({ trips: [], totalKm: 0, totalStops: 0 }, Date.now()).coveragePct, null);
+});
+
+test('agrega los camiones del GPS sin actividad en la fecha; sin ubicación no cuentan como en planta', () => {
+  const base = addFleetTrucks([], [{ plate: 'ZZZ-111', place: 'PLANTA' }]);
+  const days = addFleetTrucks(base, [
+    { plate: 'zzz-111 ', place: 'FUERA' },
+    { plate: 'BBB-222', place: null },
+    { plate: 'CEL-0001', place: 'PLANTA' },
+  ]);
+  assert.deepEqual(days.map((day) => day.plate), ['ZZZ-111', 'BBB-222']);
+  assert.deepEqual(countByPlace(days), { total: 2, outside: 0, plant: 1 });
+  assert.deepEqual(filterTruckDays(days, 'plant', '').map((day) => day.plate), ['ZZZ-111']);
 });

@@ -2,6 +2,7 @@ import { escapeHtml } from '../../../../utilidades/format';
 import type { HistoryStop, HistoryVisualization } from '../../../historial/tipos/history.types';
 import { orderedStops, type PlaybackPosition } from '../../../recorridos/utilidades/trip-playback';
 import { groupNearby } from '../../utilidades/spread-markers';
+import { unitIcon } from './google-units';
 import { historyCollections } from '../history.utils';
 import {
   coordinatesPath,
@@ -80,13 +81,6 @@ function endpointIcon(kind: string): google.maps.Icon {
       : '<circle cx="15" cy="15" r="3" fill="#fff"/>';
   return svgIcon(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30">`
     + `<circle cx="15" cy="15" r="11.5" fill="${color}" stroke="#fff" stroke-width="2"/>${glyph}</svg>`, 30);
-}
-
-function playbackIcon(signal: PlaybackPosition['signal']): google.maps.Icon {
-  const color = signal === 'gps' ? ROUTE_COLORS.gps : ROUTE_COLORS.noSignal;
-  return svgIcon(`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34">`
-    + `<circle cx="17" cy="17" r="16" fill="${color}" fill-opacity="0.18"/>`
-    + `<circle cx="17" cy="17" r="9" fill="${color}" stroke="#fff" stroke-width="3"/></svg>`, 34);
 }
 
 function stopPopupHtml(stop: HistoryStop, number: number): string {
@@ -224,9 +218,13 @@ export class HistoryLayer extends OverlayGroup {
       this.playback = new google.maps.Marker({ map: this.map, position: latLng, zIndex: 30, clickable: false });
     }
     this.playback.setPosition(latLng);
-    if (this.playback.get('signal') !== position.signal) {
-      this.playback.set('signal', position.signal);
-      this.playback.setIcon(playbackIcon(position.signal));
+    // El mismo ícono de camión del mapa: en ruta si avanza; atenuado durante un corte GPS
+    const moving = position.signal === 'gps' && (position.speed ?? 0) > 0;
+    const state = `${position.signal}:${moving}`;
+    if (this.playback.get('state') !== state) {
+      this.playback.set('state', state);
+      this.playback.setIcon(unitIcon(moving));
+      this.playback.setOpacity(position.signal === 'gps' ? 1 : 0.45);
       this.playback.setTitle(position.signal === 'gps' ? 'Posición en el reproductor' : 'Sin señal GPS: última posición conocida');
     }
   }

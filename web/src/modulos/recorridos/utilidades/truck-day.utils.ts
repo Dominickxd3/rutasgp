@@ -26,6 +26,8 @@ export interface TruckDay {
   totalStops: number;
   lastDeparture: string | null;
   lastReturn: string | null;
+  /** Sin recorridos ni movimientos de planta en la fecha, y sin posición actual que sirva: no se sabe dónde estuvo. */
+  placeUnknown?: boolean;
 }
 
 const normalize = (plate: string) => plate.trim().toUpperCase();
@@ -92,14 +94,36 @@ function compareTruckDays(a: TruckDay, b: TruckDay): number {
 }
 
 export function countByPlace(days: TruckDay[]): { total: number; outside: number; plant: number } {
-  const outside = days.filter((day) => day.place === 'FUERA').length;
-  return { total: days.length, outside, plant: days.length - outside };
+  const known = days.filter((day) => !day.placeUnknown);
+  const outside = known.filter((day) => day.place === 'FUERA').length;
+  return { total: days.length, outside, plant: known.length - outside };
+}
+
+/**
+ * Agrega los camiones de la flota que no tuvieron recorridos ni movimientos de planta en la
+ * fecha (si no, el panel mostraría menos camiones que «En vivo»). `place` es su ubicación
+ * actual (solo vale para hoy); `null` si no se sabe.
+ */
+export function addFleetTrucks(days: TruckDay[], fleet: Array<{ plate: string; place: PlantPlace | null }>): TruckDay[] {
+  const known = new Set(days.map((day) => normalize(day.plate)));
+  const extra: TruckDay[] = [];
+  for (const { plate, place } of fleet) {
+    const key = normalize(plate);
+    if (known.has(key) || isPhonePlate(plate)) continue;
+    known.add(key);
+    extra.push({
+      plate: plate.trim(), sedeName: null, trips: [], place: place ?? 'PLANTA', phase: 'EN_PLANTA',
+      totalKm: 0, totalStops: 0, lastDeparture: null, lastReturn: null, placeUnknown: place === null,
+    });
+  }
+  extra.sort((a, b) => a.plate.localeCompare(b.plate));
+  return extra.length ? [...days, ...extra] : days;
 }
 
 export function filterTruckDays(days: TruckDay[], filter: PlaceFilter, search: string): TruckDay[] {
   const query = search.trim().toLowerCase();
   return days.filter((day) =>
-    (filter === 'all' || (filter === 'outside') === (day.place === 'FUERA'))
+    (filter === 'all' || (!day.placeUnknown && (filter === 'outside') === (day.place === 'FUERA')))
     && (!query || day.plate.toLowerCase().includes(query) || (day.sedeName?.toLowerCase().includes(query) ?? false)));
 }
 

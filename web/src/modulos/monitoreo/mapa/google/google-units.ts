@@ -20,7 +20,8 @@ const FREE_SPREAD_ZOOM = 21;
 const ICONS = { moving: '/vehicles/camion ruta.png', stopped: '/vehicles/camion parado.png' };
 const ICON_PX = 38;
 
-function unitIcon(moving: boolean): google.maps.Icon {
+/** Ícono de camión de la flota (también lo usa el reproductor de recorridos). */
+export function unitIcon(moving: boolean): google.maps.Icon {
   return {
     url: moving ? ICONS.moving : ICONS.stopped,
     scaledSize: new google.maps.Size(ICON_PX, ICON_PX),

@@ -10,7 +10,7 @@ const plateKey = (plate: string) => plate.trim().toUpperCase();
 function emptyDay(unit: FleetUnit): TruckDay {
   return {
     plate: unit.placa.trim(), sedeName: null, trips: [], place: 'PLANTA', phase: 'EN_PLANTA',
-    totalKm: 0, totalStops: 0, lastDeparture: null, lastReturn: null,
+    totalKm: 0, totalStops: 0, lastDeparture: null, lastReturn: null, placeUnknown: true,
   };
 }
 
@@ -79,8 +79,6 @@ export function useTruckSelection({ days, visibleDays, tripPlate, clearTrip }: O
     listed,
     isOpen: (plate: string) => plateKey(plate) === openKey,
     unitOf: (plate: string) => unitByKey.get(plateKey(plate)) ?? null,
-    /** Sin salidas ni movimientos en la fecha: no se sabe si está en planta. */
-    isUnknownDay: (plate: string) => !days.some((day) => plateKey(day.plate) === plateKey(plate)),
     toggle,
     center: (unit: FleetUnit) => focusUnit(unit, { popup: false }),
   };

@@ -1,11 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useAppState } from '../../../contexto/AppStateContext';
 import { PhoneRoutesList } from '../../celulares/componentes/PhoneRoutesList';
+import { useUnitPlaces } from '../../flota/hooks/useUnitPlaces';
 import { useDailyTrips } from '../hooks/useDailyTrips';
 import { usePlantStatus } from '../hooks/usePlantStatus';
 import { useTruckSelection } from '../hooks/useTruckSelection';
 import type { DailyTripsPanelProps } from '../tipos/daily-trips-panel.types';
-import { buildTruckDays, countByPlace, filterTruckDays, type PlaceFilter } from '../utilidades/truck-day.utils';
+import {
+  addFleetTrucks, buildTruckDays, countByPlace, filterTruckDays, type PlaceFilter, type PlantPlace,
+} from '../utilidades/truck-day.utils';
 import { TripsSummaryCards } from './TripsSummaryCards';
 import { TruckDayCard } from './TruckDayCard';
 import './recorridos.scss';
@@ -38,7 +42,18 @@ export function DailyTripsPanel({
   const [source, setSource] = useState<'trucks' | 'phones'>('trucks');
   const today = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
 
-  const days = useMemo(() => buildTruckDays(trips, plant.movements), [trips, plant.movements]);
+  // Todos los camiones del GPS, aunque no hayan tenido actividad en la fecha
+  const { units } = useAppState();
+  const unitPlaces = useUnitPlaces();
+  const fleet = useMemo(() => units.map((unit) => ({
+    plate: unit.placa,
+    // Su ubicación actual solo dice dónde está hoy; en otra fecha no se sabe
+    place: date === today ? (unitPlaces.get(unit.idUnidad)?.kind === 'sede' ? 'PLANTA' : 'FUERA') as PlantPlace : null,
+  })), [units, unitPlaces, date, today]);
+  const days = useMemo(
+    () => addFleetTrucks(buildTruckDays(trips, plant.movements), fleet),
+    [trips, plant.movements, fleet],
+  );
   const counts = useMemo(() => countByPlace(days), [days]);
   const visibleDays = useMemo(() => filterTruckDays(days, placeFilter, search), [days, placeFilter, search]);
 
@@ -135,7 +150,7 @@ export function DailyTripsPanel({
                 expanded={selection.isOpen(day.plate)}
                 onToggle={() => selection.toggle(day.plate)}
                 unit={selection.unitOf(day.plate)}
-                placeUnknown={selection.isUnknownDay(day.plate)}
+                placeUnknown={day.placeUnknown ?? false}
                 onCenter={selection.center}
                 selectedTripId={selectedTripId}
                 loadingTripId={loadingTripId}
