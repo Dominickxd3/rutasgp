@@ -9,6 +9,7 @@ import configuration from './configuracion/configuration';
 import { DatabaseModule } from './baseDatos/database.module';
 import { FleetModule } from './modulos/flota/fleet.module';
 import { GeofencesModule } from './modulos/geocercas/geofences.module';
+import { ChecklistModule } from './modulos/checklist/checklist.module';
 import { MapsModule } from './modulos/mapas/maps.module';
 import { PredictionsModule } from './modulos/aprendizajeAutomatico/predictions.module';
 import { HealthController } from './modulos/salud/controladores/health.controller';
@@ -51,6 +52,7 @@ import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofen
     MobileAuthModule,
     MobilePositionModule,
     MobileDeviceModule,
+    ChecklistModule,
     ClientGeofencesModule,
     MapsModule,
     PredictionsModule,

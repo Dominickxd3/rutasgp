@@ -111,6 +111,8 @@ export default () => {
       timeoutMs: toInt(process.env.GOOGLE_MAPS_TIMEOUT_MS, 8_000, 1_000),
       usageFile: process.env.GOOGLE_MAPS_USAGE_FILE?.trim() || '.datos/consumo-mapas.json',
     },
+    // Fotos de los checklists. Debe estar fuera de la carpeta publicada: cada publicación la reemplaza.
+    checklist: { photosDir: process.env.CHECKLIST_FOTOS_DIR?.trim() || '' },
     // Aprendizaje automático (FastAPI). Apagado hasta tener un modelo validado.
     ml: {
       enabled: toBool(process.env.ML_ENABLED, false),
