@@ -98,6 +98,11 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   useEffect(() => { gmap?.mobile.update(mobileLive); }, [gmap, mobileLive]);
 
   useEffect(() => { gmap?.labels.sync(geofenceLabels); }, [gmap, geofenceLabels]);
+  // Sedes cuyo marcador ya dice cuántos vehículos hay dentro
+  useEffect(() => {
+    const counted = new Set((geofenceLabels ?? []).filter((label) => label.count !== null).map((label) => label.id));
+    gmap?.units.setCountedAreas((geofenceRecords ?? []).filter((record) => counted.has(record.id)).map((record) => record.geometry));
+  }, [gmap, geofenceLabels, geofenceRecords]);
   const labelSelectRef = useRef(onGeofenceLabelSelect);
   labelSelectRef.current = onGeofenceLabelSelect;
   useEffect(() => { gmap?.labels.setOnSelect((id) => labelSelectRef.current?.(id)); }, [gmap]);
@@ -179,6 +184,13 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
     });
   }, [gmap]);
 
-  useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints }), [focusUnit, fitAll, resize, panTo, fitPoints]);
+  const zoomInAt = useCallback(([lng, lat]: [number, number]): void => {
+    if (!gmap) return;
+    gmap.map.panTo({ lat, lng });
+    gmap.map.setZoom(Math.min(21, (gmap.map.getZoom() ?? 16) + 1));
+  }, [gmap]);
+
+  useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt }),
+    [focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt]);
   return containerRef;
 }

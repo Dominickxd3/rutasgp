@@ -3612,9 +3612,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/componentes/MonitoringMap.tsx": {
-    "mtime": 1797826697.3261702,
-    "seen": 1797826953.221099,
-    "ast_hash": "81c9198575929917fc77c08eaebea3cf",
+    "mtime": 1797828088.7170079,
+    "seen": 1797828159.2099054,
+    "ast_hash": "c202fcde930ee0a7f627f3e715623a8e",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/hooks/useMapProvider.ts": {
@@ -3666,9 +3666,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/map.types.ts": {
-    "mtime": 1797825734.585142,
-    "seen": 1797826037.245974,
-    "ast_hash": "f7a1f543ddd296ef5272cbe1e1f37d88",
+    "mtime": 1797828088.605861,
+    "seen": 1797828159.2128127,
+    "ast_hash": "12f8b30990509e0e03ee43256a472ae6",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/mobile.layers.ts": {
@@ -4476,15 +4476,15 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/google-units.ts": {
-    "mtime": 1797827066.750115,
-    "seen": 1797827149.7820168,
-    "ast_hash": "4acf29200903cc2bae1f23972326f23d",
+    "mtime": 1797828023.229406,
+    "seen": 1797828159.212352,
+    "ast_hash": "ef3262690099f71ad2dbbd5a8795647f",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/useGoogleFleetMap.ts": {
-    "mtime": 1797826860.467408,
-    "seen": 1797826953.2233882,
-    "ast_hash": "60e5781615593154eec1b4fe7f1be8c1",
+    "mtime": 1797828088.6671631,
+    "seen": 1797828159.2123544,
+    "ast_hash": "81c206136b5513ae1e751fbae9a606e4",
     "semantic_hash": ""
   },
   "api/src/modulos/geocercas/servicios/plant-geofence-admin.service.ts": {

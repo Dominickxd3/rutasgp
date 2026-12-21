@@ -110,12 +110,13 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
     for (const record of geofences) counts[mapCategory(record)] += 1;
     return counts;
   }, [geofences]);
-  // Módulo de ubicaciones: marcador por geocerca (edificio o persona), nombre solo en la elegida
+  // Ubicaciones y En vivo: marcador por geocerca (edificio para sedes, persona para clientes)
+  const showPlaceMarkers = (canEditGeofence || isFleetRoute) && !editingPerimeter;
   const geofenceLabels = useMemo(
-    () => (canEditGeofence && !editingPerimeter
+    () => (showPlaceMarkers
       ? buildGeofenceLabels(styledGeofences, focusedLocationId, styles, { counts: sedeCounts, named: layers.nombres })
       : null),
-    [canEditGeofence, editingPerimeter, styledGeofences, focusedLocationId, styles, sedeCounts, layers.nombres],
+    [showPlaceMarkers, styledGeofences, focusedLocationId, styles, sedeCounts, layers.nombres],
   );
 
   const filterSelectedTrip = layers.recorridos;
@@ -251,7 +252,17 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
         playback={playback}
         mobileLive={mobileOverlay}
         geofenceLabels={geofenceLabels}
-        onGeofenceLabelSelect={locationsBridge ? (id) => locationsBridge.send({ kind: 'open', id }) : undefined}
+        onGeofenceLabelSelect={locationsBridge
+          ? (id) => locationsBridge.send({ kind: 'open', id })
+          : (id) => {
+            // En vivo: tocar la sede o el cliente acerca el mapa (los camiones se separan al caber)
+            const record = geofences.find((item) => item.id === id);
+            if (!record) return;
+            const points = outline(record.geometry);
+            const lng = points.reduce((sum, point) => sum + point.longitude, 0) / points.length;
+            const lat = points.reduce((sum, point) => sum + point.latitude, 0) / points.length;
+            mapRef.current?.zoomInAt?.([lng, lat]);
+          }}
         mapProvider={baseMap.provider}
         onMapProviderFailure={baseMap.handleFailure}
       />

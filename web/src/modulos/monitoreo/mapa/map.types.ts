@@ -16,6 +16,8 @@ export interface FleetMapHandle {
   panTo?: (lngLat: [number, number]) => void;
   /** Encuadra los puntos [lng, lat]; con uno solo, acerca el mapa a él. */
   fitPoints?: (points: [number, number][]) => void;
+  /** Centra el mapa en el punto [lng, lat] y lo acerca un nivel. */
+  zoomInAt?: (lngLat: [number, number]) => void;
 }
 export interface FleetMapProps {
   units: FleetUnit[];

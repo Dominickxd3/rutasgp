@@ -30,19 +30,26 @@ export function unitIcon(moving: boolean): google.maps.Icon {
   };
 }
 
-/** Círculo oscuro con el número de vehículos y un halo suave. */
-function countMarker(count: number, position: google.maps.LatLngLiteral | google.maps.LatLng, title: string): google.maps.Marker {
+/**
+ * Círculo oscuro con el número de vehículos y un halo suave. `beside`: se dibuja al lado
+ * (arriba a la derecha) del punto, para no quedar tapado por el camión elegido.
+ */
+function countMarker(
+  count: number, position: google.maps.LatLngLiteral | google.maps.LatLng, title: string, text = String(count), beside = false,
+): google.maps.Marker {
   const size = count >= 30 ? 52 : count >= 10 ? 46 : 40;
   const c = size / 2;
+  const shift = beside ? ICON_PX / 2 + c - 6 : 0;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">`
     + `<circle cx="${c}" cy="${c}" r="${c}" fill="#18181b" fill-opacity="0.12"/>`
     + `<circle cx="${c}" cy="${c}" r="${c - 5}" fill="#18181b" stroke="#fff" stroke-width="2.5"/></svg>`;
   return new google.maps.Marker({
     position,
     icon: { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-      scaledSize: new google.maps.Size(size, size), anchor: new google.maps.Point(c, c) },
-    label: { text: String(count), color: '#ffffff', fontSize: '13px', fontWeight: '700' },
-    zIndex: 1_000 + count,
+      scaledSize: new google.maps.Size(size, size), anchor: new google.maps.Point(c - shift, c + shift),
+      labelOrigin: new google.maps.Point(c, c) },
+    label: { text, color: '#ffffff', fontSize: '13px', fontWeight: '700' },
+    zIndex: beside ? 2_100 : 1_000 + count,
     title,
   });
 }
@@ -66,6 +73,8 @@ export class UnitLayer {
   private selectedId: string | null = null;
   /** Geocercas dentro de las cuales los vehículos separados no deben salirse. */
   private boundaries: Geofence[] = [];
+  /** Geocercas cuyo marcador (edificio de la sede) ya muestra cuántos vehículos tiene. */
+  private countedAreas = new Set<Geofence>();
   /** Contadores de los grupos que no caben en su geocerca, por grupo. */
   private readonly badges = new Map<string, google.maps.Marker>();
 
@@ -139,6 +148,12 @@ export class UnitLayer {
     this.spread();
   }
 
+  /** Sedes con contador propio: ahí no se dibuja otro contador de camiones encima. */
+  setCountedAreas(areas: Geofence[]): void {
+    this.countedAreas = new Set(areas);
+    this.spread();
+  }
+
   showPopup(unit: FleetUnit): void {
     this.activeId = unit.idUnidad;
     this.popup.setContent(buildPopupHtml(unit));
@@ -175,9 +190,12 @@ export class UnitLayer {
         id: unit.idUnidad, position: { lng: unit.longitud, lat: unit.latitud },
       })), zoom, 34, 44)
       : new Map<string, SpreadPosition>();
-    const collapsed = zoom < FREE_SPREAD_ZOOM ? this.overflowing(separated) : new Map<string, string[]>();
-    const hidden = new Set([...collapsed.values()].flat());
-    this.syncBadges(collapsed, zoom);
+    const collapsed = zoom < FREE_SPREAD_ZOOM ? this.overflowing(separated) : new Map<string, { ids: string[]; area: Geofence }>();
+    const hidden = new Set([...collapsed.values()].flatMap((group) => group.ids));
+    // En una sede con contador en su marcador, ese número reemplaza al de los camiones
+    this.syncBadges(new Map([...collapsed]
+      .filter(([, group]) => !this.countedAreas.has(group.area))
+      .map(([leader, group]) => [leader, group.ids])), zoom);
     for (const [id, marker] of this.markers) {
       const unit = this.units.get(id);
       if (!unit) continue;
@@ -198,10 +216,10 @@ export class UnitLayer {
   }
 
   /** Grupos separados que se saldrían de la geocerca donde están: grupo → ids. */
-  private overflowing(separated: Map<string, SpreadPosition>): Map<string, string[]> {
+  private overflowing(separated: Map<string, SpreadPosition>): Map<string, { ids: string[]; area: Geofence }> {
     const groups = new Map<string, string[]>();
     for (const [id, position] of separated) groups.set(position.leader, [...(groups.get(position.leader) ?? []), id]);
-    const result = new Map<string, string[]>();
+    const result = new Map<string, { ids: string[]; area: Geofence }>();
     for (const [leader, ids] of groups) {
       const center = this.centerOf(ids);
       const area = this.boundaries.find((geofence) => geofenceContains(geofence, { latitude: center.lat, longitude: center.lng }));
@@ -210,9 +228,14 @@ export class UnitLayer {
         const shown = separated.get(id)!;
         return geofenceContains(area, { latitude: shown.lat, longitude: shown.lng });
       });
-      if (!fits) result.set(leader, ids);
+      if (!fits) result.set(leader, { ids, area });
     }
     return result;
+  }
+
+  private realPosition(id: string): LngLat {
+    const unit = this.units.get(id)!;
+    return { lat: unit.latitud, lng: unit.longitud };
   }
 
   private centerOf(ids: string[]): LngLat {
@@ -231,15 +254,22 @@ export class UnitLayer {
       this.badges.delete(leader);
     }
     for (const [leader, ids] of collapsed) {
-      const center = this.centerOf(ids);
+      // Con un camión elegido en el grupo, el contador dice cuántos más hay («+26») y va a su lado
+      const withSelected = this.selectedId !== null && ids.includes(this.selectedId);
+      const others = withSelected ? ids.length - 1 : ids.length;
+      const center = withSelected ? this.realPosition(this.selectedId!) : this.centerOf(ids);
+      const key = `${others}:${withSelected}`;
       const previous = this.badges.get(leader);
-      if (previous?.get('count') === ids.length) {
+      if (previous?.get('key') === key) {
         previous.setPosition(center);
         continue;
       }
       previous?.setMap(null);
-      const badge = countMarker(ids.length, center, `${ids.length} vehículos: acerque el mapa para verlos`);
-      badge.set('count', ids.length);
+      const title = withSelected
+        ? `${others} vehículos más en este lugar: acerque el mapa para verlos`
+        : `${ids.length} vehículos: acerque el mapa para verlos`;
+      const badge = countMarker(others, center, title, withSelected ? `+${others}` : String(others), withSelected);
+      badge.set('key', key);
       badge.addListener('click', () => {
         this.map.panTo(center);
         this.map.setZoom(Math.min(FREE_SPREAD_ZOOM, (this.map.getZoom() ?? zoom) + 1));
