@@ -1,0 +1,421 @@
+@use './tokens' as *;
+
+/* -------------------------------------------------------------------------- */
+/* Map & Top Floating Toolbar & Bottom Details Bar                            */
+/* -------------------------------------------------------------------------- */
+
+.app-map {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #f3f3f3;
+}
+
+.fleet-map {
+  width: 100%;
+  height: 100%;
+}
+
+/* Map Top Toolbar */
+
+.map-top-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.map-filters-legend-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 34px;
+  padding: 7px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e2e2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-size: 0.76rem;
+  color: #333333;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.map-legend-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    accent-color: #000000;
+    cursor: pointer;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+}
+
+.map-legend-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  &--parada .dot-amber {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f59e0b;
+  }
+
+  &--sede i {
+    color: #000000;
+    font-size: 0.85rem;
+  }
+
+  .line-phone {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+    background: #f97316;
+  }
+
+  &--geocerca .box-green {
+    width: 10px;
+    height: 10px;
+    border: 1.5px dashed #16a34a;
+    border-radius: 2px;
+  }
+}
+
+.map-mode-controls {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-provider-selector.p-selectbutton {
+  display: inline-flex;
+  padding: 2px;
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: $radius-sm;
+  box-shadow: $shadow-soft;
+
+  .p-button {
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: $muted;
+    font-size: 0.76rem;
+    font-weight: 500;
+    box-shadow: none;
+
+    &.p-highlight { background: $ink; color: $surface; font-weight: 600; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
+    // El motivo aparece al pasar el cursor, por eso no se bloquea el puntero.
+    &.p-disabled { opacity: 0.55; pointer-events: auto; cursor: not-allowed; }
+  }
+}
+
+.map-provider-notice {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: $radius-sm;
+  box-shadow: $shadow-soft;
+  color: $ink;
+  font-size: 0.82rem;
+
+  button {
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: $ink;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.map-google-attribution {
+  max-width: 420px;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  color: #3c4043;
+  font-size: 0.68rem;
+}
+
+.map-fullscreen-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e2e2;
+  color: #4b4b4b;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: #000000;
+    background: #f6f6f6;
+  }
+}
+
+/* Floating Bottom Trip Card on Map (Centered Horizontally & Clean White) */
+
+.map-floating-trip-card {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  flex-wrap: wrap;
+
+  @media (min-width: 1400px) {
+    flex-wrap: nowrap;
+  }
+
+  max-width: min(880px, 94%);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  border: 1px solid #e2e2e2;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  color: #000000;
+  animation: slide-up-centered 0.22s ease-out;
+}
+
+@keyframes slide-up-centered {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.trip-card-main-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trip-card-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f3f3f3;
+  border: 1px solid #cfcfcf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+  .pi {
+    font-size: 1.3rem;
+    color: #000000;
+    line-height: 1;
+    display: block;
+  }
+}
+
+.trip-card-truck-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.trip-card-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trip-card-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-card-plate {
+  white-space: nowrap;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: 0.02em;
+}
+
+.trip-card-status-badge {
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.trip-card-subline {
+  font-size: 0.74rem;
+  color: #5e5e5e;
+}
+
+.trip-card-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+
+  @media (min-width: 1400px) {
+    flex-wrap: nowrap;
+  }
+
+  align-items: center;
+  gap: 20px;
+}
+
+.trip-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  i {
+    color: #000000;
+    font-size: 1.05rem;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+
+    strong {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    span {
+      font-size: 0.68rem;
+      color: #5e5e5e;
+    }
+  }
+
+  &--gps i {
+    color: #16a34a;
+  }
+}
+
+.trip-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-card-follow-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #f6f6f6;
+  border: 1px solid #cfcfcf;
+  color: #4b4b4b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &.is-active {
+    background: #f3f3f3;
+    border-color: #000000;
+    color: #000000;
+  }
+
+  &:hover {
+    background: #e2e2e2;
+    color: #000000;
+  }
+}
+
+.trip-card-detail-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #f6f6f6;
+  border: 1px solid #cfcfcf;
+  color: #000000;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #000000;
+    border-color: #000000;
+    color: #ffffff;
+  }
+}
+
+.trip-card-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f6f6f6;
+  border: 1px solid #cfcfcf;
+  color: #5e5e5e;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #ef4444;
+  }
+}

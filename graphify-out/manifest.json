@@ -1,0 +1,4430 @@
+{
+  "api/nest-cli.json": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.765234,
+    "ast_hash": "b6c9c4b64b7092bea720263a47b574cf",
+    "semantic_hash": ""
+  },
+  "api/package.json": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652404,
+    "ast_hash": "5cfdb28eaf2b40248e1b03fb2f89bd9c",
+    "semantic_hash": ""
+  },
+  "api/src/app.module.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652428,
+    "ast_hash": "f9f86bec485beddbf109a2c3129a0f61",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/backend-pool.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.765245,
+    "ast_hash": "15af523d8259263465fd57e8edc4d5e9",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/balancer.test.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652462,
+    "ast_hash": "35bdaf783c331df3b090fa5135bee7e8",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/copies.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652476,
+    "ast_hash": "846afac6efa72ccd09add58a404e4f78",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/main.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.765249,
+    "ast_hash": "34ed32445e7d0d3781e2419f11ca077a",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/proxy.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.76525,
+    "ast_hash": "7efd34698821c0d0246108b99e460e7a",
+    "semantic_hash": ""
+  },
+  "api/src/balanceador/routing.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652512,
+    "ast_hash": "d059e51eeba6003ac7b7b021ac7f02a6",
+    "semantic_hash": ""
+  },
+  "api/src/baseDatos/database.module.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652526,
+    "ast_hash": "b03409da54c28a17e71820dba1936d2e",
+    "semantic_hash": ""
+  },
+  "api/src/baseDatos/database.service.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652535,
+    "ast_hash": "cf92fa0b780c61ea4362c5cd4c1a8889",
+    "semantic_hash": ""
+  },
+  "api/src/baseDatos/sql-request.ts": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7652552,
+    "ast_hash": "a192176c5a671e6b9ed20f905701e8b5",
+    "semantic_hash": ""
+  },
+  "api/src/client-geofences/client-geofences.controller.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652562,
+    "ast_hash": "e32b5f7c79502f8e1183f492a2141d2a",
+    "semantic_hash": ""
+  },
+  "api/src/client-geofences/client-geofences.module.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652586,
+    "ast_hash": "3f00e77b293328c5bd62e0ff8981e150",
+    "semantic_hash": ""
+  },
+  "api/src/client-geofences/client-geofences.service.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652602,
+    "ast_hash": "8fa60a0628117ca330a0a496918b0a83",
+    "semantic_hash": ""
+  },
+  "api/src/client-geofences/client-geofences.validation.test.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652614,
+    "ast_hash": "d6f4541765793303081f3c67ad1675cc",
+    "semantic_hash": ""
+  },
+  "api/src/client-geofences/client-geofences.validation.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652626,
+    "ast_hash": "df476aded0471c030b4536c9e38f5414",
+    "semantic_hash": ""
+  },
+  "api/src/collection/collection.module.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652636,
+    "ast_hash": "64c97210e0caabf3d6b7c1e28d583c95",
+    "semantic_hash": ""
+  },
+  "api/src/collection/gps-collector.service.ts": {
+    "mtime": 1797108910.811973,
+    "seen": 1797813662.7652647,
+    "ast_hash": "419d4223559fd0b5bf3124032d14443e",
+    "semantic_hash": ""
+  },
+  "api/src/collection/gps-date.test.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652657,
+    "ast_hash": "49f9feebd2ba04109d545c4c4946972f",
+    "semantic_hash": ""
+  },
+  "api/src/collection/gps-date.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652667,
+    "ast_hash": "fada323961dc71939f1dc186abdb8fbb",
+    "semantic_hash": ""
+  },
+  "api/src/common/auth/google-id-token.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652683,
+    "ast_hash": "43fd7998bdf4c78786f2ae0aeafae452",
+    "semantic_hash": ""
+  },
+  "api/src/common/auth/mobile-token.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652698,
+    "ast_hash": "2e51947f788014cf812ecfbd4fb90c33",
+    "semantic_hash": ""
+  },
+  "api/src/common/decorators/public.decorator.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652707,
+    "ast_hash": "3481e3b4cbe72279dc51fd12dd97d2c9",
+    "semantic_hash": ""
+  },
+  "api/src/common/gps/stop-detection.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.765272,
+    "ast_hash": "1e528ef615d3e311375f239ce3d0b09f",
+    "semantic_hash": ""
+  },
+  "api/src/common/guards/api-key.guard.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652729,
+    "ast_hash": "3f784d6950ada902ab23275d61e0819e",
+    "semantic_hash": ""
+  },
+  "api/src/comun/autenticacion/google-id-token.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652738,
+    "ast_hash": "43fd7998bdf4c78786f2ae0aeafae452",
+    "semantic_hash": ""
+  },
+  "api/src/comun/autenticacion/mobile-token.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652748,
+    "ast_hash": "2e51947f788014cf812ecfbd4fb90c33",
+    "semantic_hash": ""
+  },
+  "api/src/comun/decoradores/public.decorator.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765276,
+    "ast_hash": "3481e3b4cbe72279dc51fd12dd97d2c9",
+    "semantic_hash": ""
+  },
+  "api/src/comun/gps/clock-offset.test.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765277,
+    "ast_hash": "041462e1b4a2eda194dd963fe2f910ba",
+    "semantic_hash": ""
+  },
+  "api/src/comun/gps/clock-offset.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652779,
+    "ast_hash": "7caff5034c08e6d0a2f955a6f5d63b16",
+    "semantic_hash": ""
+  },
+  "api/src/comun/gps/fleet-tracks.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765279,
+    "ast_hash": "5bced027016c209f889a39380c5c1c6a",
+    "semantic_hash": ""
+  },
+  "api/src/comun/gps/stop-detection.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.76528,
+    "ast_hash": "1e528ef615d3e311375f239ce3d0b09f",
+    "semantic_hash": ""
+  },
+  "api/src/comun/guardias/api-key.guard.test.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652817,
+    "ast_hash": "932ccad23714c8d86b6cd2bb882fcee1",
+    "semantic_hash": ""
+  },
+  "api/src/comun/guardias/api-key.guard.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652829,
+    "ast_hash": "a6a1152eec1783f3a41338d3e42bdb5a",
+    "semantic_hash": ""
+  },
+  "api/src/comun/http/http-adapter.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765284,
+    "ast_hash": "1ee588bc775704bc71a923d2bd3eaa1f",
+    "semantic_hash": ""
+  },
+  "api/src/comun/http/request-path.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765285,
+    "ast_hash": "21effba346b8bd57ab4584addc9e546a",
+    "semantic_hash": ""
+  },
+  "api/src/comun/limite-lineas.test.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7652862,
+    "ast_hash": "96f8b75604dae22f1369ee9a83149bdf",
+    "semantic_hash": ""
+  },
+  "api/src/config/configuration.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652879,
+    "ast_hash": "13ffb9a66f3ae78d84de40aad4766754",
+    "semantic_hash": ""
+  },
+  "api/src/configuracion/configuration.ts": {
+    "mtime": 1797814846.6825836,
+    "seen": 1797814931.3897245,
+    "ast_hash": "0fce986f84b51b671f03626af8dea28e",
+    "semantic_hash": ""
+  },
+  "api/src/database/database.module.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.76529,
+    "ast_hash": "b03409da54c28a17e71820dba1936d2e",
+    "semantic_hash": ""
+  },
+  "api/src/database/database.service.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652915,
+    "ast_hash": "cf92fa0b780c61ea4362c5cd4c1a8889",
+    "semantic_hash": ""
+  },
+  "api/src/database/sql-request.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652926,
+    "ast_hash": "a192176c5a671e6b9ed20f905701e8b5",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/dto/fleet.dto.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.765294,
+    "ast_hash": "a3262a451db4434a329e3fcafc4df7ba",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/fleet.controller.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652953,
+    "ast_hash": "d5e2a3e434e324178d22132440e2a5d3",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/fleet.mapper.test.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652965,
+    "ast_hash": "0d4c27fe8568b6f1dc80f14d0dfa7497",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/fleet.mapper.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652974,
+    "ast_hash": "aa3df15e8dac3ad30251e13e9e3ad5ba",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/fleet.module.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652984,
+    "ast_hash": "bdadace5c00771ee987355692d55265f",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/fleet.service.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7652998,
+    "ast_hash": "05634b54eaf93f163cdc38db2a976cbe",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/interfaces/fleet.interface.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653008,
+    "ast_hash": "f68bf40260a67ff39f8aff4f8b9c5df2",
+    "semantic_hash": ""
+  },
+  "api/src/fleet/provider-evidence.service.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653017,
+    "ast_hash": "b9b67686ffe0d812976ac1e8c9968ff7",
+    "semantic_hash": ""
+  },
+  "api/src/geofences/geofences.controller.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.765303,
+    "ast_hash": "569faed77ed4a27e9d992554617e5ff6",
+    "semantic_hash": ""
+  },
+  "api/src/geofences/geofences.module.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653039,
+    "ast_hash": "49705210740619185066e8b0d337f9f3",
+    "semantic_hash": ""
+  },
+  "api/src/geofences/geofences.service.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653048,
+    "ast_hash": "a5b261813007721ff07adb60407f1816",
+    "semantic_hash": ""
+  },
+  "api/src/health.controller.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653058,
+    "ast_hash": "16056b1aebb0307f5c6366990bf0effb",
+    "semantic_hash": ""
+  },
+  "api/src/history/gps-quality.test.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653072,
+    "ast_hash": "69aea2f9b56a3c51a08a05e33d9396de",
+    "semantic_hash": ""
+  },
+  "api/src/history/gps-quality.ts": {
+    "mtime": 1797108910.8276367,
+    "seen": 1797813662.7653081,
+    "ast_hash": "b50e6f03be99c9681614626da7b3551b",
+    "semantic_hash": ""
+  },
+  "api/src/history/history-audit.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765309,
+    "ast_hash": "35f90d66d50eb5da6d8d9b8d79f31e24",
+    "semantic_hash": ""
+  },
+  "api/src/history/history-range.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653103,
+    "ast_hash": "0bb566d00fc2676531cf2962f209099b",
+    "semantic_hash": ""
+  },
+  "api/src/history/history-range.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653112,
+    "ast_hash": "0732d4dc8de732c12d162afc1198ce59",
+    "semantic_hash": ""
+  },
+  "api/src/history/history.controller.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653124,
+    "ast_hash": "00d1e09665ed56da7593537b0d889f8f",
+    "semantic_hash": ""
+  },
+  "api/src/history/history.module.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653139,
+    "ast_hash": "f56f508bc41110fb59e6c4e7e3886327",
+    "semantic_hash": ""
+  },
+  "api/src/history/history.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653153,
+    "ast_hash": "11b1eeffcac3075f66c283b1f9715cec",
+    "semantic_hash": ""
+  },
+  "api/src/history/osrm.service.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653162,
+    "ast_hash": "59adb6045ab2526da3d9961ea65bdbec",
+    "semantic_hash": ""
+  },
+  "api/src/history/osrm.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653334,
+    "ast_hash": "9a1b2026f644c53c38eae890666549f9",
+    "semantic_hash": ""
+  },
+  "api/src/main.ts": {
+    "mtime": 1797817736.2769277,
+    "seen": 1797818378.9126844,
+    "ast_hash": "c4b038d2b297c5ee1c61001b7596cdea",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/account-device-link.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765345,
+    "ast_hash": "fdc1a965034bd7e4e8aff69fd1d9eb5f",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/account-device-links.controller.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653468,
+    "ast_hash": "53a2de8734fd1d6a69de7bf8f95b935b",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/login-attempts.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765349,
+    "ast_hash": "ad2e12019ecef9b2eb0bb08ac915e871",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/login-attempts.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653508,
+    "ast_hash": "20a89c374ae95220e8b7d1afcd36c5d3",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.controller.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653527,
+    "ast_hash": "1806d1cc91743191183c39ccd7d912ee",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.google.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653546,
+    "ast_hash": "85154f3f6d5fd065f8e106013ab920c2",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.module.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653565,
+    "ast_hash": "61d59948808537fd74d0ebd5c35655a4",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.service.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653584,
+    "ast_hash": "c1e7eaf61d5024e0197027aa23f0d49a",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653604,
+    "ast_hash": "7539490d8e84b6dcbca2e0c15d4a5c95",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.types.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653627,
+    "ast_hash": "0f51cf2691c20b795bf0125ef9761f3b",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-auth.validation.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653646,
+    "ast_hash": "9a0a3b0548bc9b232198bf15367ff830",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-google-accounts.controller.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653668,
+    "ast_hash": "25a8c5b27a6a4f3fc8393d5c575cd1af",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-auth/mobile-google-accounts.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765369,
+    "ast_hash": "0be74d880b1667424331a92aa666132d",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-deliveries.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653708,
+    "ast_hash": "b588e131cb1cf0e5157dc6e1e52186a5",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-deliveries.test.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765373,
+    "ast_hash": "48b51ede6b7a1717d73caff6b1dee7f5",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.controller.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765375,
+    "ast_hash": "aee4592c3be839e229a51e357343d135",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.module.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.765377,
+    "ast_hash": "02c94d494343f59220bf7133603b8efe",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.service.ts": {
+    "mtime": 1797108910.8432662,
+    "seen": 1797813662.7653792,
+    "ast_hash": "52f100459d89718e1fa8f1a7f3427674",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.types.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7653809,
+    "ast_hash": "e9bb26a17cbbb09632d3aeb8d0095b19",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.validation.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765383,
+    "ast_hash": "6a0921dd8845abe4c88297bdbfffe080",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/mobile-device.validation.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7653875,
+    "ast_hash": "5c148e8f44c228e3a8ffead9a164c8a5",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/track-comparison.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.76539,
+    "ast_hash": "72882de0fcc4f4b20e79defdb8791184",
+    "semantic_hash": ""
+  },
+  "api/src/mobile-device/track-comparison.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7653918,
+    "ast_hash": "9af0db387e475433393706f9d2474a35",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.controller.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765394,
+    "ast_hash": "f27c352e00c3ad34a74498133380f89a",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.module.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7653959,
+    "ast_hash": "ffb6302ef5eaf1ace562c7f6b2bc4ec1",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.service.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765398,
+    "ast_hash": "7613e163f3027b4b873a096cdb4aee6c",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.types.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7654002,
+    "ast_hash": "ebc6869deba0fa18bfb1ec0d5831aad6",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.validation.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7654018,
+    "ast_hash": "262964fa4b4a29595ae9b0bb3a23e66c",
+    "semantic_hash": ""
+  },
+  "api/src/mobile/mobile-position.validation.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765404,
+    "ast_hash": "a927e6a3c466f6b19fda8eb1f34d05df",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/controladores/account-device-links.controller.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765406,
+    "ast_hash": "f98cc3c4834c0907358b5626af0eaba2",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/controladores/mobile-auth.controller.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765408,
+    "ast_hash": "8ebfcd74283774e56302523aa3a64453",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/controladores/mobile-google-accounts.controller.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.76541,
+    "ast_hash": "78bc2fe10ce84e59a3ec78436b0a0bbc",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/mobile-auth.module.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765412,
+    "ast_hash": "d5d3e0c54432e3c37f7d06294807594a",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/servicios/account-device-link.service.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.765414,
+    "ast_hash": "417dc5c29a1cbac517a11a19fe8ca308",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/servicios/mobile-auth.google.test.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7654157,
+    "ast_hash": "c0cdd81964391833f99ededb6b885ad3",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/servicios/mobile-auth.service.test.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7654178,
+    "ast_hash": "867e7608662ab67d8f76b68c966d5964",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/servicios/mobile-auth.service.ts": {
+    "mtime": 1797713185.0555184,
+    "seen": 1797813662.7654197,
+    "ast_hash": "271cc42b9ead69e6730eb5941cace5ff",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/servicios/mobile-google-accounts.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654219,
+    "ast_hash": "ff529254f6231f0acf68d8af6115c333",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/tipos/mobile-auth.types.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654238,
+    "ast_hash": "0f51cf2691c20b795bf0125ef9761f3b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/utilidades/login-attempts.test.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.765426,
+    "ast_hash": "ad2e12019ecef9b2eb0bb08ac915e871",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/utilidades/login-attempts.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654283,
+    "ast_hash": "20a89c374ae95220e8b7d1afcd36c5d3",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/accesoMovil/validaciones/mobile-auth.validation.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.76543,
+    "ast_hash": "3be1a24dece51177d058279284d54733",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/ajusteVial/road-matching.module.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654324,
+    "ast_hash": "3f8f055809318e7b1c2b692bda9d2f71",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/ajusteVial/servicios/osrm.service.test.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.765434,
+    "ast_hash": "ececa881954fc2ff73bb1ed6f75c2b53",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/ajusteVial/servicios/osrm.service.ts": {
+    "mtime": 1797814797.2663724,
+    "seen": 1797814931.4017086,
+    "ast_hash": "ffe0450b38b25206b21871fb8fb0051b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/aprendizajeAutomatico/controladores/predictions.controller.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654376,
+    "ast_hash": "794f1d47c9b5d96f571962f24eb4dd30",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/aprendizajeAutomatico/predictions.module.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654395,
+    "ast_hash": "bd75daebf74c29154e11b3669a631975",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/aprendizajeAutomatico/servicios/prediction.service.test.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654414,
+    "ast_hash": "bff0e32903fc8356a3bf6d3cde66cecf",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/aprendizajeAutomatico/servicios/prediction.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654436,
+    "ast_hash": "22bd29420e869d92d781093abec44b25",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/aprendizajeAutomatico/tipos/prediction.types.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654455,
+    "ast_hash": "074c5e8983c5bbc114b045f48244b02f",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/controladores/mobile-device.controller.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654479,
+    "ast_hash": "4315fae8b4c5a19d0bfd70a02d40fdc5",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/mobile-device.module.ts": {
+    "mtime": 1797814846.614621,
+    "seen": 1797814931.403487,
+    "ast_hash": "b9c6f7339853a81bd3f6f272c3fcf89e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-deliveries.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654521,
+    "ast_hash": "d4b6b0e9c6a9a09c3703536af92db321",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-deliveries.test.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.765454,
+    "ast_hash": "48b51ede6b7a1717d73caff6b1dee7f5",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-device.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.765456,
+    "ast_hash": "5a36d437a47b122c50b3171b36a67677",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-events.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654579,
+    "ast_hash": "efa066c4719ac4e8d7cbc26a76889dbd",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-tracking.service.ts": {
+    "mtime": 1797814846.3945627,
+    "seen": 1797814931.4046755,
+    "ast_hash": "46908c7035aeeddf3d573e8b7e78131a",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/phone-companion.service.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.765462,
+    "ast_hash": "4e0ebb68d901b23d9a68f74c560898fa",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/tipos/mobile-device.types.ts": {
+    "mtime": 1797713185.0711474,
+    "seen": 1797813662.7654638,
+    "ast_hash": "7231bcd3f06f71369debf6a27ed81e8b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/utilidades/phone-companion.test.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654655,
+    "ast_hash": "1e1f3b80716815d023b3b9b8affa3aa4",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/utilidades/phone-companion.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654674,
+    "ast_hash": "0ea3a8963418a28b4080590d7ecab0b5",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/utilidades/track-comparison.test.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654696,
+    "ast_hash": "72882de0fcc4f4b20e79defdb8791184",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/utilidades/track-comparison.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654717,
+    "ast_hash": "ba06c595489ed19298edc11ece0c39c1",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/validaciones/mobile-device.validation.test.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654736,
+    "ast_hash": "6a0921dd8845abe4c88297bdbfffe080",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/validaciones/mobile-device.validation.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654753,
+    "ast_hash": "6779b80772382e820c2fb3672eee6a36",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/controladores/fleet.controller.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654774,
+    "ast_hash": "a200b28bd26d3109a13f55307fceb455",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/dto/fleet.dto.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654793,
+    "ast_hash": "a3262a451db4434a329e3fcafc4df7ba",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/fleet.module.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654812,
+    "ast_hash": "fa2ce7e20997c70c423f90d8019edd81",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/servicios/fleet.service.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654848,
+    "ast_hash": "a571951cbbbdf96e143612bbc07a4f9b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/servicios/provider-evidence.service.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654872,
+    "ast_hash": "6217adb9a1b6f5af573be58873322a4c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/tipos/fleet.interface.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7654889,
+    "ast_hash": "f68bf40260a67ff39f8aff4f8b9c5df2",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/utilidades/fleet.mapper.test.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.765491,
+    "ast_hash": "0d4c27fe8568b6f1dc80f14d0dfa7497",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/flota/utilidades/fleet.mapper.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.765493,
+    "ast_hash": "27be9f7b1c846c1653e8de7a247ab864",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/client-geofences.module.ts": {
+    "mtime": 1797817725.385578,
+    "seen": 1797818378.925098,
+    "ast_hash": "9588a9d364694aec327e2280dcc7117a",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/controladores/client-geofences.controller.ts": {
+    "mtime": 1797817725.3513494,
+    "seen": 1797818378.9251003,
+    "ast_hash": "5f529956185a306469a3e3f103889c49",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/servicios/client-geofences.service.ts": {
+    "mtime": 1797817709.7221696,
+    "seen": 1797818378.9251018,
+    "ast_hash": "e95342a7c0b147ff9f5b7e6226a7c44e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/validaciones/client-geofences.validation.test.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655022,
+    "ast_hash": "d6f4541765793303081f3c67ad1675cc",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/validaciones/client-geofences.validation.ts": {
+    "mtime": 1797817645.4592085,
+    "seen": 1797818378.9252775,
+    "ast_hash": "36c27855f9a55b7f5f0d7df179a038db",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/controladores/geofences.controller.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655063,
+    "ast_hash": "9a78003153448fc64d6dfbe54a38df92",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/geofences.module.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655084,
+    "ast_hash": "60fe4f00e5234a0a8e6745a25bb2de76",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/servicios/geofence-detection.service.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655103,
+    "ast_hash": "367961265faae44cef13e52e5293ea00",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/servicios/geofences.service.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655127,
+    "ast_hash": "a1da20a913f703a5f5a77036c8c4c170",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/servicios/plant-movements.service.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655149,
+    "ast_hash": "0a68e9c7abfc915dd2aa8e3ae20273f4",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/tipos/geofence.types.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655168,
+    "ast_hash": "97bb372a041873c5af668782c9adaeb3",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/utilidades/geofence-geometry.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655187,
+    "ast_hash": "a50fbd5769cb083e03011dc8b841cdca",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/utilidades/plant-presence.test.ts": {
+    "mtime": 1797713185.086772,
+    "seen": 1797813662.7655206,
+    "ast_hash": "aed74bf0e94eec30acac40201100175d",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercas/utilidades/plant-presence.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655227,
+    "ast_hash": "3242129d4b07cf10a9c5defa0093dcfc",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/controladores/history.controller.ts": {
+    "mtime": 1797817071.8250442,
+    "seen": 1797817296.962282,
+    "ast_hash": "35e79d0631bf5b765af93960dc9018fd",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/history.module.ts": {
+    "mtime": 1797817126.51354,
+    "seen": 1797817296.962287,
+    "ast_hash": "c20fb9667900ccb339c754b509d1ccf7",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/servicios/history-audit.service.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765529,
+    "ast_hash": "2b24444a7e8f210052a6455a9e17b60a",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/servicios/history.service.ts": {
+    "mtime": 1797817071.6703238,
+    "seen": 1797817296.9625275,
+    "ast_hash": "995dd7a2d3e847b5a312a00abdfcdbe8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/servicios/phone-coverage.service.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655332,
+    "ast_hash": "2a120ce2ff78cd50f7546a425619c3b8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/gps-quality.test.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765535,
+    "ast_hash": "69aea2f9b56a3c51a08a05e33d9396de",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/gps-quality.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655373,
+    "ast_hash": "b50e6f03be99c9681614626da7b3551b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/history-range.test.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655394,
+    "ast_hash": "0bb566d00fc2676531cf2962f209099b",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/history-range.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765541,
+    "ast_hash": "0732d4dc8de732c12d162afc1198ce59",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/phone-coverage.test.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765543,
+    "ast_hash": "fdf0bd566f02e39261fed3ad07bbe55e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/phone-coverage.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765545,
+    "ast_hash": "8059f5f272f71ffa7791361a8fe85fd0",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/controladores/maps.controller.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765547,
+    "ast_hash": "dd5fdaa7c614e988c25e96e924408071",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/maps.module.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765549,
+    "ast_hash": "76645be93f948c0bb2b74ee8fca581ed",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/servicios/google-tiles.service.test.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655509,
+    "ast_hash": "d2384d0652bba5cd17e7abde5310a597",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/servicios/google-tiles.service.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.765553,
+    "ast_hash": "aa0e0fa4e85a1d0eafb3aceb1e47794e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/servicios/map-provider.service.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655551,
+    "ast_hash": "1e158703a2303702f255348f6da1b76c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/servicios/map-usage.service.ts": {
+    "mtime": 1797713185.1023932,
+    "seen": 1797813662.7655587,
+    "ast_hash": "a9e9ee48b85fab6c7535ddff05b5b7de",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/tipos/map-provider.types.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765562,
+    "ast_hash": "8234fa72bffd2b2b33c21dea76ce9b88",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/mapas/utilidades/map-usage.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655673,
+    "ast_hash": "d0759a490b0937571caea58a6356191d",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/consultas/order-links.queries.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655692,
+    "ast_hash": "3d588df3eb3b9e8e8c13b3a1b0b05ee4",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/consultas/orders-live.queries.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655714,
+    "ast_hash": "4b8f269f3e9c77e7d9b634452a4d8e32",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/controladores/dispatch.controller.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765573,
+    "ast_hash": "4cd0f54c74d72d92c5eb1b8163a2ba11",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/controladores/order-links.controller.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655752,
+    "ast_hash": "1033c9be65aaafd288cccce934d2d21c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/controladores/orders.controller.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655773,
+    "ast_hash": "2eefbc7da206df6228d327edf3c94182",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/orders.module.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655792,
+    "ast_hash": "0f2ad154a41bdabe4bba3cbaec2f973e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/order-links.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655814,
+    "ast_hash": "80d3cde47175ad99b37b17509b1f8d09",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/orders-live.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765583,
+    "ast_hash": "08e3d043309f033616a20a0a81c47f1e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/orders-live.test.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655854,
+    "ast_hash": "dcbf1a824f33ea93e27428640aedea06",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/orders.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765587,
+    "ast_hash": "a1181c92983d7ceef268252a08a86de7",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/shipment-drivers.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765589,
+    "ast_hash": "6b461b0809ba0a4427b99f8de2d14b7f",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/servicios/shipment.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655907,
+    "ast_hash": "cd395870fb901c0bda8959b618c3ee36",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/tipos/order-links.types.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655928,
+    "ast_hash": "e3948c54276bf2b177708f8b1690c11e",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/tipos/shipment.types.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765595,
+    "ast_hash": "f34fdc954331b6669f5b76d97956b732",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/utilidades/shipment.mapper.test.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7655969,
+    "ast_hash": "4d1f122fffce2a7e39688cbfd92dc8f3",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/utilidades/shipment.mapper.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656,
+    "ast_hash": "bf90013dcabb5385a1f2aaaea090c9d0",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/validaciones/order-links.validation.test.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.765602,
+    "ast_hash": "941656cf4f5e3cadfd0c51f201f10157",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/validaciones/order-links.validation.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656043,
+    "ast_hash": "4a331283d12c0ee258e5a9ca85a1918c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/pedidos/validaciones/orders.validation.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656064,
+    "ast_hash": "995f734652ec000a17ba99563102d851",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/controladores/mobile-position.controller.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656083,
+    "ast_hash": "9f464bffe0900f282f953adff632ccd2",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/mobile-position.module.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656105,
+    "ast_hash": "f1352b143264cc54f465ade35fc28dcd",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/servicios/mobile-position.service.ts": {
+    "mtime": 1797713185.1180217,
+    "seen": 1797813662.7656124,
+    "ast_hash": "0b2861e2799a5e029d73973c999ddbaa",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/tipos/mobile-position.types.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.765614,
+    "ast_hash": "ebc6869deba0fa18bfb1ec0d5831aad6",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/validaciones/mobile-position.validation.test.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656162,
+    "ast_hash": "262964fa4b4a29595ae9b0bb3a23e66c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/posicionesMoviles/validaciones/mobile-position.validation.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656193,
+    "ast_hash": "4aa4484e897182f6e5a0fc7fa044355d",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recoleccionGps/collection.module.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656214,
+    "ast_hash": "9a8c7724e62d0827d64bb79cdadcd6e3",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recoleccionGps/servicios/gps-collector.service.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656236,
+    "ast_hash": "283abfdd7940d2473e6e9d50faa0b019",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recoleccionGps/utilidades/gps-date.test.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656257,
+    "ast_hash": "49f9feebd2ba04109d545c4c4946972f",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recoleccionGps/utilidades/gps-date.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656276,
+    "ast_hash": "fada323961dc71939f1dc186abdb8fbb",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/controladores/trips.controller.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.76563,
+    "ast_hash": "955c50b88730bf3eeda5a4d8fe175f8d",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/servicios/trip-audit.service.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.765632,
+    "ast_hash": "890d126ce74678234c580bd4b3729230",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/servicios/trip-consolidation.service.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.765634,
+    "ast_hash": "36a5889cc045208376987188548b495f",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/servicios/trips.service.test.ts": {
+    "mtime": 1797713185.1336436,
+    "seen": 1797813662.7656362,
+    "ast_hash": "9cf9d40708020dc4188a7b9df542e3e8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/servicios/trips.service.ts": {
+    "mtime": 1797816039.294,
+    "seen": 1797816425.601745,
+    "ast_hash": "163f322d7fbbb1d996b71d2b307f84fd",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/tipos/trip.types.ts": {
+    "mtime": 1797816039.3732915,
+    "seen": 1797816425.6017478,
+    "ast_hash": "f6db7ef0683279eb45529bdffbc1fc99",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/trips.module.ts": {
+    "mtime": 1797817126.4738045,
+    "seen": 1797817296.9743764,
+    "ast_hash": "37c717e1db543bed955282c842d542a0",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/utilidades/trip-consolidation.test.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7656446,
+    "ast_hash": "f867168fb7a869f9dc4347a70c3db9d8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/utilidades/trip-consolidation.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.765649,
+    "ast_hash": "4872c99ea74581b5374ed114d28fd48c",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/recorridos/utilidades/trip-metrics.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.765653,
+    "ast_hash": "f0ed9f1cc79f8bb06928d9f3351521df",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/salud/controladores/health.controller.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7656562,
+    "ast_hash": "ac76c12afa80448c13f97f00ab47b8cb",
+    "semantic_hash": ""
+  },
+  "api/src/orders/dispatch.controller.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656596,
+    "ast_hash": "052a3054f3abc3576ef9549c791216c1",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.controller.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765664,
+    "ast_hash": "2ec649d37d3d128f94b805c09f632a88",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.queries.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656677,
+    "ast_hash": "3d588df3eb3b9e8e8c13b3a1b0b05ee4",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.service.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.765671,
+    "ast_hash": "fbe9be24ba6901c409bcc75bbbb894f6",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.types.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656739,
+    "ast_hash": "e3948c54276bf2b177708f8b1690c11e",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.validation.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656772,
+    "ast_hash": "12157771a8f6093c28ede51f71f608ec",
+    "semantic_hash": ""
+  },
+  "api/src/orders/order-links.validation.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656791,
+    "ast_hash": "ee3a7d254931611134fdfbd5941030ea",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders-live.queries.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656813,
+    "ast_hash": "4b8f269f3e9c77e7d9b634452a4d8e32",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders-live.service.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656832,
+    "ast_hash": "1121c098b5e3848538f71d7af61001bf",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders-live.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656853,
+    "ast_hash": "a7ce85664f9ddf75927eb6ed9bb513ac",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders.controller.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656872,
+    "ast_hash": "d3c992dc63100c9029cf2b966e3461ee",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders.module.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656894,
+    "ast_hash": "584bd7ec8f5841966d306512497cc415",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders.service.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656913,
+    "ast_hash": "13a5a6036f6eeca0322577bdce4be976",
+    "semantic_hash": ""
+  },
+  "api/src/orders/orders.validation.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656934,
+    "ast_hash": "995f734652ec000a17ba99563102d851",
+    "semantic_hash": ""
+  },
+  "api/src/orders/shipment-drivers.service.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656956,
+    "ast_hash": "bc15b3a03dc1d00f26e2bc1ef3ae4f57",
+    "semantic_hash": ""
+  },
+  "api/src/orders/shipment.mapper.test.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656975,
+    "ast_hash": "3905cade8860c21680d60a0ab05c2b20",
+    "semantic_hash": ""
+  },
+  "api/src/orders/shipment.mapper.ts": {
+    "mtime": 1797108910.858852,
+    "seen": 1797813662.7656996,
+    "ast_hash": "487747f6f4ac8575392a2efc3c8fe07f",
+    "semantic_hash": ""
+  },
+  "api/src/orders/shipment.service.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657015,
+    "ast_hash": "15d5af073c229bd3918f259c2ecd686b",
+    "semantic_hash": ""
+  },
+  "api/src/orders/shipment.types.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657037,
+    "ast_hash": "f34fdc954331b6669f5b76d97956b732",
+    "semantic_hash": ""
+  },
+  "api/src/production/web-host.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.765706,
+    "ast_hash": "aed36003ba0f97280e13bff13f9f11b1",
+    "semantic_hash": ""
+  },
+  "api/src/servidorWeb/web-host.test.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657077,
+    "ast_hash": "7083fa2f7b525ae643a6b9ba452bedc8",
+    "semantic_hash": ""
+  },
+  "api/src/servidorWeb/web-host.ts": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.76571,
+    "ast_hash": "b0bb366d156aa4ce2ecce3da32c729af",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trip-consolidation.test.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.765712,
+    "ast_hash": "f867168fb7a869f9dc4347a70c3db9d8",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trip-consolidation.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657142,
+    "ast_hash": "4872c99ea74581b5374ed114d28fd48c",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trips.controller.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657166,
+    "ast_hash": "f6a6c49c617bbd4d6f1f991eff270b22",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trips.module.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657185,
+    "ast_hash": "5c9af32f45f18189e4c510924f25f14e",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trips.service.test.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657204,
+    "ast_hash": "d7fd3b0823c10079509d089e44bd6b94",
+    "semantic_hash": ""
+  },
+  "api/src/trips/trips.service.ts": {
+    "mtime": 1797108910.8744714,
+    "seen": 1797813662.7657223,
+    "ast_hash": "9bc6345fa4548add6a39185f2bee3c91",
+    "semantic_hash": ""
+  },
+  "api/tsconfig.build.json": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657244,
+    "ast_hash": "62631ee64219657a20e567f8fd4a361b",
+    "semantic_hash": ""
+  },
+  "api/tsconfig.json": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.765726,
+    "ast_hash": "0d4ee4fe860932fc5b8b771d5f0b2fd5",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/pruebas/test_servicio.py": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657287,
+    "ast_hash": "9f024c0083234beeee81941069f3275b",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/pyproject.toml": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657309,
+    "ast_hash": "d64a4eebcd510453387d1f35e75314cc",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/servicio/__init__.py": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657325,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/servicio/contratos.py": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657344,
+    "ast_hash": "e1005f7f74e250f12c6a9ec302f8c0eb",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/servicio/main.py": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657373,
+    "ast_hash": "7acacd5a16496f72eb20df2cf02b2607",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/servicio/modelos.py": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657392,
+    "ast_hash": "2c8ef26ed4d1aac2113a09f778fd6c69",
+    "semantic_hash": ""
+  },
+  "daemon/servicio.ps1": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7657413,
+    "ast_hash": "b07b763deb392dd6b743d2b18a0ac1e7",
+    "semantic_hash": ""
+  },
+  "deployment/acme/DuckDns.ps1": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7657437,
+    "ast_hash": "826d2cdef5364f5782312c8c2d61ce54",
+    "semantic_hash": ""
+  },
+  "deployment/acme/Preparar-DuckDns.ps1": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7657454,
+    "ast_hash": "074d5c94c1cd57153cca42afeb4c6c5a",
+    "semantic_hash": ""
+  },
+  "deployment/windows/Install-RutasGP.ps1": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7657478,
+    "ast_hash": "076dd96c2637e128b9efbfe2241403e8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/nest-cli.json": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657497,
+    "ast_hash": "b6c9c4b64b7092bea720263a47b574cf",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/package.json": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657528,
+    "ast_hash": "11008823f946d176fbcd324e7526f6dd",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/app.module.ts": {
+    "mtime": 1796687766.5194798,
+    "seen": 1797813662.765755,
+    "ast_hash": "c7bf62e5188e60d0fb91d4cebe163f38",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/client-geofences/client-geofences.controller.ts": {
+    "mtime": 1796687766.0738986,
+    "seen": 1797813662.7657568,
+    "ast_hash": "e32b5f7c79502f8e1183f492a2141d2a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/client-geofences/client-geofences.module.ts": {
+    "mtime": 1796687766.1882427,
+    "seen": 1797813662.765759,
+    "ast_hash": "3f00e77b293328c5bd62e0ff8981e150",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/client-geofences/client-geofences.service.ts": {
+    "mtime": 1796687765.9675736,
+    "seen": 1797813662.7657611,
+    "ast_hash": "8fa60a0628117ca330a0a496918b0a83",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/client-geofences/client-geofences.validation.test.ts": {
+    "mtime": 1796687968.7844155,
+    "seen": 1797813662.7657628,
+    "ast_hash": "d6f4541765793303081f3c67ad1675cc",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/client-geofences/client-geofences.validation.ts": {
+    "mtime": 1796687968.7471921,
+    "seen": 1797813662.7657652,
+    "ast_hash": "df476aded0471c030b4536c9e38f5414",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/collection/collection.module.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657669,
+    "ast_hash": "64c97210e0caabf3d6b7c1e28d583c95",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/collection/gps-collector.service.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657692,
+    "ast_hash": "419d4223559fd0b5bf3124032d14443e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/collection/gps-date.test.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.765771,
+    "ast_hash": "49f9feebd2ba04109d545c4c4946972f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/collection/gps-date.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657728,
+    "ast_hash": "fada323961dc71939f1dc186abdb8fbb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/common/auth/mobile-token.ts": {
+    "mtime": 1794950755.2925491,
+    "seen": 1797813662.7657752,
+    "ast_hash": "ef8de57dffe23af61cfec07b1e50c277",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/common/decorators/public.decorator.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.765777,
+    "ast_hash": "3481e3b4cbe72279dc51fd12dd97d2c9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/common/gps/stop-detection.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657793,
+    "ast_hash": "1e528ef615d3e311375f239ce3d0b09f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/common/guards/api-key.guard.ts": {
+    "mtime": 1794974352.1014104,
+    "seen": 1797813662.7657812,
+    "ast_hash": "297ffc9c4b335bad08cf41fc2fef160b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/config/configuration.ts": {
+    "mtime": 1794979279.4885433,
+    "seen": 1797813662.765784,
+    "ast_hash": "d35191171b0bc012bc6640aa5e05bf6f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/database/database.module.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.765786,
+    "ast_hash": "b03409da54c28a17e71820dba1936d2e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/database/database.service.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657878,
+    "ast_hash": "cf92fa0b780c61ea4362c5cd4c1a8889",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/database/sql-request.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.76579,
+    "ast_hash": "a192176c5a671e6b9ed20f905701e8b5",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/dto/fleet.dto.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657924,
+    "ast_hash": "a3262a451db4434a329e3fcafc4df7ba",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/fleet.controller.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.765794,
+    "ast_hash": "d5e2a3e434e324178d22132440e2a5d3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/fleet.mapper.test.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657962,
+    "ast_hash": "0d4c27fe8568b6f1dc80f14d0dfa7497",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/fleet.mapper.ts": {
+    "mtime": 1794249396.9075289,
+    "seen": 1797813662.7657979,
+    "ast_hash": "aa3df15e8dac3ad30251e13e9e3ad5ba",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/fleet.module.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658,
+    "ast_hash": "bdadace5c00771ee987355692d55265f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/fleet.service.ts": {
+    "mtime": 1794983121.0541642,
+    "seen": 1797813662.765802,
+    "ast_hash": "05634b54eaf93f163cdc38db2a976cbe",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/interfaces/fleet.interface.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658038,
+    "ast_hash": "f68bf40260a67ff39f8aff4f8b9c5df2",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/fleet/provider-evidence.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658062,
+    "ast_hash": "b9b67686ffe0d812976ac1e8c9968ff7",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/geofences/geofences.controller.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.765808,
+    "ast_hash": "569faed77ed4a27e9d992554617e5ff6",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/geofences/geofences.module.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658103,
+    "ast_hash": "49705210740619185066e8b0d337f9f3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/geofences/geofences.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658122,
+    "ast_hash": "a5b261813007721ff07adb60407f1816",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/health.controller.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658143,
+    "ast_hash": "16056b1aebb0307f5c6366990bf0effb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/gps-quality.test.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658162,
+    "ast_hash": "69aea2f9b56a3c51a08a05e33d9396de",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/gps-quality.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658186,
+    "ast_hash": "b50e6f03be99c9681614626da7b3551b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history-audit.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658205,
+    "ast_hash": "35f90d66d50eb5da6d8d9b8d79f31e24",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history-range.test.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658224,
+    "ast_hash": "0bb566d00fc2676531cf2962f209099b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history-range.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658246,
+    "ast_hash": "0732d4dc8de732c12d162afc1198ce59",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history.controller.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658265,
+    "ast_hash": "00d1e09665ed56da7593537b0d889f8f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history.module.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658286,
+    "ast_hash": "f56f508bc41110fb59e6c4e7e3886327",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/history.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658305,
+    "ast_hash": "11b1eeffcac3075f66c283b1f9715cec",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/osrm.service.test.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658327,
+    "ast_hash": "59adb6045ab2526da3d9961ea65bdbec",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/history/osrm.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658346,
+    "ast_hash": "9a1b2026f644c53c38eae890666549f9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/main.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658365,
+    "ast_hash": "75efff2c268401a68d706393f3e86b8d",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.controller.ts": {
+    "mtime": 1794979299.4765275,
+    "seen": 1797813662.7658384,
+    "ast_hash": "72a8e2fc3c3b336407082b21c2ebdc7c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.module.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658403,
+    "ast_hash": "6bbdf179a28c3437031099f476866e74",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.service.test.ts": {
+    "mtime": 1794979326.256141,
+    "seen": 1797813662.7658422,
+    "ast_hash": "cb511f0645f2c1cd6751e038bb93245c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.service.ts": {
+    "mtime": 1794979299.300476,
+    "seen": 1797813662.7658446,
+    "ast_hash": "c5d0d77428532219fbb2c53645bb7a1d",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.types.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658465,
+    "ast_hash": "c6d894b9ec5a7470cfe01bf26082efaa",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-auth/mobile-auth.validation.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658484,
+    "ast_hash": "a92c5082796fd827482eb5b437675eb4",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.controller.ts": {
+    "mtime": 1796688087.401564,
+    "seen": 1797813662.7658503,
+    "ast_hash": "511136bb92d98a4d4758c1fa0f3b21b2",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.module.ts": {
+    "mtime": 1796687787.9080698,
+    "seen": 1797813662.7658525,
+    "ast_hash": "76133216199fb3361c521a6d25ae5288",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.service.ts": {
+    "mtime": 1796688087.367023,
+    "seen": 1797813662.7658544,
+    "ast_hash": "6147df63717f5e29cbe7837b67292607",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.types.ts": {
+    "mtime": 1796687787.1801248,
+    "seen": 1797813662.7658577,
+    "ast_hash": "a481a5cf2e71d0f4001eabc12a514f80",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.validation.test.ts": {
+    "mtime": 1794974340.7541122,
+    "seen": 1797813662.7658598,
+    "ast_hash": "5e9cbddbbdd240fc791e45c58764d7ca",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/mobile-device.validation.ts": {
+    "mtime": 1794974290.3394606,
+    "seen": 1797813662.765862,
+    "ast_hash": "964d67ce5e995908d51fbb9135d46e62",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/track-comparison.test.ts": {
+    "mtime": 1794981342.7667847,
+    "seen": 1797813662.765864,
+    "ast_hash": "72882de0fcc4f4b20e79defdb8791184",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile-device/track-comparison.ts": {
+    "mtime": 1794981362.0705519,
+    "seen": 1797813662.765866,
+    "ast_hash": "9af0db387e475433393706f9d2474a35",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.controller.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658677,
+    "ast_hash": "f27c352e00c3ad34a74498133380f89a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.module.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658699,
+    "ast_hash": "ffb6302ef5eaf1ace562c7f6b2bc4ec1",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.service.ts": {
+    "mtime": 1794980882.809367,
+    "seen": 1797813662.765873,
+    "ast_hash": "7613e163f3027b4b873a096cdb4aee6c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.types.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658749,
+    "ast_hash": "ebc6869deba0fa18bfb1ec0d5831aad6",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.validation.test.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.765877,
+    "ast_hash": "262964fa4b4a29595ae9b0bb3a23e66c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/mobile/mobile-position.validation.ts": {
+    "mtime": 1794950755.3178246,
+    "seen": 1797813662.7658792,
+    "ast_hash": "a927e6a3c466f6b19fda8eb1f34d05df",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.controller.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.765881,
+    "ast_hash": "2ec649d37d3d128f94b805c09f632a88",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.queries.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.765883,
+    "ast_hash": "3d588df3eb3b9e8e8c13b3a1b0b05ee4",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.765885,
+    "ast_hash": "fbe9be24ba6901c409bcc75bbbb894f6",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.types.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658875,
+    "ast_hash": "e3948c54276bf2b177708f8b1690c11e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.validation.test.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658892,
+    "ast_hash": "12157771a8f6093c28ede51f71f608ec",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/order-links.validation.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658916,
+    "ast_hash": "ee3a7d254931611134fdfbd5941030ea",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders-live.queries.ts": {
+    "mtime": 1794923690.2319243,
+    "seen": 1797813662.7658935,
+    "ast_hash": "ac027d10920c0e081794ddab7fdb2cb6",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders-live.service.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658956,
+    "ast_hash": "1121c098b5e3848538f71d7af61001bf",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders-live.test.ts": {
+    "mtime": 1794923690.2459936,
+    "seen": 1797813662.7658978,
+    "ast_hash": "00868339a1b3eac4cf26c45e8264899b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders.controller.ts": {
+    "mtime": 1794249396.9231513,
+    "seen": 1797813662.7658994,
+    "ast_hash": "d3c992dc63100c9029cf2b966e3461ee",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders.module.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659013,
+    "ast_hash": "b26d1176210b8f379b723142f7548259",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders.service.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.765903,
+    "ast_hash": "13a5a6036f6eeca0322577bdce4be976",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/orders.validation.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659054,
+    "ast_hash": "995f734652ec000a17ba99563102d851",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/shipment-drivers.service.ts": {
+    "mtime": 1794923690.225924,
+    "seen": 1797813662.7659075,
+    "ast_hash": "c5d39418580841808cc3c89c9ca95fa8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/shipment.mapper.test.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659094,
+    "ast_hash": "3905cade8860c21680d60a0ab05c2b20",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/shipment.mapper.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659116,
+    "ast_hash": "487747f6f4ac8575392a2efc3c8fe07f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/shipment.service.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659135,
+    "ast_hash": "15d5af073c229bd3918f259c2ecd686b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/orders/shipment.types.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659156,
+    "ast_hash": "f34fdc954331b6669f5b76d97956b732",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/production/web-host.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659178,
+    "ast_hash": "e176c83a1efa96d8e7cdbcfe92f35d16",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trip-consolidation.test.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659194,
+    "ast_hash": "f867168fb7a869f9dc4347a70c3db9d8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trip-consolidation.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659218,
+    "ast_hash": "4872c99ea74581b5374ed114d28fd48c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trips.controller.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659245,
+    "ast_hash": "f6a6c49c617bbd4d6f1f991eff270b22",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trips.module.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659278,
+    "ast_hash": "5c9af32f45f18189e4c510924f25f14e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trips.service.test.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659295,
+    "ast_hash": "d7fd3b0823c10079509d089e44bd6b94",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/src/trips/trips.service.ts": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659323,
+    "ast_hash": "9bc6345fa4548add6a39185f2bee3c91",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/tsconfig.build.json": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659342,
+    "ast_hash": "62631ee64219657a20e567f8fd4a361b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/api/tsconfig.json": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659364,
+    "ast_hash": "0d4ee4fe860932fc5b8b771d5f0b2fd5",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/daemon/servicio.ps1": {
+    "mtime": 1794252401.7606113,
+    "seen": 1797813662.7659426,
+    "ast_hash": "b07b763deb392dd6b743d2b18a0ac1e7",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/deployment/acme/DuckDns.ps1": {
+    "mtime": 1794253617.512216,
+    "seen": 1797813662.765946,
+    "ast_hash": "826d2cdef5364f5782312c8c2d61ce54",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/deployment/acme/Preparar-DuckDns.ps1": {
+    "mtime": 1794253424.5573654,
+    "seen": 1797813662.765948,
+    "ast_hash": "cc6119f97b0f55be4210ff040ea56373",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/package.json": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659502,
+    "ast_hash": "7dae585bd7b87e3864a01452cc832038",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/build-production.mjs": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659533,
+    "ast_hash": "c47e2adaabac07afcd5476b814e6bdfe",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/production-env.mjs": {
+    "mtime": 1794977729.4896927,
+    "seen": 1797813662.765956,
+    "ast_hash": "c6dca5f2cefb93e2e12efd61c44b979e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/setup.mjs": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659578,
+    "ast_hash": "bb5fde529ae3048a9e061bf0a605b110",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/start-production.mjs": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659597,
+    "ast_hash": "1728101e5e4cf7e8d0cb49cb17741f56",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/verify-production.mjs": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7659616,
+    "ast_hash": "a4993a605f2cc4ce7872aa8569338101",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/scripts/verify.mjs": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659638,
+    "ast_hash": "52475f8bf8aece41a1eb5fd420de09d3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/package.json": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.765966,
+    "ast_hash": "94e9db92438543cc8a3949504da4b65f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/App.tsx": {
+    "mtime": 1794974381.7569907,
+    "seen": 1797813662.7659678,
+    "ast_hash": "4abeec01823da715f0d538c4f89140f3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/config/map.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.76597,
+    "ast_hash": "e280211961352fd006aaf226e40c337b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/context/AppStateContext.tsx": {
+    "mtime": 1796687968.7106926,
+    "seen": 1797813662.7659717,
+    "ast_hash": "b50eb092f6abca3b193e062371df5889",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/asignacion-pedidos/pages/OrderAssignmentPage.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659738,
+    "ast_hash": "b1265fd527293100a88fa9b63adf614f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/celulares/components/PhoneRoutesList.tsx": {
+    "mtime": 1794983526.920441,
+    "seen": 1797813662.7659757,
+    "ast_hash": "080933a5ed743e97ba9fb62a6e5db8ee",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/celulares/hooks/useMobileLive.ts": {
+    "mtime": 1794980944.6579218,
+    "seen": 1797813662.765978,
+    "ast_hash": "b95e7b98bd118db9069d99f992afbc72",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/celulares/pages/MobileDevicesPage.tsx": {
+    "mtime": 1796688087.4349594,
+    "seen": 1797813662.76598,
+    "ast_hash": "d9a1822dc3d16756a25afe99a08bf7cd",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/celulares/services/mobile-devices.service.ts": {
+    "mtime": 1796688087.4701946,
+    "seen": 1797813662.765982,
+    "ast_hash": "69c2f5614ec3c18262e493dcd241cf32",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/components/FleetPanel.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.765984,
+    "ast_hash": "a70bef700aec3dc43c37e69c757d9ffe",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/hooks/useFleet.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659857,
+    "ast_hash": "62ab1eeaf9d4797520cc25e5324dfeea",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/hooks/useFleetFilters.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659879,
+    "ast_hash": "838b2f665ca6eca21b4bdb71de664519",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/pages/FleetPage.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659898,
+    "ast_hash": "fe4728602c929c482794c010c43d95a1",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/services/fleet.service.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.765992,
+    "ast_hash": "2006ad327d05d37d7cf9b860af16fdd8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/flota/types/fleet.types.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.765994,
+    "ast_hash": "2ae9675230255636de114cfc59f0dffb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/components/HistoryPanel.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659962,
+    "ast_hash": "229f64441c9273c9835ed165f1893e4c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/components/HistoryStops.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7659984,
+    "ast_hash": "142c165a5a56355f398b9b5ae9bdc017",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/hooks/useHistoryPanel.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7660003,
+    "ast_hash": "873309d239e4e8b4f9d87c5ecc82bf66",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/pages/HistoryPage.tsx": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7660027,
+    "ast_hash": "851673ac7e88c66f970f90c4752c3f68",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/services/history-export.service.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.766005,
+    "ast_hash": "f9bf4f5486e3841ad378720a12362ec3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/services/history.service.ts": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.766007,
+    "ast_hash": "a270d928ac0d42e4345e822c401dd12a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/types/history-panel.types.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.766009,
+    "ast_hash": "319be45229ec497033469984dd0bf7a9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/historial/types/history.types.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660108,
+    "ast_hash": "f1710e4612619b9032cc8cdba1c2597d",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/components/FleetMap.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660131,
+    "ast_hash": "7238ebc94e448ebd24c5130aeb403147",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/components/MonitoringMap.tsx": {
+    "mtime": 1794982098.2458203,
+    "seen": 1797813662.7660153,
+    "ast_hash": "f42402cd40584e2120a609b3921b8fb3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/fleet.layers.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660174,
+    "ast_hash": "2f0d26aff315e326ac63aba2899046d1",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/fleet.utils.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660196,
+    "ast_hash": "6e61b1eb229d40858b63a341e59eb459",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/geofence.layers.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660217,
+    "ast_hash": "7e931e10740447ee3ff556b15935a1e8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/history.layers.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660236,
+    "ast_hash": "bdb1632658faf2cc12c55682241ab821",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/history.utils.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.766026,
+    "ast_hash": "58fe3a2e77d3f49966a2bd8d15318927",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/map.config.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.766028,
+    "ast_hash": "8498fec397705ec5b2d19b05b448f3db",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/map.types.ts": {
+    "mtime": 1794983514.0270412,
+    "seen": 1797813662.76603,
+    "ast_hash": "032b12b75edfb9cea578122a03fd1114",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/mobile.layers.ts": {
+    "mtime": 1796687890.5875287,
+    "seen": 1797813662.7660322,
+    "ast_hash": "9c2a6795794fecb56f2ec3a53cba05b4",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/useFleetMap.ts": {
+    "mtime": 1794983513.9604464,
+    "seen": 1797813662.7660341,
+    "ast_hash": "3f6cd54ac058affd0db23bb0e7cd6cdb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/monitoreo/map/useMapGeofences.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660363,
+    "ast_hash": "ee43c1c45e56ec9a1f1a08d52e5bae10",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/components/CustomerTypeTag.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660382,
+    "ast_hash": "7326554d0eb0b9ed3dbb0885c8e31538",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/components/LocalOrdersPanel.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660406,
+    "ast_hash": "76ceaa2d807b2504744ae26d3a9f8d44",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/components/OrderLinkEditor.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660427,
+    "ast_hash": "65a4edc82fccc3f833b0905f6614b93e",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/components/ShipmentCard.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660446,
+    "ast_hash": "19f12cc9a65ec1eb212ee13fb2d397f7",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/components/ShipmentDetailsDialog.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660468,
+    "ast_hash": "1e949532230c489160ebb04901507f2a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/config/orders.config.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660494,
+    "ast_hash": "fca0ec8bb68eb81ebb05a6ec576e4307",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/hooks/useLocalOrders.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660513,
+    "ast_hash": "fce4f2347c543eaa960f01a18d0757ac",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/hooks/useOrderLinks.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660534,
+    "ast_hash": "5e14993b07206d5e6610da4b64776b90",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/hooks/useShipmentOrders.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660553,
+    "ast_hash": "e925975092395a7662f4ba8e8b590152",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/pages/OrdersPage.tsx": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660575,
+    "ast_hash": "f89840976467f19936880f45c1c1d0f0",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/services/order-links.service.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660596,
+    "ast_hash": "5883d5c540962a8ace1759ba3b8c73ab",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/services/shipments.service.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660618,
+    "ast_hash": "d998ed87935f80642c3cd0f158112dd4",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/types/local-orders.types.ts": {
+    "mtime": 1794249396.9700246,
+    "seen": 1797813662.7660637,
+    "ast_hash": "72cb460816a794573afe114084e31524",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/types/order-links.types.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660658,
+    "ast_hash": "2de11223b66f679566592b5d85bda02d",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/types/shipment.types.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660682,
+    "ast_hash": "abfe4817b4b61c0a397a6887bbdb7dfb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/utils/shipment.utils.test.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660701,
+    "ast_hash": "ec969d7b3712bdc50e40bc0bae2f5ddb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/pedidos/utils/shipment.utils.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660723,
+    "ast_hash": "6d89352c8eb4d61a7f50b6a869f29788",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/components/DailyTripsPanel.tsx": {
+    "mtime": 1794982081.603472,
+    "seen": 1797813662.7660744,
+    "ast_hash": "c6274fc3c1adf085f0c8ebd34850aad3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/config/trips.config.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660763,
+    "ast_hash": "629fb274340122c221f058046f561651",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/hooks/useDailyTrips.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660785,
+    "ast_hash": "a5c8f892a25a73c0277ed7b5e6081472",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/pages/TripsPage.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660809,
+    "ast_hash": "5a7812ebf0c06f899a7e412cb9920b75",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/services/trips.service.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660828,
+    "ast_hash": "e0ad07abb0bc347b54f35dabf27b46b5",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/types/daily-trips-panel.types.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.766085,
+    "ast_hash": "88a22db1ca2d31a5b69d563c539d0eda",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/types/trip.types.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660868,
+    "ast_hash": "bbe5c2f65e919d555e71efb6bd09e5f8",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/recorridos/utils/trips-format.utils.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.766089,
+    "ast_hash": "0ad2e8ab07e9e265061edcac0b5326c3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/components/GeofenceAppearanceForm.tsx": {
+    "mtime": 1796687872.9213383,
+    "seen": 1797813662.766091,
+    "ast_hash": "98328629f98789055c77dc6c0deeb1e3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/components/GeofencePanel.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.766093,
+    "ast_hash": "27c8e8bc0be93330923f9d1147e82a51",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/config/geofence.config.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660954,
+    "ast_hash": "6616ac2b9ee5885859df6902bed67b44",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/hooks/useClientGeofenceSync.ts": {
+    "mtime": 1796687872.760607,
+    "seen": 1797813662.7660973,
+    "ast_hash": "5384e1911854e9cc121ac6c6deab4602",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/hooks/useGeofenceAppearance.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7660995,
+    "ast_hash": "e4c01c0a7cbbf2a7489bdc33925ec09a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/pages/GeofencesPage.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661016,
+    "ast_hash": "c03cd00906a86ff31d197210d711d8fc",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/services/client-geofences.service.ts": {
+    "mtime": 1796687829.8092175,
+    "seen": 1797813662.7661033,
+    "ast_hash": "299ddfd0a5204aaa72a9919b11d63356",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/types/geofence.types.ts": {
+    "mtime": 1796687836.116393,
+    "seen": 1797813662.7661057,
+    "ast_hash": "3c38d95e8f5378bbe16a4879dcfd1622",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/utils/geofence-appearance.test.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661076,
+    "ast_hash": "f95a3b12023c5186925cdc80ed2871df",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/features/sede/utils/geofence-appearance.utils.ts": {
+    "mtime": 1796687878.7289252,
+    "seen": 1797813662.7661097,
+    "ast_hash": "c786decbbd523da83ee745430a32b8fb",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/hooks/useMediaQuery.ts": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661114,
+    "ast_hash": "e3a99e79c94d389088e5764fde8c350c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/AppLayout.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661135,
+    "ast_hash": "ea504b0e3a78707cf17e9f0ddd9ed8b9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/AppHeader.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661157,
+    "ast_hash": "64d457ece5b8d60dea6d21c70bef1ed3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/AppSidebar.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661173,
+    "ast_hash": "9a486b87711ce7b419db4c8d2b7c8b2c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/KpisModal.tsx": {
+    "mtime": 1794249396.9856508,
+    "seen": 1797813662.7661197,
+    "ast_hash": "5bab92d6422255af38bc06f5790a465f",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/MobileNavigationBar.tsx": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661216,
+    "ast_hash": "6fdcd418833c22c2a99bf68d752cd8af",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/SidebarToolsMenu.tsx": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661238,
+    "ast_hash": "55ca43b344492d1253c79f57836ee8c2",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/SidebarUserProfile.tsx": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766126,
+    "ast_hash": "e4dae5bd6a6c03110d4a5945b175c28b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/components/UserProfileModal.tsx": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766128,
+    "ast_hash": "a2f4f9e0dbf7bf7281a5a73888c7c489",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/config/navigation.config.ts": {
+    "mtime": 1794974381.8857071,
+    "seen": 1797813662.7661302,
+    "ast_hash": "6d316a43e15a0d4468f7b961cad3cb16",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/hooks/useSidebarLayout.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766132,
+    "ast_hash": "d636dd338e6c8401915fbfbc539198dc",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/hooks/useSidebarNavigation.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661343,
+    "ast_hash": "0a5fe7a98e63768703119e5ffe573a4b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/hooks/useUserProfile.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661364,
+    "ast_hash": "783a7482a40a21c597638959bcf79e3d",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/types/header.types.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661383,
+    "ast_hash": "802f8e0fc7533f93677cfd52ebcc2171",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/types/navigation.types.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661405,
+    "ast_hash": "ec38bb694f83d7cd16365a28a3502909",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/types/sidebar.types.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661426,
+    "ast_hash": "642a1e23da1d56bd189403459d263dcf",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/types/user-profile.types.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766145,
+    "ast_hash": "4d7dd518e6cfd959ba5e37314768ffb1",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/layout/utils/navigation.utils.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661471,
+    "ast_hash": "765a2e9a507fb40c0230229270b36238",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/format.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766149,
+    "ast_hash": "26b1d0b7187b1cd6034532f57a166376",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/geo.ts": {
+    "mtime": 1796687968.674124,
+    "seen": 1797813662.7661512,
+    "ast_hash": "56c7befe0f8480d6bc24fe1efd339c81",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/geofenceStorage.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661529,
+    "ast_hash": "5477fd02598bf1b241fd3fc9d9df5258",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/historyAnalysis.test.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766155,
+    "ast_hash": "694efec738beb51713f9155ef37d8f2c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/historyAnalysis.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766157,
+    "ast_hash": "16a84fcf1f8f1a1d25136f96a4d95d0b",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/historyRange.test.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.766159,
+    "ast_hash": "e540accbc69d47884910d85dfd5caa5a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/historyRange.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661612,
+    "ast_hash": "085b6ea4bf52020ac98d6eefc67fcfa9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/lib/mapPresentation.test.ts": {
+    "mtime": 1794249397.001276,
+    "seen": 1797813662.7661629,
+    "ast_hash": "7ad4fd16a7b80ed28633b2b9ab9c541a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/main.tsx": {
+    "mtime": 1794249397.016901,
+    "seen": 1797813662.7661664,
+    "ast_hash": "2b45bcf83010eda8f14f45e34ac6c9d9",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/shared/components/ModulePlaceholder.tsx": {
+    "mtime": 1794249397.016901,
+    "seen": 1797813662.7661695,
+    "ast_hash": "9e80a86cbfbf8bc1936d61a1a254fa11",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/src/vite-env.d.ts": {
+    "mtime": 1794249397.016901,
+    "seen": 1797813662.7661726,
+    "ast_hash": "a841f38f4e2668880bb9fbcf5d897f01",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/tsconfig.json": {
+    "mtime": 1794249397.016901,
+    "seen": 1797813662.7661748,
+    "ast_hash": "dd2d364ff4f15f5ba8444c7cbd7042d0",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/vite.config.ts": {
+    "mtime": 1794249397.016901,
+    "seen": 1797813662.7661767,
+    "ast_hash": "e2494b36dca55ea2375821218863d7c4",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661788,
+    "ast_hash": "7dae585bd7b87e3864a01452cc832038",
+    "semantic_hash": ""
+  },
+  "scripts/build-production.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661812,
+    "ast_hash": "c47e2adaabac07afcd5476b814e6bdfe",
+    "semantic_hash": ""
+  },
+  "scripts/deploy-dispatch.ps1": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.766184,
+    "ast_hash": "5f272188d284dac2b55574189114c899",
+    "semantic_hash": ""
+  },
+  "scripts/production-env.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661862,
+    "ast_hash": "c6dca5f2cefb93e2e12efd61c44b979e",
+    "semantic_hash": ""
+  },
+  "scripts/setup.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661884,
+    "ast_hash": "bb5fde529ae3048a9e061bf0a605b110",
+    "semantic_hash": ""
+  },
+  "scripts/start-production.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661905,
+    "ast_hash": "d3f423dc5b29d07f60fe612322435379",
+    "semantic_hash": ""
+  },
+  "scripts/verify-production.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661927,
+    "ast_hash": "a4993a605f2cc4ce7872aa8569338101",
+    "semantic_hash": ""
+  },
+  "scripts/verify.mjs": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661946,
+    "ast_hash": "52475f8bf8aece41a1eb5fd420de09d3",
+    "semantic_hash": ""
+  },
+  "web/package.json": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7661967,
+    "ast_hash": "94e9db92438543cc8a3949504da4b65f",
+    "semantic_hash": ""
+  },
+  "web/src/App.tsx": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.7661986,
+    "ast_hash": "dfb867e0fdd7f8e9dd3ff1e5984a7311",
+    "semantic_hash": ""
+  },
+  "web/src/compartido/componentes/ModulePlaceholder.tsx": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.7662008,
+    "ast_hash": "9e80a86cbfbf8bc1936d61a1a254fa11",
+    "semantic_hash": ""
+  },
+  "web/src/config/map.ts": {
+    "mtime": 1797108910.8900952,
+    "seen": 1797813662.766203,
+    "ast_hash": "e280211961352fd006aaf226e40c337b",
+    "semantic_hash": ""
+  },
+  "web/src/configuracion/map.ts": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.7662048,
+    "ast_hash": "cb948960e4e968d445164778522e6acf",
+    "semantic_hash": ""
+  },
+  "web/src/context/AppStateContext.tsx": {
+    "mtime": 1797108910.8900952,
+    "seen": 1797813662.7662067,
+    "ast_hash": "b50eb092f6abca3b193e062371df5889",
+    "semantic_hash": ""
+  },
+  "web/src/contexto/AppStateContext.tsx": {
+    "mtime": 1797818274.752944,
+    "seen": 1797818378.9821599,
+    "ast_hash": "5eb8c351b837cbed80aa9c1bbd22065d",
+    "semantic_hash": ""
+  },
+  "web/src/features/asignacion-pedidos/pages/OrderAssignmentPage.tsx": {
+    "mtime": 1797108910.9057827,
+    "seen": 1797813662.7662108,
+    "ast_hash": "70548688806b9c512e4214b255dd4f65",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/components/DeviceIdentityPanel.tsx": {
+    "mtime": 1797108910.9057827,
+    "seen": 1797813662.766213,
+    "ast_hash": "0fc56d77ea360b75952e538b18bbc85c",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/components/GoogleAccountsList.tsx": {
+    "mtime": 1797108910.9057827,
+    "seen": 1797813662.7662148,
+    "ast_hash": "a8bb108f2b19fcf06223ef4cff22b6b3",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/components/PhoneRoutesList.tsx": {
+    "mtime": 1797108910.9057827,
+    "seen": 1797813662.766217,
+    "ast_hash": "080933a5ed743e97ba9fb62a6e5db8ee",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/hooks/useMobileLive.ts": {
+    "mtime": 1797108910.9214027,
+    "seen": 1797813662.766219,
+    "ast_hash": "b95e7b98bd118db9069d99f992afbc72",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/pages/MobileDevicesPage.tsx": {
+    "mtime": 1797108910.9214027,
+    "seen": 1797813662.766221,
+    "ast_hash": "0fbe6bde3bcbf3e978c1d275b5c4c535",
+    "semantic_hash": ""
+  },
+  "web/src/features/celulares/services/mobile-devices.service.ts": {
+    "mtime": 1797108910.9214027,
+    "seen": 1797813662.7662232,
+    "ast_hash": "590bd0f53e9267e0ac8aa57b4c0ea089",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/components/FleetPanel.tsx": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766225,
+    "ast_hash": "a70bef700aec3dc43c37e69c757d9ffe",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/hooks/useFleet.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766227,
+    "ast_hash": "62ab1eeaf9d4797520cc25e5324dfeea",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/hooks/useFleetFilters.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662287,
+    "ast_hash": "838b2f665ca6eca21b4bdb71de664519",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/pages/FleetPage.tsx": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662308,
+    "ast_hash": "fe4728602c929c482794c010c43d95a1",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/services/fleet.service.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662327,
+    "ast_hash": "2006ad327d05d37d7cf9b860af16fdd8",
+    "semantic_hash": ""
+  },
+  "web/src/features/flota/types/fleet.types.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662349,
+    "ast_hash": "2ae9675230255636de114cfc59f0dffb",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/components/HistoryPanel.tsx": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766237,
+    "ast_hash": "229f64441c9273c9835ed165f1893e4c",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/components/HistoryStops.tsx": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766239,
+    "ast_hash": "142c165a5a56355f398b9b5ae9bdc017",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/hooks/useHistoryPanel.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662408,
+    "ast_hash": "873309d239e4e8b4f9d87c5ecc82bf66",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/pages/HistoryPage.tsx": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662427,
+    "ast_hash": "851673ac7e88c66f970f90c4752c3f68",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/services/history-export.service.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766245,
+    "ast_hash": "f9bf4f5486e3841ad378720a12362ec3",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/services/history.service.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.7662468,
+    "ast_hash": "a270d928ac0d42e4345e822c401dd12a",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/types/history-panel.types.ts": {
+    "mtime": 1797108910.9369776,
+    "seen": 1797813662.766249,
+    "ast_hash": "319be45229ec497033469984dd0bf7a9",
+    "semantic_hash": ""
+  },
+  "web/src/features/historial/types/history.types.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766251,
+    "ast_hash": "f1710e4612619b9032cc8cdba1c2597d",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/components/FleetMap.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662532,
+    "ast_hash": "7238ebc94e448ebd24c5130aeb403147",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/components/MonitoringMap.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662551,
+    "ast_hash": "f42402cd40584e2120a609b3921b8fb3",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/fleet.layers.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662568,
+    "ast_hash": "2f0d26aff315e326ac63aba2899046d1",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/fleet.utils.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766259,
+    "ast_hash": "6e61b1eb229d40858b63a341e59eb459",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/geofence.layers.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766261,
+    "ast_hash": "7e931e10740447ee3ff556b15935a1e8",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/history.layers.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766263,
+    "ast_hash": "bdb1632658faf2cc12c55682241ab821",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/history.utils.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662652,
+    "ast_hash": "58fe3a2e77d3f49966a2bd8d15318927",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/map.config.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662675,
+    "ast_hash": "8498fec397705ec5b2d19b05b448f3db",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/map.types.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662697,
+    "ast_hash": "032b12b75edfb9cea578122a03fd1114",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/mobile.layers.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662718,
+    "ast_hash": "9c2a6795794fecb56f2ec3a53cba05b4",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/useFleetMap.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662737,
+    "ast_hash": "3f6cd54ac058affd0db23bb0e7cd6cdb",
+    "semantic_hash": ""
+  },
+  "web/src/features/monitoreo/map/useMapGeofences.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662756,
+    "ast_hash": "ee43c1c45e56ec9a1f1a08d52e5bae10",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/components/CustomerTypeTag.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662778,
+    "ast_hash": "7326554d0eb0b9ed3dbb0885c8e31538",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/components/LocalOrdersPanel.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.76628,
+    "ast_hash": "76ceaa2d807b2504744ae26d3a9f8d44",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/components/OrderLinkEditor.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766282,
+    "ast_hash": "65a4edc82fccc3f833b0905f6614b93e",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/components/ShipmentCard.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662838,
+    "ast_hash": "19f12cc9a65ec1eb212ee13fb2d397f7",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/components/ShipmentDetailsDialog.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.766286,
+    "ast_hash": "1e949532230c489160ebb04901507f2a",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/config/orders.config.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662878,
+    "ast_hash": "fca0ec8bb68eb81ebb05a6ec576e4307",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/hooks/useLocalOrders.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662902,
+    "ast_hash": "fce4f2347c543eaa960f01a18d0757ac",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/hooks/useOrderLinks.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662923,
+    "ast_hash": "5e14993b07206d5e6610da4b64776b90",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/hooks/useShipmentOrders.ts": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662942,
+    "ast_hash": "e925975092395a7662f4ba8e8b590152",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/pages/OrdersPage.tsx": {
+    "mtime": 1797108910.9526472,
+    "seen": 1797813662.7662964,
+    "ast_hash": "f89840976467f19936880f45c1c1d0f0",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/services/order-links.service.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7662983,
+    "ast_hash": "5883d5c540962a8ace1759ba3b8c73ab",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/services/shipments.service.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663004,
+    "ast_hash": "d998ed87935f80642c3cd0f158112dd4",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/types/local-orders.types.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663023,
+    "ast_hash": "72cb460816a794573afe114084e31524",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/types/order-links.types.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663045,
+    "ast_hash": "2de11223b66f679566592b5d85bda02d",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/types/shipment.types.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663066,
+    "ast_hash": "abfe4817b4b61c0a397a6887bbdb7dfb",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/utils/shipment.utils.test.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663085,
+    "ast_hash": "ec969d7b3712bdc50e40bc0bae2f5ddb",
+    "semantic_hash": ""
+  },
+  "web/src/features/pedidos/utils/shipment.utils.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663107,
+    "ast_hash": "6d89352c8eb4d61a7f50b6a869f29788",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/components/DailyTripsPanel.tsx": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663126,
+    "ast_hash": "c6274fc3c1adf085f0c8ebd34850aad3",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/config/trips.config.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766315,
+    "ast_hash": "629fb274340122c221f058046f561651",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/hooks/useDailyTrips.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663171,
+    "ast_hash": "a5c8f892a25a73c0277ed7b5e6081472",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/pages/TripsPage.tsx": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766319,
+    "ast_hash": "5a7812ebf0c06f899a7e412cb9920b75",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/services/trips.service.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663212,
+    "ast_hash": "e0ad07abb0bc347b54f35dabf27b46b5",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/types/daily-trips-panel.types.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766323,
+    "ast_hash": "88a22db1ca2d31a5b69d563c539d0eda",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/types/trip.types.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766325,
+    "ast_hash": "bbe5c2f65e919d555e71efb6bd09e5f8",
+    "semantic_hash": ""
+  },
+  "web/src/features/recorridos/utils/trips-format.utils.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663271,
+    "ast_hash": "0ad2e8ab07e9e265061edcac0b5326c3",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/components/GeofenceAppearanceForm.tsx": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663293,
+    "ast_hash": "98328629f98789055c77dc6c0deeb1e3",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/components/GeofencePanel.tsx": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663314,
+    "ast_hash": "27c8e8bc0be93330923f9d1147e82a51",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/config/geofence.config.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663333,
+    "ast_hash": "6616ac2b9ee5885859df6902bed67b44",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/hooks/useClientGeofenceSync.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766337,
+    "ast_hash": "5384e1911854e9cc121ac6c6deab4602",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/hooks/useGeofenceAppearance.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766339,
+    "ast_hash": "e4c01c0a7cbbf2a7489bdc33925ec09a",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/pages/GeofencesPage.tsx": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.7663412,
+    "ast_hash": "c03cd00906a86ff31d197210d711d8fc",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/services/client-geofences.service.ts": {
+    "mtime": 1797108910.9682763,
+    "seen": 1797813662.766343,
+    "ast_hash": "299ddfd0a5204aaa72a9919b11d63356",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/types/geofence.types.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766346,
+    "ast_hash": "3c38d95e8f5378bbe16a4879dcfd1622",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/utils/geofence-appearance.test.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663481,
+    "ast_hash": "f95a3b12023c5186925cdc80ed2871df",
+    "semantic_hash": ""
+  },
+  "web/src/features/sede/utils/geofence-appearance.utils.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.76635,
+    "ast_hash": "c786decbbd523da83ee745430a32b8fb",
+    "semantic_hash": ""
+  },
+  "web/src/hooks/useMediaQuery.ts": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.766352,
+    "ast_hash": "e3a99e79c94d389088e5764fde8c350c",
+    "semantic_hash": ""
+  },
+  "web/src/layout/AppLayout.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766354,
+    "ast_hash": "aaab7be9b561c45aa08550ffdf949e95",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/AppHeader.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663562,
+    "ast_hash": "64d457ece5b8d60dea6d21c70bef1ed3",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/AppSidebar.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663586,
+    "ast_hash": "9a486b87711ce7b419db4c8d2b7c8b2c",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/KpisModal.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663608,
+    "ast_hash": "5bab92d6422255af38bc06f5790a465f",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/MobileNavigationBar.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766363,
+    "ast_hash": "6fdcd418833c22c2a99bf68d752cd8af",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/SidebarToolsMenu.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663665,
+    "ast_hash": "55ca43b344492d1253c79f57836ee8c2",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/SidebarUserProfile.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766369,
+    "ast_hash": "e4dae5bd6a6c03110d4a5945b175c28b",
+    "semantic_hash": ""
+  },
+  "web/src/layout/components/UserProfileModal.tsx": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663708,
+    "ast_hash": "a2f4f9e0dbf7bf7281a5a73888c7c489",
+    "semantic_hash": ""
+  },
+  "web/src/layout/config/navigation.config.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663732,
+    "ast_hash": "6d316a43e15a0d4468f7b961cad3cb16",
+    "semantic_hash": ""
+  },
+  "web/src/layout/hooks/useSidebarLayout.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663748,
+    "ast_hash": "d636dd338e6c8401915fbfbc539198dc",
+    "semantic_hash": ""
+  },
+  "web/src/layout/hooks/useSidebarNavigation.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766377,
+    "ast_hash": "0a5fe7a98e63768703119e5ffe573a4b",
+    "semantic_hash": ""
+  },
+  "web/src/layout/hooks/useUserProfile.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.766379,
+    "ast_hash": "783a7482a40a21c597638959bcf79e3d",
+    "semantic_hash": ""
+  },
+  "web/src/layout/types/header.types.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663808,
+    "ast_hash": "802f8e0fc7533f93677cfd52ebcc2171",
+    "semantic_hash": ""
+  },
+  "web/src/layout/types/navigation.types.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663832,
+    "ast_hash": "ec38bb694f83d7cd16365a28a3502909",
+    "semantic_hash": ""
+  },
+  "web/src/layout/types/sidebar.types.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663863,
+    "ast_hash": "642a1e23da1d56bd189403459d263dcf",
+    "semantic_hash": ""
+  },
+  "web/src/layout/types/user-profile.types.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663884,
+    "ast_hash": "4d7dd518e6cfd959ba5e37314768ffb1",
+    "semantic_hash": ""
+  },
+  "web/src/layout/utils/navigation.utils.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663906,
+    "ast_hash": "765a2e9a507fb40c0230229270b36238",
+    "semantic_hash": ""
+  },
+  "web/src/lib/format.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663925,
+    "ast_hash": "26b1d0b7187b1cd6034532f57a166376",
+    "semantic_hash": ""
+  },
+  "web/src/lib/geo.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663946,
+    "ast_hash": "56c7befe0f8480d6bc24fe1efd339c81",
+    "semantic_hash": ""
+  },
+  "web/src/lib/geofenceStorage.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663965,
+    "ast_hash": "5477fd02598bf1b241fd3fc9d9df5258",
+    "semantic_hash": ""
+  },
+  "web/src/lib/historyAnalysis.test.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7663984,
+    "ast_hash": "694efec738beb51713f9155ef37d8f2c",
+    "semantic_hash": ""
+  },
+  "web/src/lib/historyAnalysis.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7664006,
+    "ast_hash": "16a84fcf1f8f1a1d25136f96a4d95d0b",
+    "semantic_hash": ""
+  },
+  "web/src/lib/historyRange.test.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7664022,
+    "ast_hash": "e540accbc69d47884910d85dfd5caa5a",
+    "semantic_hash": ""
+  },
+  "web/src/lib/historyRange.ts": {
+    "mtime": 1797108910.9838955,
+    "seen": 1797813662.7664046,
+    "ast_hash": "085b6ea4bf52020ac98d6eefc67fcfa9",
+    "semantic_hash": ""
+  },
+  "web/src/lib/mapPresentation.test.ts": {
+    "mtime": 1797108910.9995334,
+    "seen": 1797813662.7664068,
+    "ast_hash": "7ad4fd16a7b80ed28633b2b9ab9c541a",
+    "semantic_hash": ""
+  },
+  "web/src/main.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664087,
+    "ast_hash": "2bb9ab5c1246c5ca7a78bdc583b7fe64",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/asignacionPedidos/paginas/ClientOrdersDialog.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766411,
+    "ast_hash": "be1c6bfff52fc045149bbc04fb3782d5",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/asignacionPedidos/paginas/OrderAssignmentPage.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664127,
+    "ast_hash": "18035779ba56fb819966cf1b3ec7a618",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/componentes/DeviceIdentityPanel.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664149,
+    "ast_hash": "5e0072d35fe2475545bf824c717f28dd",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/componentes/GoogleAccountsList.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664168,
+    "ast_hash": "d472f536f1a972862e254f3e173cec9d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/componentes/PhoneComparisonCard.tsx": {
+    "mtime": 1797814846.8230357,
+    "seen": 1797814931.5089924,
+    "ast_hash": "f5f523b2f12ef1d13e32622f1d9e7124",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/componentes/PhoneRoutesList.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766421,
+    "ast_hash": "2df889a498c760870cc316758cf42ddc",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/hooks/useMobileLive.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766423,
+    "ast_hash": "b20eb1c38dc488854855ae3a8675b60b",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/paginas/MobileDevicesPage.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664251,
+    "ast_hash": "0ba62ae8eed467a4fbac47f32a89d3ee",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/servicios/mobile-devices.service.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664268,
+    "ast_hash": "f4ba666d822ad737851056c945adb2e5",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/utilidades/phone-comparison.utils.test.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766429,
+    "ast_hash": "7e6f89fbe4c0c708fccfd5ef0077d83c",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/celulares/utilidades/phone-comparison.utils.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664306,
+    "ast_hash": "d849c62666ba1bdc1f8054c41401bc4a",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/componentes/FleetOverview.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664325,
+    "ast_hash": "489cf666034400d32e91449fb6404980",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/componentes/FleetPanel.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664347,
+    "ast_hash": "d25ea7e10b7480f85fd3a032a670e169",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/hooks/useFleet.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664368,
+    "ast_hash": "cf21ee2612cf28b9f8952fa1e72c89a2",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/hooks/useFleetFilters.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766439,
+    "ast_hash": "322bc576cb546bec3cc3d588447c4f77",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/paginas/FleetPage.tsx": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664409,
+    "ast_hash": "df64488e8c12146ce1269f19f4eb0e69",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/servicios/fleet.service.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766443,
+    "ast_hash": "cf8f76c2da95ab2c85ba939500e768a6",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/tipos/fleet.types.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664447,
+    "ast_hash": "7c5db8262f088b42529d7f1de6a1e09c",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/utilidades/unit-status.utils.test.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.7664468,
+    "ast_hash": "70fa978f8358306d06d4ebf28782f1ea",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/flota/utilidades/unit-status.utils.ts": {
+    "mtime": 1797713185.1961465,
+    "seen": 1797813662.766449,
+    "ast_hash": "d09da7f9b689008ca27cc83a033a9510",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/configuracion/geofence.config.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664573,
+    "ast_hash": "a2d9ae4dfceab7f2f0684797258de66d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/hooks/useClientGeofenceSync.ts": {
+    "mtime": 1797817923.7969108,
+    "seen": 1797818379.0015457,
+    "ast_hash": "dbf95ce789743a2b70bdf976672fef57",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/paginas/GeofencesPage.tsx": {
+    "mtime": 1797818305.2505035,
+    "seen": 1797818379.0015504,
+    "ast_hash": "536d8c21ac330d4c88151099dcf36231",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/servicios/client-geofences.service.ts": {
+    "mtime": 1797817906.4147024,
+    "seen": 1797818379.001552,
+    "ast_hash": "ad7e3e9b4d55566ca5278b71c033e534",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/servicios/plant-movements.service.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664673,
+    "ast_hash": "cd6a98cd8202ff38a0d6f115b710c412",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/tipos/geofence.types.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664695,
+    "ast_hash": "b37698be1b695402fee28b373c85c94a",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/tipos/plant-movement.types.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664714,
+    "ast_hash": "c07349b80eae8a0e4fa085f0d6821018",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/geofence-appearance.test.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664738,
+    "ast_hash": "d0544890b19e4ab9477cb12db36211aa",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/geofence-appearance.utils.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664754,
+    "ast_hash": "6236d85e2f99eac821d2f118338e9569",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/componentes/HistoryPanel.tsx": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664816,
+    "ast_hash": "4948a7e20c63c660b062a8b5846ad35b",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/componentes/HistoryStops.tsx": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664838,
+    "ast_hash": "90cb6987cd7e1a53c12f3ab8806657ff",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/hooks/useHistoryPanel.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664866,
+    "ast_hash": "3a24a7230dca0fe5d4843b9ca7389e02",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/paginas/HistoryPage.tsx": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664886,
+    "ast_hash": "398009b393fe48227642be92e31d051d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/servicios/history-export.service.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664907,
+    "ast_hash": "010765b82b8e3dc6850a0ee963f5f2dd",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/servicios/history.service.ts": {
+    "mtime": 1797817168.6981034,
+    "seen": 1797817297.0681646,
+    "ast_hash": "7983c1a3f721ebdbda613625b7013316",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/tipos/history-panel.types.ts": {
+    "mtime": 1797713185.2117715,
+    "seen": 1797813662.7664955,
+    "ast_hash": "82a80e123e47d8781331310d492e48e1",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/historial/tipos/history.types.ts": {
+    "mtime": 1797817168.699607,
+    "seen": 1797817297.0684278,
+    "ast_hash": "c35fc803b9761897f91fc7e579f0e686",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/componentes/FleetMap.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7664993,
+    "ast_hash": "8da951e00420095581bd0b49f3291f25",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/componentes/MapProviderSelector.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665014,
+    "ast_hash": "450e7dd931c6dfe60711b619b892eda3",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/componentes/MonitoringMap.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665033,
+    "ast_hash": "5394db58966ecae94973a5762ae3c6d5",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/hooks/useMapProvider.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665055,
+    "ast_hash": "96e1ee725cca418a4717c15037e1b159",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/fleet.layers.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665076,
+    "ast_hash": "a144d7e3619d44ffa1d4e7f74a3c1896",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/fleet.utils.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665095,
+    "ast_hash": "17d252953f34e224c4f6f6cae2f27dbb",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/geofence.layers.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665117,
+    "ast_hash": "1d80f8740467b5181f3fcef9c9c88db2",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/google-attribution.control.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665133,
+    "ast_hash": "96fc82de6e07144f177430bc1897aaba",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/history.layers.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665155,
+    "ast_hash": "11f55d6dd9da5dd3e253e95c1a7b3a86",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/history.utils.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665172,
+    "ast_hash": "f59de088976dab22de40816b703ec254",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/map.config.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665193,
+    "ast_hash": "8498fec397705ec5b2d19b05b448f3db",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/map.types.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.766521,
+    "ast_hash": "15cb711f0a8ec5a89f1fc8126e6cec72",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/mobile.layers.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665231,
+    "ast_hash": "6e84f9b8c7dba31562aa80c3b9e77487",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/useBaseMap.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665253,
+    "ast_hash": "eb0d61850d62a6b992b284f97b7dca7c",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/useFleetMap.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665272,
+    "ast_hash": "be9f77158199001df8bca95c1326eb7e",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/mapa/useMapGeofences.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.766529,
+    "ast_hash": "8d3f28ba1db66b5e564064a1efdc0850",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/servicios/map-providers.service.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665324,
+    "ast_hash": "6ef45c682b1baef7ade91d13827e545a",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/monitoreo/tipos/map-provider.types.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665343,
+    "ast_hash": "065a5d77d4bdd95749cb02c42bbb1ab4",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/componentes/CustomerTypeTag.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665367,
+    "ast_hash": "7ef21714c5c19825b479e153d34cbbab",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/componentes/LocalOrdersPanel.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665384,
+    "ast_hash": "ec45e4c79ac4bf2ce59433ab78eb7d46",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/componentes/OrderLinkEditor.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.766541,
+    "ast_hash": "085c8e32dab7e275028aa4a98324bd26",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/componentes/ShipmentCard.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665431,
+    "ast_hash": "70e61835f9f0fda2afc2d683cf08c67d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/componentes/ShipmentDetailsDialog.tsx": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.766545,
+    "ast_hash": "80e60b8b50c00e81e3525d24b46bf7c6",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/configuracion/orders.config.ts": {
+    "mtime": 1797713185.2273974,
+    "seen": 1797813662.7665472,
+    "ast_hash": "fca0ec8bb68eb81ebb05a6ec576e4307",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/hooks/useLocalOrders.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665503,
+    "ast_hash": "ca06a12688be185c4036440750c3eced",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/hooks/useOrderLinks.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.766552,
+    "ast_hash": "2ce4ef806c6e59fb28f98ca4d0d56cd7",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/hooks/useShipmentOrders.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665544,
+    "ast_hash": "4d4fae2b1f86a1ffd577eb827aab469f",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/paginas/OrdersPage.tsx": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665567,
+    "ast_hash": "de12d4aa360901d4f72e70b3ddf9d772",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/servicios/order-links.service.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665586,
+    "ast_hash": "376cd44bd9a98a51296f7f1e2d1352a8",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/servicios/shipments.service.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665606,
+    "ast_hash": "35a17cf2c9a5830695b209313101f596",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/tipos/local-orders.types.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665627,
+    "ast_hash": "72cb460816a794573afe114084e31524",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/tipos/order-links.types.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665648,
+    "ast_hash": "2de11223b66f679566592b5d85bda02d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/tipos/shipment.types.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.766567,
+    "ast_hash": "abfe4817b4b61c0a397a6887bbdb7dfb",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/utilidades/shipment.utils.test.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.766569,
+    "ast_hash": "dfc8619bfcd266525f2fb7424cbaa5ce",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/pedidos/utilidades/shipment.utils.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.766571,
+    "ast_hash": "a14c83f7d6cbd6f5cdfc609c1d244f65",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/componentes/DailyTripsPanel.tsx": {
+    "mtime": 1797817196.022064,
+    "seen": 1797817297.0763497,
+    "ast_hash": "961ce95eceba5e3bac38009075782cf7",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/configuracion/trips.config.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665749,
+    "ast_hash": "2d7125e5a03738e8c4a3c7d546990965",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/hooks/useDailyTrips.ts": {
+    "mtime": 1797817184.0255096,
+    "seen": 1797817297.077026,
+    "ast_hash": "9b7ed6561253723b7c308865f25d54a4",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/paginas/TripsPage.tsx": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665787,
+    "ast_hash": "4eaa147d7604b388b83273c5250c67a5",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/servicios/trips.service.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665808,
+    "ast_hash": "3fbd4abefc50851f7adca06f9fedd987",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/tipos/daily-trips-panel.types.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665827,
+    "ast_hash": "f9768987d7729c0aa3d4b1d40734be52",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/tipos/trip.types.ts": {
+    "mtime": 1797816039.451421,
+    "seen": 1797816425.674745,
+    "ast_hash": "cddd3923d867e72afd7ae8f878d2d020",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/utilidades/trip-status.utils.test.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665868,
+    "ast_hash": "d39acb688244995a82a575b7685e0105",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/utilidades/trip-status.utils.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.766589,
+    "ast_hash": "8dfcc47b8465df74e111bd6e8803a2bb",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/utilidades/trips-format.utils.ts": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665908,
+    "ast_hash": "0ad2e8ab07e9e265061edcac0b5326c3",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/AppLayout.tsx": {
+    "mtime": 1797818214.164876,
+    "seen": 1797818379.0131881,
+    "ast_hash": "dd46e920118ad3f147bc2c09bb0068de",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/AppHeader.tsx": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665946,
+    "ast_hash": "690ef236d1971a1a311de45cd7218c3b",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/AppSidebar.tsx": {
+    "mtime": 1797713185.2430224,
+    "seen": 1797813662.7665966,
+    "ast_hash": "4285464bfa497a41dc7c5a6a678de2af",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/KpisModal.tsx": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766599,
+    "ast_hash": "144f9a550698c3d52ba09f19b7a107de",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/MobileNavigationBar.tsx": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666006,
+    "ast_hash": "6fdcd418833c22c2a99bf68d752cd8af",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/SidebarUserProfile.tsx": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666028,
+    "ast_hash": "9a262f011d4d94cbdd292fd79d441487",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/componentes/UserProfileModal.tsx": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766605,
+    "ast_hash": "91578d19ae51abedbd1086eb2faae084",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/configuracion/navigation.config.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666068,
+    "ast_hash": "5e6a83733062ecb8d90465835ba8388f",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/hooks/useSidebarLayout.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766609,
+    "ast_hash": "d2e2de9a77c15400c32745f9cdb0cea5",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/hooks/useSidebarNavigation.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666109,
+    "ast_hash": "a50ad0736d9a616fc99dcb966c2eb5e1",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/hooks/useUserProfile.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766613,
+    "ast_hash": "da48c93f70fa31ce0bdc71ccaa1958a1",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/tipos/header.types.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666152,
+    "ast_hash": "c2a1e21f67a22bf393b758612910578f",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/tipos/navigation.types.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666168,
+    "ast_hash": "a5e3fc6a5430953ff7112a9e67fae7d6",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/tipos/sidebar.types.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766619,
+    "ast_hash": "642a1e23da1d56bd189403459d263dcf",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/tipos/user-profile.types.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666206,
+    "ast_hash": "4d7dd518e6cfd959ba5e37314768ffb1",
+    "semantic_hash": ""
+  },
+  "web/src/plantilla/utilidades/navigation.utils.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666228,
+    "ast_hash": "765a2e9a507fb40c0230229270b36238",
+    "semantic_hash": ""
+  },
+  "web/src/shared/components/ModulePlaceholder.tsx": {
+    "mtime": 1797108910.9995334,
+    "seen": 1797813662.7666247,
+    "ast_hash": "9e80a86cbfbf8bc1936d61a1a254fa11",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/format.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666268,
+    "ast_hash": "15193ba8c6f41be52b43ede3ff90c656",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/geo.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766629,
+    "ast_hash": "56c7befe0f8480d6bc24fe1efd339c81",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/geofenceStorage.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.766631,
+    "ast_hash": "29f25177c4e4783170e3dcddd7f670fd",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/historyAnalysis.test.ts": {
+    "mtime": 1797817004.2501714,
+    "seen": 1797817297.083716,
+    "ast_hash": "ae512ef50aa16954e12d14bcee13f389",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/historyAnalysis.ts": {
+    "mtime": 1797816993.8189118,
+    "seen": 1797817297.0837193,
+    "ast_hash": "06c44371c83c53c013ee568ea8ca7386",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/historyRange.test.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666366,
+    "ast_hash": "e540accbc69d47884910d85dfd5caa5a",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/historyRange.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666385,
+    "ast_hash": "085b6ea4bf52020ac98d6eefc67fcfa9",
+    "semantic_hash": ""
+  },
+  "web/src/utilidades/mapPresentation.test.ts": {
+    "mtime": 1797713185.2586448,
+    "seen": 1797813662.7666404,
+    "ast_hash": "9f86edde1d464f4235d796fcf234378f",
+    "semantic_hash": ""
+  },
+  "web/src/vite-env.d.ts": {
+    "mtime": 1797713185.274273,
+    "seen": 1797813662.7666423,
+    "ast_hash": "a841f38f4e2668880bb9fbcf5d897f01",
+    "semantic_hash": ""
+  },
+  "web/tsconfig.json": {
+    "mtime": 1797713185.274273,
+    "seen": 1797813662.7666445,
+    "ast_hash": "dd2d364ff4f15f5ba8444c7cbd7042d0",
+    "semantic_hash": ""
+  },
+  "web/vite.config.ts": {
+    "mtime": 1797713185.274273,
+    "seen": 1797813662.7666466,
+    "ast_hash": "a22e938c55d57eb326b961726f38c8e6",
+    "semantic_hash": ""
+  },
+  ".claude/skills/diseno-pantallas/SKILL.md": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7666485,
+    "ast_hash": "14d1bb281851fa5dde9f5ea9ef5e03ec",
+    "semantic_hash": ""
+  },
+  "GUIA_ENTREGA.md": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7666507,
+    "ast_hash": "cda8a6f7b6a6d9a1a181f28ded935637",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797713185.0399024,
+    "seen": 1797813662.7666526,
+    "ast_hash": "c56116238739608aee3873b6d695160d",
+    "semantic_hash": ""
+  },
+  "aprendizajeAutomatico/README.md": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.7666547,
+    "ast_hash": "3eb05efbdf76b56571e625a9cf3ca929",
+    "semantic_hash": ""
+  },
+  "daemon/README.md": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.766664,
+    "ast_hash": "699286afef255092bdad230b1cb74909",
+    "semantic_hash": ""
+  },
+  "daemon/WinSW-LICENSE.txt": {
+    "mtime": 1797713185.149272,
+    "seen": 1797813662.766666,
+    "ast_hash": "09bc50988f0998e6568c184261facec3",
+    "semantic_hash": ""
+  },
+  "deployment/acme/README.md": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7666678,
+    "ast_hash": "bfc62b42536009005c32ba16eeebfd54",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/GUIA_ENTREGA.md": {
+    "mtime": 1794249396.8919842,
+    "seen": 1797813662.7666698,
+    "ast_hash": "cda8a6f7b6a6d9a1a181f28ded935637",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/README.md": {
+    "mtime": 1794249396.8919842,
+    "seen": 1797813662.766672,
+    "ast_hash": "8ad8e8b7189d9938d7174667143b093c",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/daemon/README.md": {
+    "mtime": 1794252402.1824865,
+    "seen": 1797813662.7666738,
+    "ast_hash": "699286afef255092bdad230b1cb74909",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/daemon/WinSW-LICENSE.txt": {
+    "mtime": 1794252402.4012349,
+    "seen": 1797813662.7666771,
+    "ast_hash": "09bc50988f0998e6568c184261facec3",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/docs/DEPLOY.md": {
+    "mtime": 1794977763.2478452,
+    "seen": 1797813662.7666795,
+    "ast_hash": "e7037fb058e31f8715a016f853ea2603",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/index.html": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666817,
+    "ast_hash": "ab0c420c95857ca7f91cd02c4e0aafed",
+    "semantic_hash": ""
+  },
+  "docs/DEPLOY.md": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7666836,
+    "ast_hash": "a347437124f20b67ee98b68710d46363",
+    "semantic_hash": ""
+  },
+  "web/index.html": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7666857,
+    "ast_hash": "ab0c420c95857ca7f91cd02c4e0aafed",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/public/vehicles/camion parado.png": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666874,
+    "ast_hash": "ac218ae46053fa11b22e24c57268f9e7",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/public/vehicles/camion ruta.png": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666895,
+    "ast_hash": "148bdf473c7968faf87e1e1f96060dcc",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/public/vehicles/camion.png": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666917,
+    "ast_hash": "b2bc6355210ab1b4163da02581474b3a",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/public/vehicles/car.png": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666936,
+    "ast_hash": "7a85f9bd172119bb2f511e9b58431346",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/web/public/vehicles/truck.png": {
+    "mtime": 1794249396.9544015,
+    "seen": 1797813662.7666957,
+    "ast_hash": "8dade28bda5b902a13651effe3874f70",
+    "semantic_hash": ""
+  },
+  "web/public/vehicles/camion parado.png": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7666974,
+    "ast_hash": "ac218ae46053fa11b22e24c57268f9e7",
+    "semantic_hash": ""
+  },
+  "web/public/vehicles/camion ruta.png": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.7666998,
+    "ast_hash": "148bdf473c7968faf87e1e1f96060dcc",
+    "semantic_hash": ""
+  },
+  "web/public/vehicles/camion.png": {
+    "mtime": 1797713185.1648974,
+    "seen": 1797813662.766702,
+    "ast_hash": "b2bc6355210ab1b4163da02581474b3a",
+    "semantic_hash": ""
+  },
+  "web/public/vehicles/car.png": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.7667036,
+    "ast_hash": "7a85f9bd172119bb2f511e9b58431346",
+    "semantic_hash": ""
+  },
+  "web/public/vehicles/truck.png": {
+    "mtime": 1797713185.1805224,
+    "seen": 1797813662.7667058,
+    "ast_hash": "8dade28bda5b902a13651effe3874f70",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1797813676.5408368,
+    "seen": 1797813870.9535458,
+    "ast_hash": "e5c298e11d7f916c4b0f60c8eb24ca69",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1797815264.2382464,
+    "seen": 1797815279.2284987,
+    "ast_hash": "69585eb76bfe6c61046c9b7bb5688117",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/mobile-tracking.roads.test.ts": {
+    "mtime": 1797815227.313949,
+    "seen": 1797815279.140275,
+    "ast_hash": "015019594dea929178ac485cd7484eaa",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/servicios/road-prewarm.service.ts": {
+    "mtime": 1797815227.2531621,
+    "seen": 1797815279.1405833,
+    "ast_hash": "e0bbcde92a96eb7c16578166bc61fc2f",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/dispositivosMoviles/utilidades/lima-day.ts": {
+    "mtime": 1797815227.1887722,
+    "seen": 1797815279.1407378,
+    "ast_hash": "3fe48763b1462dd3cf4d8a8a7bee407b",
+    "semantic_hash": ""
+  },
+  ".claude/launch.json": {
+    "mtime": 1797815560.1917849,
+    "seen": 1797816425.5671782,
+    "ast_hash": "0061dec4cc1ef8bcf6029d513db2678d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/componentes/PlantCycleSteps.tsx": {
+    "mtime": 1797816154.5172305,
+    "seen": 1797816425.6740963,
+    "ast_hash": "2e61606acfbd96c13850b63dc6131b81",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/componentes/TripActivityItem.tsx": {
+    "mtime": 1797817195.993255,
+    "seen": 1797817297.076576,
+    "ast_hash": "697cdacd66ae62d82894d3c9b3ee3cb2",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/componentes/TripsSummaryCards.tsx": {
+    "mtime": 1797816154.4173868,
+    "seen": 1797816425.6741002,
+    "ast_hash": "9d34ad2c6c656671d37658e9ac0cea5f",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/componentes/TruckDayCard.tsx": {
+    "mtime": 1797817196.0120463,
+    "seen": 1797817297.0768034,
+    "ast_hash": "18ad9da6dcce6d6b52f3feea3a110e8d",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/hooks/usePlantStatus.ts": {
+    "mtime": 1797816123.4487188,
+    "seen": 1797816425.6742756,
+    "ast_hash": "75763260f80dfdd71ccc9e09ed6e690b",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/utilidades/truck-day.utils.test.ts": {
+    "mtime": 1797816094.6695075,
+    "seen": 1797816425.675213,
+    "ast_hash": "76a321179cd3a2a3b4683b397a175c24",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/utilidades/truck-day.utils.ts": {
+    "mtime": 1797816094.6016884,
+    "seen": 1797816425.6752157,
+    "ast_hash": "f67a1b175fe163a0464f1529ab76a5c5",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/servicios/history-prewarm.service.ts": {
+    "mtime": 1797817143.220783,
+    "seen": 1797817296.962524,
+    "ast_hash": "604a012bc6dd56ecb837bd04478198a7",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/lima-date.test.ts": {
+    "mtime": 1797817126.5760047,
+    "seen": 1797817296.9636517,
+    "ast_hash": "f27737049c8edd134734aba0f77baea6",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/lima-date.ts": {
+    "mtime": 1797817126.544713,
+    "seen": 1797817296.963655,
+    "ast_hash": "559f1dc5a506d946e4cf3125b63d62b1",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/response-memo.test.ts": {
+    "mtime": 1797817037.1720822,
+    "seen": 1797817296.9641392,
+    "ast_hash": "2bb6a64eef529a74008e6776af3e5d87",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/historial/utilidades/response-memo.ts": {
+    "mtime": 1797817037.0683384,
+    "seen": 1797817296.964143,
+    "ast_hash": "c2d8ff70b9e79f5a7ecbc48c47bd2bf8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/servicios/location-audit.service.ts": {
+    "mtime": 1797817682.0703256,
+    "seen": 1797818378.9251037,
+    "ast_hash": "624427bb5bc9b98faa231919a6d71032",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/servicios/location-schema.service.ts": {
+    "mtime": 1797817682.0412536,
+    "seen": 1797818378.9251053,
+    "ast_hash": "e36eb0cd430781010c9c2d635d795458",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/servicios/zone-activity.service.ts": {
+    "mtime": 1797817682.107304,
+    "seen": 1797818378.925107,
+    "ast_hash": "424ff5f5b443d4791dccaa6f31bfedb8",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/utilidades/zone-visits.test.ts": {
+    "mtime": 1797817754.9122107,
+    "seen": 1797818378.9251082,
+    "ast_hash": "ad95c7feba0faa88e470896fdf10678a",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/utilidades/zone-visits.ts": {
+    "mtime": 1797817754.8689418,
+    "seen": 1797818378.9251094,
+    "ast_hash": "6cbf21e1ab84eeeba51fafd8d55f29c9",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/validaciones/locations.validation.test.ts": {
+    "mtime": 1797817645.5315828,
+    "seen": 1797818378.9252794,
+    "ast_hash": "662a15ac2f70185bb41ea2eb18d2ddb2",
+    "semantic_hash": ""
+  },
+  "api/src/modulos/geocercasClientes/validaciones/locations.validation.ts": {
+    "mtime": 1797817645.4989629,
+    "seen": 1797818378.925281,
+    "ast_hash": "8102eb91d956bd31e69431ed3b53aaf7",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/componentes/ImportLocationsDialog.tsx": {
+    "mtime": 1797818099.9892373,
+    "seen": 1797818379.001366,
+    "ast_hash": "f76cee04c6c6f1ca411b945dfab51540",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/componentes/LocationDetail.tsx": {
+    "mtime": 1797818243.098577,
+    "seen": 1797818379.0013688,
+    "ast_hash": "90e06b35079f5e0ca6c0c171375531c8",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/componentes/LocationEditor.tsx": {
+    "mtime": 1797818099.9574745,
+    "seen": 1797818379.0013707,
+    "ast_hash": "6fb1e0513b54611e1314118decc1be2c",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/componentes/LocationsDirectory.tsx": {
+    "mtime": 1797818025.0407927,
+    "seen": 1797818379.001372,
+    "ast_hash": "abe6e6aca332ac2b7f10595ece826ce4",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/hooks/useLocationDetail.ts": {
+    "mtime": 1797818025.0071065,
+    "seen": 1797818379.0015478,
+    "ast_hash": "93865dd62f908c6b4ac6d23a18f733d4",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/servicios/locations.service.ts": {
+    "mtime": 1797817906.4630864,
+    "seen": 1797818379.001554,
+    "ast_hash": "44f9950a26a9e9d248886e607fe9846c",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/tipos/location.types.ts": {
+    "mtime": 1797817810.792248,
+    "seen": 1797818379.0018747,
+    "ast_hash": "08b78bab7a826a47dd92f1d40ea5c382",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/download.ts": {
+    "mtime": 1797818100.0203865,
+    "seen": 1797818379.0020332,
+    "ast_hash": "a81e48d09346b6e8de8eab2fe3d1a513",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/geofence-overlap.test.ts": {
+    "mtime": 1797817839.8204658,
+    "seen": 1797818379.0023534,
+    "ast_hash": "4c5ab385f5d935788a23a01e9763b884",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/geofence-overlap.ts": {
+    "mtime": 1797817810.8232121,
+    "seen": 1797818379.0023553,
+    "ast_hash": "3c2d6cb4c1f0f13aedb1ffc1331486a4",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/locations-csv.ts": {
+    "mtime": 1797817888.260365,
+    "seen": 1797818379.0023572,
+    "ast_hash": "e3d476238d80e62f926fc82fcbe696f8",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/locations.test.ts": {
+    "mtime": 1797817888.2934685,
+    "seen": 1797818379.0023592,
+    "ast_hash": "d185d2e79113c6e451c41d2007ceec73",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/geocercas/utilidades/locations.utils.ts": {
+    "mtime": 1797817888.2221682,
+    "seen": 1797818379.0023608,
+    "ast_hash": "f6224fe2a37fee445a84c17954c41093",
+    "semantic_hash": ""
+  },
+  "distribucion_rutas/package-lock.json": {
+    "mtime": 1794249396.9387753,
+    "seen": 1797813662.7667077,
+    "ast_hash": "7024ec21e823b3a9d814a99350811dc1",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1797713209.061582,
+    "seen": 1797813662.7667096,
+    "ast_hash": "68213bbff8a2cae0be26f6eaed9a89b8",
+    "semantic_hash": ""
+  }
+}

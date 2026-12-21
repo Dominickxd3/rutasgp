@@ -1,0 +1,152 @@
+import { useEffect, useMemo, useState } from 'react';
+
+import { PhoneRoutesList } from '../../celulares/componentes/PhoneRoutesList';
+import { useDailyTrips } from '../hooks/useDailyTrips';
+import { usePlantStatus } from '../hooks/usePlantStatus';
+import type { DailyTripsPanelProps } from '../tipos/daily-trips-panel.types';
+import { buildTruckDays, countByPlace, filterTruckDays, type PlaceFilter } from '../utilidades/truck-day.utils';
+import { TripsSummaryCards } from './TripsSummaryCards';
+import { TruckDayCard } from './TruckDayCard';
+import './recorridos.scss';
+
+/** «hoy» o «el 19/12», para los textos de las tarjetas. */
+function dayLabel(date: string, today: string): string {
+  if (date === today) return 'hoy';
+  const [, month, day] = date.split('-');
+  return `el ${day}/${month}`;
+}
+
+export function DailyTripsPanel({
+  onVisualization,
+  onActiveCountChange,
+  onTripSelected,
+  selectedTrip,
+  liveEnabled = true,
+}: DailyTripsPanelProps) {
+  const {
+    date, setDate, trips, loading, consolidating, error,
+    selectedTripId, loadingTripId, roadsTripId, selectedStops, handleConsolidate, handleSelectTrip,
+  } = useDailyTrips({ onVisualization, onActiveCountChange, onTripSelected, selectedTrip, liveEnabled });
+  const plant = usePlantStatus(date);
+
+  const [search, setSearch] = useState('');
+  const [placeFilter, setPlaceFilter] = useState<PlaceFilter>('all');
+  // Recorridos de camiones (GPS del proveedor) o rutas de los celulares GPSCamiones
+  const [source, setSource] = useState<'trucks' | 'phones'>('trucks');
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const today = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
+
+  const days = useMemo(() => buildTruckDays(trips, plant.movements), [trips, plant.movements]);
+  const counts = useMemo(() => countByPlace(days), [days]);
+  const visibleDays = useMemo(() => filterTruckDays(days, placeFilter, search), [days, placeFilter, search]);
+
+  // El camión del recorrido dibujado en el mapa queda abierto
+  const selectedPlate = trips.find((trip) => trip.idRecorrido === selectedTripId)?.placa.trim();
+  useEffect(() => {
+    if (selectedPlate) setExpanded((current) => (current.has(selectedPlate) ? current : new Set(current).add(selectedPlate)));
+  }, [selectedPlate]);
+
+  const toggle = (plate: string) => setExpanded((current) => {
+    const next = new Set(current);
+    if (next.has(plate)) next.delete(plate);
+    else next.add(plate);
+    return next;
+  });
+
+  const summaryLoading = (loading && trips.length === 0) || (plant.loading && plant.movements.length === 0);
+
+  return (
+    <section className="fleet-panel daily-trips-panel recorridos">
+      <header className="daily-trips-header">
+        <div className="daily-trips-top-bar">
+          <h2 className="daily-trips-title">Recorridos del día</h2>
+          <div className="daily-trips-date-controls">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
+              className="daily-trips-date-input" aria-label="Seleccionar fecha" />
+            <button type="button" className="daily-trips-sync-btn" title="Actualizar y sincronizar"
+              disabled={loading || consolidating} onClick={() => void handleConsolidate()}>
+              <i className={`pi pi-sync ${loading || consolidating ? 'pi-spin' : ''}`} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="daily-trips-source" role="tablist" aria-label="Tipo de recorrido">
+          <button type="button" role="tab" aria-selected={source === 'trucks'}
+            className={`daily-trips-source__btn ${source === 'trucks' ? 'is-active' : ''}`}
+            onClick={() => setSource('trucks')}>
+            <i className="pi pi-truck" aria-hidden="true" /> Camiones
+          </button>
+          <button type="button" role="tab" aria-selected={source === 'phones'}
+            className={`daily-trips-source__btn ${source === 'phones' ? 'is-active' : ''}`}
+            onClick={() => {
+              setSource('phones');
+              onVisualization(null);
+              onTripSelected?.(null);
+            }}>
+            <i className="pi pi-mobile" aria-hidden="true" /> Celulares
+          </button>
+        </div>
+
+        <div className="daily-trips-search-wrap">
+          <i className="pi pi-search search-icon" aria-hidden="true" />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+            className="daily-trips-search-input" aria-label="Buscar"
+            placeholder={source === 'phones' ? 'Buscar por celular, placa o usuario...' : 'Buscar placa o sede...'} />
+          {search && (
+            <button type="button" className="clear-search-btn" onClick={() => setSearch('')} title="Limpiar búsqueda">
+              <i className="pi pi-times" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {source === 'trucks' && (
+          <TripsSummaryCards counts={counts} filter={placeFilter} onFilterChange={setPlaceFilter} loading={summaryLoading} />
+        )}
+        {source === 'phones' && (
+          <div className="daily-trips-summary-line">
+            <span>Celular en naranja · camión asignado en azul · ajustado a calles</span>
+          </div>
+        )}
+      </header>
+
+      <div className="daily-trips-list-container">
+        {source === 'phones' && <PhoneRoutesList date={date} search={search} />}
+        {source === 'trucks' && <>
+          {error && <div className="trips-error-banner" role="alert">{error}</div>}
+          {plant.error && (
+            <div className="trips-error-banner" role="status">
+              No se pudo saber quién está en planta; se usa el estado de los recorridos.
+            </div>
+          )}
+          {summaryLoading && (
+            <div className="trips-empty-message" role="status">
+              <i className="pi pi-spin pi-spinner" aria-hidden="true" /> <span>Cargando camiones…</span>
+            </div>
+          )}
+          {!summaryLoading && visibleDays.length === 0 && (
+            <div className="trips-empty-message">
+              <i className="pi pi-info-circle" aria-hidden="true" />
+              <span>No hay camiones que coincidan con la búsqueda.</span>
+            </div>
+          )}
+          <div className="truck-day-list">
+            {visibleDays.map((day) => (
+              <TruckDayCard
+                key={day.plate}
+                day={day}
+                dayLabel={dayLabel(date, today)}
+                expanded={expanded.has(day.plate)}
+                onToggle={() => toggle(day.plate)}
+                selectedTripId={selectedTripId}
+                loadingTripId={loadingTripId}
+                roadsTripId={roadsTripId}
+                selectedStops={selectedStops}
+                onSelectTrip={(trip) => void handleSelectTrip(trip)}
+              />
+            ))}
+          </div>
+        </>}
+      </div>
+    </section>
+  );
+}

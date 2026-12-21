@@ -1,0 +1,15 @@
+.mobile-navigation-bar {
+  position: fixed; inset: 0 0 auto; height: 52px; z-index: 1100;
+  display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+  background: #fff; border-bottom: 1px solid #e2e2e2;
+  strong { flex: 1; font-size: .86rem; color: #000000; }
+}
+@media (max-width: 900px) {
+  .app-workspace { margin-top: 52px; height: calc(100% - 52px); }
+  .app-content-panel { top: 0; }
+  .has-open-content-panel .app-map { visibility: hidden; }
+  .map-top-bar { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 8px; }
+  .map-filters-legend-pill { justify-content: center;
+    gap: 8px 12px; padding: 8px; border-radius: 10px; white-space: normal; }
+  .map-mode-controls { align-self: flex-end; }
+}

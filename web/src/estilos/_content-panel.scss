@@ -1,0 +1,97 @@
+@use './tokens' as *;
+
+/* -------------------------------------------------------------------------- */
+/* Content Panel (Middle White Column for Active Route/Module)                */
+/* -------------------------------------------------------------------------- */
+
+.app-content-panel {
+  flex: 0 0 var(--content-panel-width, 380px);
+  width: var(--content-panel-width, 380px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border-right: 1px solid #e2e2e2;
+  z-index: 30;
+  transition:
+    width 0.22s cubic-bezier(0.2, 0, 0, 1),
+    flex-basis 0.22s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.18s ease;
+
+  &.is-collapsed {
+    flex-basis: 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    border-right: none !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  > * {
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+// Bandeja de despacho en escritorio: ocupa todo el espacio y el mapa queda oculto
+// (sigue montado con ancho 0). Con "Ver mapa" vuelve a un panel ancho junto al mapa.
+// En pantallas angostas el panel ya ocupa todo el ancho (ver media query).
+@media (min-width: 901px) {
+  .app-content-panel.app-content-panel--full {
+    flex: 1 1 auto;
+    width: auto;
+    border-right: none;
+  }
+  .app-content-panel.app-content-panel--wide {
+    flex-basis: min(980px, 64vw);
+    width: min(980px, 64vw);
+  }
+  .app-workspace.is-map-hidden .app-map {
+    flex: 0 0 0;
+    width: 0;
+    visibility: hidden;
+  }
+}
+
+// Escritorio: panel y mapa son dos tarjetas separadas
+@media (min-width: 901px) {
+  .app-workspace { padding: 20px; }
+  .fleet-overview + .app-workspace { padding-top: 0; }
+  .app-content-panel,
+  .app-content-panel.app-content-panel--full { border: 1px solid $line; border-radius: $radius-md; }
+  .app-map { border: 1px solid $line; border-radius: $radius-md; }
+  .app-workspace.has-open-content-panel:not(.is-map-hidden) .app-map { margin-left: 16px; }
+  .app-workspace.is-map-hidden .app-map { border: 0; }
+}
+
+.app-panel-handle {
+  position: relative;
+  z-index: 520;
+  width: 0;
+
+  button {
+    position: absolute;
+    top: 50%;
+    left: -8px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 1px solid $line;
+    border-radius: 50%;
+    background: $surface;
+    color: $ink;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+
+    &:hover { background: $soft; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  }
+}
+
+.panel-loading { padding: 24px 20px; color: $muted; font-size: 0.86rem; }

@@ -1,0 +1,136 @@
+import type { PlantMovement } from '../../geocercas/tipos/plant-movement.types';
+import { isPhonePlate } from '../../celulares/utilidades/phone-comparison.utils';
+import type { TripRecord } from '../tipos/trip.types';
+
+/** Dónde está el camión respecto a la geocerca de planta. */
+export type PlantPlace = 'FUERA' | 'PLANTA';
+/** Paso del ciclo operativo: en planta → salida → en recorrido → retorno. */
+export type CyclePhase = 'EN_PLANTA' | 'EN_RECORRIDO' | 'RETORNO';
+export type PlaceFilter = 'all' | 'outside' | 'plant';
+
+export interface TruckTrip {
+  trip: TripRecord;
+  /** 1 = primera salida del día. */
+  number: number;
+}
+
+/** Todo lo que hizo un camión en el día, en una sola tarjeta. */
+export interface TruckDay {
+  plate: string;
+  sedeName: string | null;
+  /** Más reciente primero. */
+  trips: TruckTrip[];
+  place: PlantPlace;
+  phase: CyclePhase;
+  totalKm: number;
+  totalStops: number;
+  lastDeparture: string | null;
+  lastReturn: string | null;
+}
+
+const normalize = (plate: string) => plate.trim().toUpperCase();
+
+function placeOf(movement: PlantMovement | undefined, latest: TripRecord | undefined): PlantPlace {
+  // La geocerca manda; sin datos de planta, un recorrido abierto significa que está fuera
+  if (movement) return movement.place === 'RUTA' ? 'FUERA' : 'PLANTA';
+  return latest?.estado === 'EN_CURSO' ? 'FUERA' : 'PLANTA';
+}
+
+function phaseOf(place: PlantPlace, latest: TripRecord | undefined): CyclePhase {
+  if (latest?.estado === 'EN_CURSO') return 'EN_RECORRIDO';
+  if (latest) return 'RETORNO';
+  // Sin recorridos: o no salió, o su primera señal del día ya fue fuera de planta
+  return place === 'FUERA' ? 'EN_RECORRIDO' : 'EN_PLANTA';
+}
+
+/**
+ * Une los recorridos del día con la ubicación de cada camión respecto a la planta.
+ * Incluye los camiones que no salieron (vienen solo de la geocerca). Los celulares
+ * (placas CEL-) se excluyen: tienen su propia pestaña.
+ */
+export function buildTruckDays(trips: TripRecord[], movements: PlantMovement[]): TruckDay[] {
+  const tripsByPlate = new Map<string, TripRecord[]>();
+  for (const trip of trips) {
+    if (isPhonePlate(trip.placa)) continue;
+    const key = normalize(trip.placa);
+    tripsByPlate.set(key, [...(tripsByPlate.get(key) ?? []), trip]);
+  }
+  const movementByPlate = new Map<string, PlantMovement>();
+  for (const movement of movements) {
+    if (movement.kind !== 'CAMION' || isPhonePlate(movement.plate)) continue;
+    movementByPlate.set(normalize(movement.plate), movement);
+  }
+
+  const plates = new Set([...tripsByPlate.keys(), ...movementByPlate.keys()]);
+  return [...plates].map((key) => {
+    const chronological = [...(tripsByPlate.get(key) ?? [])]
+      .sort((a, b) => a.fechaInicioUtc.localeCompare(b.fechaInicioUtc));
+    const numbered = chronological.map((trip, index) => ({ trip, number: index + 1 })).reverse();
+    const latest = numbered[0]?.trip;
+    const movement = movementByPlate.get(key);
+    const place = placeOf(movement, latest);
+    const lastClosed = numbered.find(({ trip }) => trip.fechaFinUtc)?.trip;
+    return {
+      plate: latest?.placa.trim() ?? movement!.plate.trim(),
+      sedeName: latest?.sedeNombre ?? movement?.sedeName ?? null,
+      trips: numbered,
+      place,
+      phase: phaseOf(place, latest),
+      totalKm: chronological.reduce((sum, trip) => sum + (trip.distanciaObservadaM ?? 0), 0) / 1000,
+      totalStops: chronological.reduce((sum, trip) => sum + trip.cantidadParadas, 0),
+      lastDeparture: latest?.fechaInicioUtc ?? null,
+      lastReturn: lastClosed?.fechaFinUtc ?? null,
+    };
+  }).sort(compareTruckDays);
+}
+
+/** Fuera de planta primero (la salida más reciente arriba), luego los que volvieron, al final los que no salieron. */
+function compareTruckDays(a: TruckDay, b: TruckDay): number {
+  const rank = (day: TruckDay) => (day.place === 'FUERA' ? 0 : day.trips.length > 0 ? 1 : 2);
+  const moment = (day: TruckDay) => (day.place === 'FUERA' ? day.lastDeparture : day.lastReturn) ?? '';
+  return rank(a) - rank(b) || moment(b).localeCompare(moment(a)) || a.plate.localeCompare(b.plate);
+}
+
+export function countByPlace(days: TruckDay[]): { total: number; outside: number; plant: number } {
+  const outside = days.filter((day) => day.place === 'FUERA').length;
+  return { total: days.length, outside, plant: days.length - outside };
+}
+
+export function filterTruckDays(days: TruckDay[], filter: PlaceFilter, search: string): TruckDay[] {
+  const query = search.trim().toLowerCase();
+  return days.filter((day) =>
+    (filter === 'all' || (filter === 'outside') === (day.place === 'FUERA'))
+    && (!query || day.plate.toLowerCase().includes(query) || (day.sedeName?.toLowerCase().includes(query) ?? false)));
+}
+
+export function tripsCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'recorrido' : 'recorridos'}`;
+}
+
+/** Resumen de una línea: «Salida 15:07 · 3 recorridos», «Retorno 12:40 · 1 recorrido» o «Sin salidas». */
+export function truckSubtitle(day: TruckDay, formatTime: (iso: string | null) => string): string {
+  if (day.trips.length === 0) return day.place === 'FUERA' ? 'Fuera de planta desde antes del día' : 'Sin salidas';
+  const moment = day.place === 'FUERA' || !day.lastReturn
+    ? `Salida ${formatTime(day.lastDeparture)}`
+    : `Retorno ${formatTime(day.lastReturn)}`;
+  return `${moment} · ${tripsCountLabel(day.trips.length)}`;
+}
+
+/** Duración del recorrido; si sigue en curso, hasta ahora. */
+export function tripDurationSeconds(trip: TripRecord, now: number): number | null {
+  if (trip.duracionSegundos !== null && trip.fechaFinUtc) return trip.duracionSegundos;
+  const start = Date.parse(trip.fechaInicioUtc);
+  return Number.isNaN(start) ? trip.duracionSegundos : Math.max(0, Math.round((now - start) / 1000));
+}
+
+/** Coordenadas legibles: 5 decimales ≈ 1 m. */
+export function formatCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
+  if (latitude === null || latitude === undefined || longitude === null || longitude === undefined) return null;
+  return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+}
+
+/** Fecha corta del día de Lima: «19/12/2026». */
+export function formatDate(iso: string | null): string {
+  if (!iso) return '--/--/----';
+  return new Date(iso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}

@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+
+import { ClientGeofencesController } from './controladores/client-geofences.controller';
+import { ClientGeofencesService } from './servicios/client-geofences.service';
+import { LocationAuditService } from './servicios/location-audit.service';
+import { LocationSchemaService } from './servicios/location-schema.service';
+import { ZoneActivityService } from './servicios/zone-activity.service';
+
+@Module({
+  controllers: [ClientGeofencesController],
+  providers: [ClientGeofencesService, LocationSchemaService, LocationAuditService, ZoneActivityService],
+  exports: [ClientGeofencesService],
+})
+export class ClientGeofencesModule {}

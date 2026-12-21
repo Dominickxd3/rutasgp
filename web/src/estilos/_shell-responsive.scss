@@ -1,0 +1,43 @@
+@use './tokens' as *;
+
+/* -------------------------------------------------------------------------- */
+/* Responsive Layout (Mobile / Tablet)                                        */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1200;
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+
+    &--mobile.is-open {
+      transform: translateX(0);
+    }
+  }
+
+  .app-content-panel {
+    flex-basis: 100vw;
+    width: 100vw;
+    position: absolute;
+    inset: 0;
+    // Encima de los controles del mapa (z-index 500), que si no tapan los
+    // botones inferiores del panel cuando este cubre toda la pantalla.
+    z-index: 600;
+  }
+
+  .map-floating-trip-card {
+    min-width: 0;
+    width: calc(100% - 24px);
+    left: 12px;
+    right: 12px;
+    transform: none;
+    flex-wrap: wrap;
+    gap: 12px;
+    bottom: 12px;
+  }
+}

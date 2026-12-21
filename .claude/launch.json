@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-local",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:PORT='3000'; $env:GPS_COLLECTION_ENABLED='false'; npm run start:dev -w api"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$m = Select-String -Path api\\.env -Pattern '^API_KEY=(.*)$'; if ($m) { $env:VITE_API_KEY = $m.Matches[0].Groups[1].Value.Trim() }; npm run dev -w web"
+      ],
+      "port": 5173
+    }
+  ]
+}

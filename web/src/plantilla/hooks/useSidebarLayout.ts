@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+
+const COLLAPSED_KEY = 'gp.sidebar.collapsed';
+
+function readCollapsed(): boolean {
+  try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; }
+}
+
+export function useSidebarLayout() {
+  const isDesktop = !useMediaQuery('(max-width: 900px)');
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    try { localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  }, [collapsed]);
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname, isDesktop]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen]);
+  return { isDesktop, collapsed, setCollapsed, mobileOpen, setMobileOpen };
+}

@@ -1,0 +1,586 @@
+// Ubicaciones y geocercas: directorio, ficha, editor e importación.
+// Colores de la web: negro para la acción principal, verde «Activa», gris «Inactiva»,
+// morado de clientes, azul de sedes y verde azulado de zonas (los mismos del mapa).
+
+$ink: #000000;
+$muted: #5e5e5e;
+$line: #e2e2e2;
+$soft: #f5f5f5;
+$green: #16a34a;
+$amber: #b45309;
+$amber-soft: #fef3c7;
+$red: #dc2626;
+$red-soft: #fee2e2;
+
+.ubicaciones-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  container-type: inline-size;
+  color: $ink;
+  font-size: 0.86rem;
+}
+
+.ubicaciones,
+.ubicacion-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+// ---- Botones ----
+.ubicaciones__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: $ink;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.ubicaciones__tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+  color: $ink;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover { border-color: #bdbdbd; }
+  &[aria-expanded='true'], &[aria-pressed='true'] { border-color: $ink; }
+  &.is-danger { color: $red; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+// ---- Directorio ----
+.ubicaciones__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+  p { margin: 4px 0 0; color: $muted; }
+}
+
+.ubicaciones__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid $line;
+    border-radius: 12px;
+    background: #ffffff;
+  }
+  i { color: $muted; }
+  strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  span { color: $muted; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.ubicaciones__toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.ubicaciones__search {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+  i { color: $muted; }
+  input { flex: 1; min-width: 0; height: 38px; border: 0; outline: 0; background: transparent; font: inherit; }
+  &:focus-within { border-color: $ink; }
+}
+
+.ubicaciones__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+  label { display: flex; flex-direction: column; gap: 4px; color: $muted; font-size: 0.78rem; }
+  select { min-width: 140px; height: 34px; padding: 0 8px; border: 1px solid $line; border-radius: 8px; font: inherit; color: $ink; }
+}
+
+.ubicaciones__tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid $line;
+}
+
+.ubicaciones__tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  button {
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: $muted;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    span { font-variant-numeric: tabular-nums; }
+    &[aria-selected='true'] { border-bottom-color: $ink; color: $ink; font-weight: 600; }
+  }
+}
+
+.ubicaciones__map-toggle { min-height: 32px; margin-bottom: 4px; }
+
+.ubicaciones__table {
+  display: grid;
+  grid-auto-rows: max-content;
+}
+
+.ubicaciones__row {
+  display: grid;
+  grid-template-columns: minmax(200px, 3fr) 90px 110px 80px 90px 44px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 4px;
+  border-bottom: 1px solid $line;
+  &.is-inactive .ubicaciones__name-text strong { color: $muted; }
+}
+
+.ubicaciones__row--head {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  min-height: 36px;
+  background: #ffffff;
+  color: $muted;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.ubicaciones__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  &:hover strong { text-decoration: underline; }
+}
+
+.ubicaciones__icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: $soft;
+}
+
+.ubicaciones__name-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  strong, small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.ubicaciones__num { text-align: right; font-variant-numeric: tabular-nums; }
+.ubicaciones__row--head > :nth-child(3),
+.ubicaciones__row--head > :nth-child(4) { text-align: right; }
+
+.ubicaciones__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  &.is-on { color: $green; }
+  &.is-off { color: $muted; }
+}
+
+.ubicaciones__menu {
+  position: relative;
+  justify-self: end;
+  > button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+  > button:hover { background: $soft; }
+}
+
+.ubicaciones__menu-list {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  button { padding: 8px 10px; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
+  button:hover { background: $soft; }
+}
+
+.ubicaciones__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: $muted;
+}
+
+.ubicaciones__pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+  button:disabled { opacity: 0.3; cursor: default; }
+}
+
+.ubicaciones__empty { padding: 24px 0; color: $muted; text-align: center; }
+.ubicaciones__error { margin: 0; padding: 8px 12px; border-radius: 8px; background: $red-soft; color: $red; }
+.ubicaciones__notice { margin: 0; padding: 8px 12px; border-radius: 8px; background: #f0fdf4; color: #166534; }
+
+// Panel angosto (ficha junto al mapa o celular): cada fila es una tarjeta
+@container (max-width: 720px) {
+  .ubicaciones__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ubicaciones__tool-text { display: none; }
+  .ubicaciones__row--head { display: none; }
+  .ubicaciones__row {
+    grid-template-columns: minmax(0, 1fr) auto 36px;
+    grid-template-areas: 'name status menu' 'name meta menu';
+    gap: 0 8px;
+    padding: 6px 0;
+  }
+  .ubicaciones__name { grid-area: name; }
+  .ubicaciones__status { grid-area: status; justify-self: end; }
+  .ubicaciones__menu { grid-area: menu; }
+  .ubicaciones__kind { display: none; }
+  .ubicaciones__row > .ubicaciones__num:nth-child(3) { display: none; }
+  .ubicaciones__row > .ubicaciones__num:nth-child(4) {
+    grid-area: meta;
+    color: $muted;
+    font-size: 0.75rem;
+    &::after { content: ' en zona'; }
+  }
+}
+
+@container (max-width: 420px) {
+  .ubicaciones__head { flex-direction: column; }
+  .ubicaciones__primary { width: 100%; }
+}
+
+// ---- Ficha y editor ----
+.ubicacion-ficha__back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:disabled { opacity: 0.4; }
+}
+
+.ubicacion-ficha__head {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid $line;
+  h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+  p { margin: 2px 0 6px; color: $muted; overflow-wrap: anywhere; }
+}
+
+.ubicacion-ficha__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  dt { color: $muted; font-size: 0.75rem; }
+  dd { margin: 2px 0 0; font-weight: 600; }
+}
+
+.ubicacion-ficha__occupancy {
+  grid-column: 1 / -1;
+  strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+}
+
+.ubicacion-ficha__plates { color: $muted; font-weight: 400 !important; font-size: 0.78rem; }
+
+.ubicacion-ficha__warning {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: $amber-soft;
+  color: $amber;
+}
+
+.ubicacion-ficha__note { margin: 0; padding: 8px 12px; border-radius: 8px; background: $soft; color: $muted; }
+.ubicacion-ficha__muted { margin: 0; color: $muted; font-size: 0.8rem; }
+
+.ubicacion-ficha__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid $line;
+  h3 { margin: 0; font-size: 0.95rem; }
+}
+
+.ubicacion-ficha__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  input { height: 32px; padding: 0 8px; border: 1px solid $line; border-radius: 8px; font: inherit; }
+}
+
+.ubicacion-ficha__visits,
+.ubicacion-ficha__audit {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ubicacion-ficha__visits li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid $soft;
+  i { color: $green; }
+  span { display: flex; flex-direction: column; min-width: 0; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.ubicacion-ficha__visit-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ubicacion-ficha__audit li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid $soft;
+  span { overflow: hidden; color: $muted; white-space: nowrap; text-overflow: ellipsis; }
+  time { color: $muted; font-variant-numeric: tabular-nums; }
+}
+
+.ubicacion-ficha__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  > * { flex: 1 1 auto; }
+}
+
+.ubicacion-editor {
+  h2 { margin: 0; font-size: 1.05rem; }
+}
+
+.ubicacion-editor__kind {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  legend { margin-bottom: 6px; color: $muted; font-size: 0.78rem; }
+  label {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 0 6px;
+    padding: 8px 10px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    cursor: pointer;
+    &:has(input:checked) { border-color: $ink; }
+    small { grid-column: 2; color: $muted; font-size: 0.75rem; }
+  }
+}
+
+.ubicacion-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: $muted;
+  font-size: 0.78rem;
+  > input:not([type='color']), .p-autocomplete, .p-autocomplete input {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    color: $ink;
+    font: inherit;
+    font-size: 0.86rem;
+  }
+  .p-autocomplete { padding: 0; border: 0; }
+  small { color: $muted; }
+}
+
+.ubicacion-editor__color input { width: 56px; height: 34px; padding: 2px; border: 1px solid $line; border-radius: 8px; }
+
+.ubicacion-editor__tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  button {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 6px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    background: #ffffff;
+    color: $ink;
+    font: inherit;
+    cursor: pointer;
+    &:hover:not(:disabled) { border-color: $ink; }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+}
+
+.ubicacion-editor__placing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: $amber-soft;
+  color: $amber;
+  button { border: 0; background: none; color: $ink; font: inherit; font-weight: 600; cursor: pointer; }
+}
+
+// ---- Importación ----
+.importar-ubicaciones {
+  .p-dialog-content { display: flex; flex-direction: column; gap: 12px; font-size: 0.86rem; }
+  code { padding: 1px 4px; border-radius: 4px; background: $soft; }
+}
+
+.importar-ubicaciones__intro { margin: 0; color: $muted; }
+.importar-ubicaciones__link { padding: 0; border: 0; background: none; color: #2563eb; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.importar-ubicaciones__mode {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  i { font-size: 1.3rem; color: $muted; }
+  span { display: flex; flex-direction: column; }
+  small { color: $muted; }
+}
+
+.importar-ubicaciones__drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  border: 1px dashed #bdbdbd;
+  border-radius: 8px;
+  background: $soft;
+  text-align: center;
+  cursor: pointer;
+  i { font-size: 1.8rem; color: $muted; }
+  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  &.is-dragging { border-color: $ink; background: #ffffff; }
+}
+
+.importar-ubicaciones__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  label { display: flex; flex-direction: column; gap: 4px; color: $muted; font-size: 0.78rem; }
+  input, select { height: 36px; padding: 0 8px; border: 1px solid $line; border-radius: 8px; font: inherit; color: $ink; }
+}
+
+.importar-ubicaciones__preview {
+  ul { margin: 6px 0 0; padding-left: 18px; color: $red; }
+}
+
+.importar-ubicaciones__rows {
+  padding-left: 0 !important;
+  color: $ink !important;
+  list-style: none;
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid $soft; }
+  span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  small { color: $muted; white-space: nowrap; }
+}
+
+.importar-ubicaciones__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ubicaciones .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Celular: el buscador ocupa su propia fila y el mapa se abre con el botón «Mapa» de la barra superior
+@container (max-width: 480px) {
+  .ubicaciones__toolbar { flex-wrap: wrap; }
+  .ubicaciones__search { flex-basis: 100%; }
+  .ubicaciones__toolbar .ubicaciones__tool:first-of-type { flex: 1 1 auto; }
+  .ubicaciones__tabs button { padding: 8px 7px; }
+}
+
+@media (max-width: 900px) {
+  .ubicaciones__map-toggle { display: none; }
+}

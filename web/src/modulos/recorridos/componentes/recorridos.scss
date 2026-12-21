@@ -1,0 +1,403 @@
+// Rutas y recorridos → Camiones: contadores por planta y una tarjeta por camión.
+// Colores de la web: negro para lo activo, azul del camión en el mapa para «Fuera de planta»
+// y verde para «En planta».
+
+$ink: #000000;
+$muted: #5e5e5e;
+$line: #e2e2e2;
+$soft: #f3f3f3;
+$green: #16a34a;
+$green-soft: #f0fdf4;
+$blue: #2563eb; // mismo azul que la ruta del camión en el mapa (MOBILE_TRUCK_COLOR)
+$blue-soft: #eff6ff;
+$amber: #b45309;
+$amber-soft: #fef3c7;
+
+.recorridos {
+  container-type: inline-size;
+
+  // ---- Contadores (también filtran) ----
+  .trips-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .trips-summary__card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid $line;
+    border-radius: 12px;
+    background: #ffffff;
+    color: $ink;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover { border-color: #c7c7c7; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+
+    &.is-active {
+      border-color: $ink;
+      box-shadow: 0 0 0 1px $ink;
+    }
+  }
+
+  .trips-summary__label {
+    max-width: 100%;
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .trips-summary__card {
+    justify-content: space-between;
+  }
+
+  .trips-summary__value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+
+    &--outside { color: $blue; }
+    &--plant { color: $green; }
+  }
+
+  // ---- Lista de camiones ----
+  .truck-day-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    > * { flex-shrink: 0; }
+  }
+
+  .truck-day {
+    border: 1px solid $line;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+
+    &.is-expanded { border-color: #c7c7c7; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); }
+  }
+
+  .truck-day__summary {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto 14px;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    background: transparent;
+    color: $ink;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background: #fafafa; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+  }
+
+  .truck-day__icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: $soft;
+    font-size: 0.95rem;
+  }
+
+  .truck-day__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong { font-size: 0.92rem; }
+
+    span {
+      overflow: hidden;
+      color: $muted;
+      font-size: 0.76rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  // Abierta, el subtítulo es más largo («4 recorridos registrados el 19/12»): puede ocupar dos líneas
+  .truck-day.is-expanded .truck-day__title span { white-space: normal; }
+
+  .truck-day__place {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--outside { background: $blue-soft; color: $blue; }
+    &--plant { background: $green-soft; color: $green; }
+  }
+
+  .truck-day__chevron { color: $muted; font-size: 0.8rem; }
+
+  .truck-day__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 12px 12px;
+  }
+
+  .truck-day__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid $line;
+
+    dt { color: $muted; font-size: 0.72rem; }
+    dd {
+      margin: 2px 0 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // ---- Ciclo en planta ----
+  .plant-cycle {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .plant-cycle__step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    text-align: center;
+
+    // Línea discontinua hacia el paso siguiente
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 15px;
+      left: calc(50% + 19px);
+      right: calc(-50% + 19px);
+      border-top: 2px dashed $line;
+    }
+
+    strong { font-size: 0.72rem; }
+  }
+
+  .plant-cycle__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: $soft;
+    color: #9a9a9a;
+    font-size: 0.85rem;
+  }
+
+  .plant-cycle__detail {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    color: $muted;
+    font-size: 0.66rem;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .plant-cycle__step--done {
+    .plant-cycle__icon { background: $ink; color: #ffffff; }
+    &::after { border-top-color: $ink; }
+  }
+
+  .plant-cycle__step--current .plant-cycle__icon {
+    background: $blue;
+    color: #ffffff;
+    box-shadow: 0 0 0 4px $blue-soft;
+  }
+
+  .plant-cycle__step--pending strong { color: $muted; }
+
+  // ---- Actividad del día ----
+  .truck-day__activity-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    border-top: 1px solid $line;
+    background: transparent;
+    color: $ink;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    span:last-child { color: $muted; font-weight: 500; }
+    i { margin-right: 4px; }
+  }
+
+  .truck-day__trips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > * { flex-shrink: 0; }
+  }
+
+  .truck-day__empty {
+    margin: 0;
+    color: $muted;
+    font-size: 0.8rem;
+  }
+
+  .trip-activity {
+    border: 1px solid $line;
+    border-radius: 10px;
+    overflow: hidden;
+
+    &.is-selected { border-color: $ink; box-shadow: 0 0 0 1px $ink; }
+  }
+
+  .trip-activity__main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: #ffffff;
+    color: $ink;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background: #fafafa; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+  }
+
+  .trip-activity__head,
+  .trip-activity__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .trip-activity__row {
+    color: $muted;
+    strong { color: $ink; font-variant-numeric: tabular-nums; }
+    i { width: 14px; margin-right: 4px; }
+  }
+
+  .trip-activity__status {
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 600;
+
+    &--active { color: $green; }
+    &--warn { color: $amber; }
+  }
+
+  .trip-activity__metrics {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid $line;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trip-activity__gps--ok { color: $green; }
+  .trip-activity__gps--low { color: $amber; }
+
+  .trip-activity__select {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: $muted;
+    font-size: 0.74rem;
+    font-weight: 600;
+
+    .pi-check-circle { margin-left: auto; color: $ink; }
+  }
+
+  .trip-activity.is-selected .trip-activity__select { color: $ink; }
+
+  .trip-activity__muted { color: $muted; }
+
+  // ---- Eventos del recorrido seleccionado ----
+  .trip-events {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px 12px;
+    border-top: 1px solid $line;
+    background: #fafafa;
+    font-size: 0.78rem;
+  }
+
+  .trip-events__item {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 8px;
+
+    dt { color: $muted; i { width: 14px; margin-right: 4px; } }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+    // Las coordenadas no se parten por la mitad
+    a { color: $ink; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  }
+
+  .trip-events__stops {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+
+    li { display: flex; flex-direction: column; flex-shrink: 0; }
+    li span + span { color: $muted; }
+  }
+
+  .trip-events__note {
+    margin: 0;
+    color: $amber;
+    font-size: 0.74rem;
+  }
+
+  // Panel angosto (celular): los eventos en una columna
+  @container (max-width: 340px) {
+    .trip-events__item { grid-template-columns: 1fr; gap: 2px; }
+    .trips-summary__card { padding: 8px 10px; }
+    .trips-summary__value { font-size: 1.15rem; }
+  }
+}

@@ -1,0 +1,100 @@
+@use './tokens' as *;
+
+/* Ajustes del tema Lara para el estilo en blanco y negro */
+
+:root {
+  --primary-color: #{$ink};
+  --primary-color-text: #ffffff;
+  --highlight-bg: #efefef;
+  --highlight-text-color: #{$ink};
+}
+
+.p-button {
+  border-radius: 999px;
+  .p-button-label { font-weight: 600; }
+  &.p-button-sm { padding: 0.5rem 0.85rem; font-size: 0.8rem; }
+
+  &:focus { box-shadow: none; }
+  &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+
+  &:not(.p-button-text, .p-button-outlined, .p-button-link, .p-button-secondary, .p-button-danger, .p-button-warning, .p-button-success, .p-button-info, .p-button-help) {
+    background: $ink;
+    border-color: $ink;
+    color: #ffffff;
+
+    &:not(:disabled):hover { background: #333333; border-color: #333333; }
+  }
+
+  &.p-button-secondary:not(.p-button-text, .p-button-outlined) {
+    background: #efefef;
+    border-color: #efefef;
+    color: $ink;
+
+    &:not(:disabled):hover { background: $line; border-color: $line; color: $ink; }
+  }
+
+  &:is(.p-button-text, .p-button-outlined, .p-button-link):not(.p-button-danger, .p-button-warning, .p-button-success) {
+    background: transparent;
+    color: $ink;
+
+    &:not(:disabled):hover { background: $soft; color: $ink; }
+  }
+}
+
+.p-selectbutton .p-button {
+  border-radius: 0;
+
+  &:first-of-type { border-radius: 999px 0 0 999px; }
+  &:last-of-type { border-radius: 0 999px 999px 0; }
+
+  &:not(.p-highlight) {
+    background: #efefef !important;
+    border-color: #efefef !important;
+    color: $ink !important;
+
+    .p-button-icon-left,
+    .p-button-icon-right { color: inherit; }
+  }
+}
+
+.p-inputtext,
+.p-dropdown {
+  border-color: $line;
+  color: $ink;
+
+  &:not(.p-disabled):hover { border-color: #8a8a8a; }
+  &:enabled:focus,
+  &:not(.p-disabled).p-focus { border-color: $ink; box-shadow: 0 0 0 1px $ink; }
+}
+
+.p-dropdown .p-inputtext,
+.p-dropdown .p-inputtext:enabled:focus { box-shadow: none; }
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  color: $ink;
+
+  &.p-highlight,
+  &.p-highlight.p-focus { background: $ink; color: #ffffff; }
+}
+
+.p-checkbox.p-highlight .p-checkbox-box { background: $ink; border-color: $ink; }
+
+.p-dialog {
+  border-radius: 16px;
+
+  .p-dialog-header { color: $ink; border-radius: 16px 16px 0 0; }
+  .p-dialog-content { color: $ink; }
+  .p-dialog-content:last-of-type { border-radius: 0 0 16px 16px; }
+}
+
+.p-datatable .p-datatable-thead > tr > th { background: $soft; color: $ink; }
+
+.p-tag {
+  border-radius: 4px;
+  font-weight: 600;
+
+  &.p-tag-info { background: $ink; color: #ffffff; }
+  &.p-tag-secondary { background: $line; color: $ink; }
+  &.p-tag-success { background: #137a3b; color: #ffffff; }
+  &.p-tag-warning { background: #fbbf24; color: #1f1300; }
+}

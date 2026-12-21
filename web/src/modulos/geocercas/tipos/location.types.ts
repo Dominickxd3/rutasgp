@@ -1,0 +1,77 @@
+import type { Geofence } from './geofence.types';
+
+/** Tipo de ubicación del directorio. */
+export type LocationKind = 'sede' | 'cliente' | 'zona';
+
+/** Ubicación tal como la devuelve GET /client-geofences/directory. */
+export interface DirectoryLocationDto {
+  id: string;
+  name: string;
+  kind: 'cliente' | 'zona';
+  color: string | null;
+  clienteId: number | null;
+  geometry: Geofence;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DirectoryResponse {
+  locations: DirectoryLocationDto[];
+  /** Ya existe la tabla de auditoría (script 029). */
+  audit: boolean;
+  /** Las zonas operativas se guardan en el servidor (script 029). */
+  zones: boolean;
+  /** Nombre en el ERP de cada cliente vinculado. */
+  customers: Record<string, string>;
+}
+
+/** Fila del directorio: sedes, clientes y zonas juntas. */
+export interface LocationRow {
+  id: string;
+  name: string;
+  kind: LocationKind;
+  /** Sede, cliente del ERP o texto gris si no hay. */
+  subtitle: string;
+  clienteId: number | null;
+  active: boolean;
+  geometry: Geofence;
+  color: string;
+  areaM2: number;
+  /** Camiones dentro ahora (posición actual de la flota). */
+  vehiclesInside: number;
+  platesInside: string[];
+  /** Dónde está guardada: el servidor la comparten todos; el navegador, solo este equipo. */
+  storage: 'servidor' | 'navegador';
+  /** Las geocercas de planta definen salidas y retornos: no se editan desde aquí. */
+  editable: boolean;
+  updatedAt: string | null;
+}
+
+export interface ZoneVisit {
+  vehicleId: number;
+  plate: string;
+  entry: string;
+  exit: string;
+  dwellSeconds: number;
+  readings: number;
+  open: boolean;
+}
+
+export interface AuditEntry {
+  action: 'CREAR' | 'MODIFICAR' | 'ACTIVAR' | 'DESACTIVAR' | 'IMPORTAR';
+  user: string | null;
+  date: string;
+  before: unknown;
+  after: unknown;
+}
+
+/** Fila leída de un CSV antes de importarla. */
+export interface ImportRow {
+  line: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius: number;
+  clienteId: number | null;
+}

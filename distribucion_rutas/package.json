@@ -1,0 +1,34 @@
+{
+  "name": "distribucion-rutas",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "verify": "node scripts/verify.mjs",
+    "predev": "node scripts/setup.mjs",
+    "predev:api": "node scripts/setup.mjs",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run start:dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w api && npm run build -w web",
+    "build:production": "node scripts/build-production.mjs",
+    "verify:production": "node scripts/verify-production.mjs",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
+    "test": "tsx --test api/src/**/*.test.ts web/src/**/*.test.ts",
+    "start": "node scripts/start-production.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.23.15"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "allowScripts": {
+    "msnodesqlv8@6.2.1": true
+  }
+}
