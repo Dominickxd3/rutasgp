@@ -1,0 +1,54 @@
+import { Body, Controller, Get, Header, Headers, HttpCode, Post, Res } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+
+import { Public } from '../../../comun/decoradores/public.decorator';
+import { WebAccessService } from '../servicios/web-access.service';
+import { parseGoogleLogin, parseWebLogin } from '../validaciones/web-access.validation';
+
+interface CookieReply {
+  header(name: string, value: string): unknown;
+}
+
+@ApiTags('acceso')
+@Public()
+@Controller('acceso')
+export class WebAccessController {
+  constructor(private readonly access: WebAccessService) {}
+
+  @Post('login')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Iniciar sesión en la web con el usuario del ERP' })
+  async login(@Body() body: unknown, @Res({ passthrough: true }) reply: CookieReply) {
+    const { user, cookie } = await this.access.login(parseWebLogin(body));
+    reply.header('Set-Cookie', cookie);
+    return { user };
+  }
+
+  @Post('google')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Iniciar sesión en la web con una cuenta de Google aprobada como administrador' })
+  async google(@Body() body: unknown, @Res({ passthrough: true }) reply: CookieReply) {
+    const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body));
+    reply.header('Set-Cookie', cookie);
+    return { user };
+  }
+
+  /** Sin sesión responde `user: null`, no un error: es lo normal al abrir la web. */
+  @Get('sesion')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Usuario con sesión abierta en la web' })
+  async session(@Headers('cookie') cookie: string | undefined) {
+    return { user: await this.access.current(cookie), options: this.access.options() };
+  }
+
+  @Post('salir')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Cerrar la sesión de la web' })
+  logout(@Res({ passthrough: true }) reply: CookieReply) {
+    reply.header('Set-Cookie', this.access.logoutCookie());
+    return { success: true };
+  }
+}

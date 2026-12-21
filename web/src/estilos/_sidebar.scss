@@ -1,6 +1,6 @@
 @use './tokens' as *;
 
-/* Menú lateral: blanco, agrupado y con la opción activa en negro */
+/* Menú lateral de Boletas RRHH: angosto con íconos y la opción activa en negro; el logo lo expande */
 
 .app-sidebar {
   flex: 0 0 var(--sidebar-width);
@@ -8,7 +8,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: $surface;
+  background: #fafafa;
   border-right: 1px solid $line;
   user-select: none;
   z-index: 50;
@@ -20,9 +20,11 @@
     flex-basis: var(--sidebar-collapsed-width);
     width: var(--sidebar-collapsed-width);
 
-    .sidebar-brand { justify-content: center; padding-inline: 0; }
+    .sidebar-brand { justify-content: center; padding-inline: 0; border-bottom: 1px solid $line; }
+    .sidebar-brand__toggle { flex: none; padding: 0; }
+    .sidebar-nav { align-items: center; gap: 4px; padding: 8px 0; }
+    .sidebar-nav__group { gap: 4px; }
     .sidebar-footer { align-items: center; padding-inline: 0; }
-    .sidebar-nav__group + .sidebar-nav__group { border-top: 1px solid $line; padding-top: 12px; }
   }
 
   :focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
@@ -36,7 +38,22 @@
   padding: 12px;
 }
 
-.sidebar-brand__info { display: flex; flex-direction: column; min-width: 0; padding-left: 4px; }
+.sidebar-brand__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: $ink;
+  text-align: left;
+}
+button.sidebar-brand__toggle { cursor: pointer; }
+.sidebar-brand__logo { flex-shrink: 0; object-fit: contain; }
+.sidebar-brand__info { display: flex; flex-direction: column; min-width: 0; }
 .sidebar-brand__name { font-size: 1rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
 .sidebar-brand__tag { font-size: 0.75rem; color: $muted; white-space: nowrap; }
 
@@ -102,7 +119,7 @@
   &.is-active:focus-visible { outline-color: #ffffff; outline-offset: -4px; }
   &.is-active .sidebar-nav__badge { background: #ffffff; color: $ink; }
 
-  &.is-collapsed-item { justify-content: center; width: 48px; padding: 0; }
+  &.is-collapsed-item { justify-content: center; width: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
 }
 
 .sidebar-nav__icon { width: 20px; flex-shrink: 0; font-size: 1.1rem; text-align: center; }
@@ -149,16 +166,18 @@
 }
 
 .sidebar-user-profile-collapsed {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  padding: 2px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
 
-.sidebar-user-avatar-box { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+.sidebar-user-avatar-box { position: relative; width: 36px; height: 36px; flex-shrink: 0; }
 
 .sidebar-user-avatar-img,
 .sidebar-user-avatar-initials { width: 100%; height: 100%; border-radius: 50%; }
@@ -166,10 +185,10 @@
 .sidebar-user-avatar-initials {
   display: grid;
   place-items: center;
-  background: $line;
-  color: $ink;
-  font-size: 0.9rem;
-  font-weight: 700;
+  background: $ink;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .sidebar-user-status-dot {
@@ -193,3 +212,10 @@
 .sidebar-user-connection { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-user-live-indicator { display: none; }
 .sidebar-user-settings-icon { color: $muted; }
+
+.sidebar-tooltip {
+  .p-tooltip-text { padding: 6px 10px; border-radius: $radius-sm; background: $ink; font-size: 0.8rem; }
+  .p-tooltip-arrow { border-right-color: $ink !important; }
+}
+
+.sidebar-notifications { display: grid; padding: 8px 12px; .is-collapsed & { justify-content: center; padding-inline: 0; } }

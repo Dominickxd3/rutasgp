@@ -65,6 +65,10 @@ export interface MobileDeviceRow {
   firstSeenAt: string;
   lastSeenAt: string;
   lastGpsAt?: string | null;
+  /** Última posición recibida; puede ser antigua (mirar `lastGpsAt`). */
+  lastPosition?: { latitude: number; longitude: number } | null;
+  /** Último diagnóstico enviado por la app; null si nunca lo envió. */
+  diagnostics?: import('./mobile-diagnostics.types').MobileDiagnostics | null;
   locationState?: MobileLocationNotice | null;
   lastLocationIncident?: MobileLocationNotice | null;
   vehicleId: number | null;

@@ -72,6 +72,7 @@ export class MobileLayer extends OverlayGroup {
       }
       this.phoneMarkers.push(this.add(new google.maps.Marker({
         position: { lat, lng }, zIndex: 18, title: label, label: dotLabel(label, '12px'),
+        opacity: Number(feature.properties?.opacity ?? 1),
       })));
     }
     this.applyZoom();

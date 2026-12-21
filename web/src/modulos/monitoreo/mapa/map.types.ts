@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import type { UnitPlace } from '../../flota/utilidades/unit-location.utils';
 import type { LatLng } from '../../../utilidades/geo';
 import type { FleetUnit } from '../../flota/tipos/fleet.types';
 import type { Geofence, GeofenceShape, GeofenceRecord } from '../../geocercas/tipos/geofence.types';
@@ -8,16 +9,20 @@ import type { MobileLiveResult } from '../../celulares/servicios/mobile-devices.
 import type { MapProviderId } from '../tipos/map-provider.types';
 import type { GeofenceMapLabel } from '../../geocercas/utilidades/geofence-labels';
 import type { PlaybackPosition } from '../../recorridos/utilidades/trip-playback';
+export interface PlaceInfo { title: string; detail: string; position: LatLng }
+
 export interface FleetMapHandle {
   /** popup: false = sin globo en el mapa (la ficha va en el panel). */
   focusUnit: (unit: FleetUnit, options?: { popup?: boolean }) => void;
   fitAll: () => void;
   resize: () => void;
   panTo?: (lngLat: [number, number]) => void;
-  /** Encuadra los puntos [lng, lat]; con uno solo, acerca el mapa a él. */
-  fitPoints?: (points: [number, number][]) => void;
+  /** Encuadra los puntos [lng, lat] sin pasar de `maxZoom`; con uno solo, acerca el mapa a él. */
+  fitPoints?: (points: [number, number][], maxZoom?: number) => void;
   /** Centra el mapa en el punto [lng, lat] y lo acerca un nivel. */
-  zoomInAt?: (lngLat: [number, number]) => void;
+  zoomInAt?: (lngLat: [number, number], minZoom?: number) => void;
+  /** Acerca el mapa si está lejos y abre los datos de una ubicación encima de su ícono. */
+  showPlaceInfo?: (info: PlaceInfo) => void;
 }
 export interface FleetMapProps {
   units: FleetUnit[];
@@ -25,6 +30,8 @@ export interface FleetMapProps {
   geofences: Geofence[];
   geofenceRecords?: GeofenceRecord[];
   geofence: Geofence | null;
+  /** La que se edita es una caja: al arrastrarla sigue siendo un rectángulo. */
+  geofenceKeepsBox?: boolean;
   draftVertices: LatLng[];
   placingShape: GeofenceShape | null;
   onPickPoint?: (point: LatLng) => void;
@@ -41,6 +48,8 @@ export interface FleetMapProps {
   /** Recorrido de celulares GPSCamiones y de su camión (null = ocultar). */
   mobileLive?: MobileLiveResult | null;
   /** Nombre de cada geocerca en su color, sin números (null = ocultar). */
+  /** Dónde está cada vehículo (sede, cliente…), para su ventana en el mapa. */
+  unitPlaces?: Map<string, UnitPlace>;
   geofenceLabels?: GeofenceMapLabel[] | null;
   /** Al tocar el marcador de una geocerca (pantalla de ubicaciones). */
   onGeofenceLabelSelect?: (id: string) => void;

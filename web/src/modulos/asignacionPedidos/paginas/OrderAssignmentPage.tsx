@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { askConfirmation, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import './dispatch.scss';
 
@@ -21,7 +23,6 @@ type View = 'orders' | 'vehicles' | 'cancelled';
 type LayoutContext = { mapVisible?: boolean; toggleMap?: () => void } | undefined;
 
 const MAX_SELECTION = 100;
-const key = import.meta.env.VITE_API_KEY?.trim();
 const formatWeight = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 3 });
 const formatTime = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const formatDateTime = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
@@ -35,11 +36,10 @@ const productsOf = (order: Order) => order.productos?.trim() || 'Producto sin de
 const routeLabel = (order: Order) => order.ruta_nombre?.trim() || (routeOf(order) ? 'Ruta ' + routeOf(order) : 'Sin ruta');
 
 async function dispatchRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(API_BASE_URL + '/orders/dispatch' + path, {
+  const response = await apiFetch(API_BASE_URL + '/orders/dispatch' + path, {
     ...init,
     cache: 'no-store',
-    headers: { Accept: 'application/json',
-      ...(key ? { 'x-api-key': key } : {}), ...init?.headers },
+    headers: { Accept: 'application/json', ...init?.headers },
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: unknown } | null;
@@ -67,7 +67,6 @@ export function OrderAssignmentPage() {
   const [generation, setGeneration] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [openVehicles, setOpenVehicles] = useState<number[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -143,16 +142,20 @@ export function OrderAssignmentPage() {
 
   async function assign(nextVehicle: number | null) {
     if (!selection.length || selectedOrders.length !== selection.length || saving || !sameSource) return;
+    const count = selection.length === 1 ? '1 pedido' : `${selection.length} pedidos`;
+    if (nextVehicle === null && !(await askConfirmation({ danger: true, title: '¿Retirar la carga?', confirmLabel: 'Sí, retirar',
+      text: `${count} ${selection.length === 1 ? 'dejará' : 'dejarán'} de estar en el camión ${previousPlate ?? ''}.` }))) return;
     setSaving(true);
     setError('');
-    setNotice('');
     try {
       await dispatchRequest('/load', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orders: selection, vehicle: nextVehicle, previousVehicle: previous }) });
       setSelection([]);
-      setNotice(nextVehicle === null ? 'Carga retirada.' : 'Carga confirmada.');
+      notifySuccess(nextVehicle === null ? 'Carga retirada' : 'Carga confirmada',
+        nextVehicle === null ? `${count} sin camión.` : `${count} en ${selectedTruck?.placa ?? 'el camión'}.`);
     } catch (failure) {
       setError((failure as Error).message);
+      notifyError('No se guardó la carga', (failure as Error).message);
     } finally {
       setSaving(false);
       setGeneration(value => value + 1);
@@ -181,7 +184,7 @@ export function OrderAssignmentPage() {
         {layout.mapVisible ? 'Ocultar mapa' : 'Ver mapa'}
       </button>}
       <label className="dispatch-date">Fecha<input type="date" value={date} disabled={saving} onChange={event => {
-        setDate(event.target.value); setBoard(undefined); setSelection([]); setNotice(''); setUpdatedAt(null);
+        setDate(event.target.value); setBoard(undefined); setSelection([]); setUpdatedAt(null);
       }} /></label>
       </div>
     </header>
@@ -195,7 +198,6 @@ export function OrderAssignmentPage() {
     </nav>
 
     {error && <p className="dispatch-message dispatch-message--error" role="alert">{error}</p>}
-    {notice && <p className="dispatch-message dispatch-message--ok" role="status">{notice}</p>}
 
     {board && view === 'orders' && <>
       <div className={'dispatch-filters' + (filtersOpen ? ' is-open' : '')}>

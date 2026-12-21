@@ -1,11 +1,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AppSidebar } from './componentes/AppSidebar';
-import { KpisModal } from './componentes/KpisModal';
 import { useAppState } from '../contexto/AppStateContext';
 import { MonitoringMap } from '../modulos/monitoreo/componentes/MonitoringMap';
 import { createNavigation } from './configuracion/navigation.config';
 import { useSidebarLayout } from './hooks/useSidebarLayout';
+import { NotificationsPanel } from '../modulos/notificaciones/componentes/NotificationsPanel';
+import { useFleetAlerts } from '../modulos/notificaciones/hooks/useFleetAlerts';
 import { MobileNavigationBar } from './componentes/MobileNavigationBar';
 import { FleetOverview } from '../modulos/flota/componentes/FleetOverview';
 import type { FleetFilter } from '../modulos/flota/tipos/fleet.types';
@@ -14,6 +15,7 @@ import type { LocationCategoryFilter } from '../modulos/geocercas/utilidades/loc
 
 export function AppLayout() {
   const location = useLocation();
+  useFleetAlerts();
   const {
     snapshot,
     units,
@@ -21,7 +23,6 @@ export function AppLayout() {
     isRefreshing,
     refresh,
     activeTripsCount,
-    unitsInsideSede,
     setSelectedTrip,
     setHistory,
     setSelectedUnit,
@@ -42,7 +43,6 @@ export function AppLayout() {
     useSidebarLayout();
 
   const [panelOpen, setPanelOpen] = useState(true);
-  const [kpisOpen, setKpisOpen] = useState(false);
   const [fleetFilter, setFleetFilter] = useState<FleetFilter>('all');
   const isFleet = location.pathname.startsWith('/monitoreo/flota');
   // La bandeja de despacho ocupa todo el espacio; el mapa se abre solo cuando se pide
@@ -64,8 +64,11 @@ export function AppLayout() {
     category: locationCategory, setCategory: setLocationCategory,
     request: locationRequest, send: sendLocationRequest, clear: clearLocationRequest,
   }), [locationCategory, locationRequest, sendLocationRequest, clearLocationRequest]);
-  const fullLocations = isLocations && locationsFull;
-  const hideMap = (isDispatch && !dispatchMap && panelOpen) || (fullLocations && panelOpen);
+  // Celulares GPS: la tabla completa usa todo el ancho; la lista y la ficha van junto al mapa
+  const [devicesFull, setDevicesFull] = useState(false);
+  const fullPanel = (isLocations && locationsFull) || (location.pathname.startsWith('/monitoreo/celulares') && devicesFull);
+  const revealMap = useCallback(() => { if (!isDesktop) setPanelOpen(false); }, [isDesktop]);
+  const hideMap = (isDispatch && !dispatchMap && panelOpen) || (fullPanel && panelOpen);
 
   const sections = useMemo(
     () =>
@@ -73,11 +76,9 @@ export function AppLayout() {
         {
           units: units.length,
           activeTrips: activeTripsCount,
-          insideSede: unitsInsideSede,
         },
-        () => setKpisOpen(true),
       ),
-    [units.length, activeTripsCount, unitsInsideSede],
+    [units.length, activeTripsCount],
   );
 
   return (
@@ -130,13 +131,14 @@ export function AppLayout() {
           className={`app-content-panel ${!panelOpen ? 'is-collapsed' : ''} ${
             // La bandeja de despacho necesita espacio para revisar cientos de pedidos
             isDispatch ? (dispatchMap ? 'app-content-panel--wide' : 'app-content-panel--full')
-              : fullLocations ? 'app-content-panel--full' : ''
+              : fullPanel ? 'app-content-panel--full' : ''
           }`}
           aria-label="Panel de información del módulo"
         >
           <Suspense fallback={<p className="panel-loading" role="status">Cargando pantalla…</p>}>
             <Outlet context={{ mapVisible: dispatchMap, toggleMap: () => setDispatchMap(value => !value),
-              fleetFilter, setFleetFilter, setLocationsFull, setFocusedLocationId, locationsBridge }} />
+              fleetFilter, setFleetFilter, setLocationsFull, setFocusedLocationId, locationsBridge,
+              setDevicesFull, revealMap }} />
           </Suspense>
         </aside>
 
@@ -158,18 +160,7 @@ export function AppLayout() {
           locationsBridge={isLocations ? locationsBridge : null} />
       </div>
       </main>
-
-      {/* Operational KPIs Dialog */}
-      <KpisModal
-        visible={kpisOpen}
-        onHide={() => setKpisOpen(false)}
-        snapshot={snapshot}
-        unitsCount={units.length}
-        activeTrips={activeTripsCount}
-        insideSede={unitsInsideSede}
-        onRefresh={refresh}
-        isRefreshing={isRefreshing}
-      />
+      <NotificationsPanel />
     </div>
   );
 }

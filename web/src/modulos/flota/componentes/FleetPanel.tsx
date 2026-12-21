@@ -14,14 +14,14 @@ type SortKey = 'placa' | 'velocidad' | 'senal';
 
 const filters: Array<{ value: FleetFilter; label: string }> = [
   { value: 'all', label: 'Todas' },
-  { value: 'moving', label: 'En circulación' },
-  { value: 'idle', label: 'Ralentí' },
-  { value: 'stopped', label: 'Detenidas' },
+  { value: 'moving', label: 'En movimiento' },
+  { value: 'idle', label: 'Parado con motor encendido' },
+  { value: 'stopped', label: 'Motor apagado' },
   { value: 'sede', label: 'En sede' },
 ];
 
 const filterLabel: Record<FleetFilter, string> = {
-  all: '', moving: 'en circulación', idle: 'en ralentí', stopped: 'detenidas', sede: 'en sede',
+  all: '', moving: 'en movimiento', idle: 'paradas con motor encendido', stopped: 'con motor apagado', sede: 'en sede',
 };
 
 interface FleetPanelProps {

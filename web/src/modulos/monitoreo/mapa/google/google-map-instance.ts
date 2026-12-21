@@ -30,6 +30,13 @@ export interface GoogleMapInstance {
   placing: 'circle' | 'polygon' | null;
 }
 
+/** Cierra la ventana de un negocio de Google: no ofrece otra forma que apagar y encender sus íconos. */
+export function closeBusinessInfo(map: google.maps.Map): void {
+  if (!map.get('clickableIcons')) return;
+  map.setOptions({ clickableIcons: false });
+  map.setOptions({ clickableIcons: true });
+}
+
 let instance: Promise<GoogleMapInstance> | null = null;
 
 /**
@@ -65,8 +72,8 @@ async function create(): Promise<GoogleMapInstance> {
     zoomControl: true,
     zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
     scaleControl: true,
-    // Sin ventanas de lugares de Google al tocar un comercio (evita consultas de Places)
-    clickableIcons: false,
+    // Al tocar un negocio del mapa sale su nombre y dirección, en la ventana del propio Google
+    clickableIcons: true,
     gestureHandling: 'greedy',
     keyboardShortcuts: true,
   });
@@ -92,6 +99,8 @@ async function create(): Promise<GoogleMapInstance> {
       return;
     }
     result.geofences.closeInfo();
+    // `placeId`: tocó un negocio y Google abre su ventana; solo una a la vez
+    if ((event as google.maps.IconMouseEvent).placeId) result.units.closePopup();
   });
   map.addListener('mousemove', (event: google.maps.MapMouseEvent) => {
     if (result.placing !== 'polygon' || !event.latLng) return;

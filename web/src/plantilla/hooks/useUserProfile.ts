@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { SESSION_START_KEY, useSession } from '../../modulos/acceso/contexto/SessionContext';
+import type { SessionUser } from '../../modulos/acceso/tipos/session.types';
+import { displayName } from '../../modulos/acceso/utilidades/person-name';
 import type { UserProfile } from '../tipos/user-profile.types';
 
 const STORAGE_KEY = 'gp_user_profile';
-const SESSION_START_KEY = 'gp_session_start_time';
 
 function getOrInitSessionStart(): number {
   try {
@@ -19,28 +22,16 @@ function getOrInitSessionStart(): number {
   }
 }
 
-function loadStoredProfile(sessionStartTime: number): UserProfile {
-  const defaultProfile: UserProfile = {
-    name: 'Administrador',
-    role: 'Coordinador de Distribución',
-    email: 'distribucion@gruppecuario.pe',
-    phone: '+51 984 123 456',
-    telegramUser: '@admin_gp',
-    avatarUrl: '',
-    sessionStart: new Date(sessionStartTime).toISOString(),
-  };
+/** Datos de contacto que la persona guarda en este navegador. El nombre y el rol salen de la sesión. */
+type StoredProfile = Pick<UserProfile, 'email' | 'phone' | 'telegramUser' | 'avatarUrl'>;
 
+const storageKey = (user: SessionUser) => `${STORAGE_KEY}:${user.username}`;
+
+function loadStoredProfile(user: SessionUser): Partial<StoredProfile> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultProfile;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    return {
-      ...defaultProfile,
-      ...parsed,
-      sessionStart: new Date(sessionStartTime).toISOString(),
-    };
+    return JSON.parse(localStorage.getItem(storageKey(user)) ?? '{}') as Partial<StoredProfile>;
   } catch {
-    return defaultProfile;
+    return {};
   }
 }
 
@@ -56,54 +47,46 @@ export function formatConnectionDuration(startTimeMs: number): string {
   return remainingMin > 0 ? `${hours}h ${remainingMin}m` : `${hours}h`;
 }
 
-export function useUserProfile() {
+export function useUserProfile(user: SessionUser) {
+  const { signOut } = useSession();
   const [sessionStartTime] = useState<number>(() => getOrInitSessionStart());
-  const [profile, setProfile] = useState<UserProfile>(() =>
-    loadStoredProfile(sessionStartTime),
-  );
+  const [stored, setStored] = useState(() => loadStoredProfile(user));
   const [connectionTime, setConnectionTime] = useState<string>(() =>
     formatConnectionDuration(sessionStartTime),
   );
 
-  // Live timer for connection time
   useEffect(() => {
-    const update = () => {
-      setConnectionTime(formatConnectionDuration(sessionStartTime));
-    };
-    update();
-    const interval = window.setInterval(update, 30_000);
+    const interval = window.setInterval(
+      () => setConnectionTime(formatConnectionDuration(sessionStartTime)), 30_000);
     return () => window.clearInterval(interval);
   }, [sessionStartTime]);
 
-  const saveProfile = useCallback((updated: Partial<UserProfile>) => {
-    setProfile((prev) => {
-      const next = { ...prev, ...updated };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch (err) {
-        console.error('No se pudo guardar el perfil de usuario:', err);
-      }
-      return next;
-    });
-  }, []);
+  const profile = useMemo<UserProfile>(() => ({
+    email: user.email,
+    phone: '',
+    telegramUser: '',
+    avatarUrl: '',
+    ...stored,
+    name: displayName(user.fullName),
+    role: user.role,
+    sessionStart: new Date(sessionStartTime).toISOString(),
+  }), [user, stored, sessionStartTime]);
 
-  const logout = useCallback(() => {
+  const saveProfile = useCallback(({ email, phone, telegramUser, avatarUrl }: StoredProfile) => {
+    const next = { email, phone, telegramUser, avatarUrl };
+    setStored(next);
     try {
-      sessionStorage.removeItem(SESSION_START_KEY);
-      sessionStorage.setItem(SESSION_START_KEY, String(Date.now()));
-    } catch {
-      // ignore
+      localStorage.setItem(storageKey(user), JSON.stringify(next));
+    } catch (err) {
+      console.error('No se pudo guardar el perfil de usuario:', err);
     }
-    // Opcional: recargar página o reiniciar sesión limpia
-    window.location.reload();
-  }, []);
+  }, [user]);
 
   return {
     profile,
     connectionTime,
     sessionStartTime,
     saveProfile,
-    logout,
+    logout: signOut,
   };
 }
-

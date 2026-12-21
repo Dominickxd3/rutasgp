@@ -1,8 +1,7 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import type { CustomerClassification } from '../configuracion/map-styles.config';
 import type { Geofence, GeofenceRecord } from '../tipos/geofence.types';
-
-const configuredApiKey = import.meta.env.VITE_API_KEY?.trim();
 
 export interface ClientGeofenceDto {
   id: string;
@@ -26,33 +25,15 @@ export interface ErpCustomer {
   classification?: CustomerClassification | null;
 }
 
-/**
- * Nombre del perfil abierto en la web, para la auditoría de cambios. La web aún
- * no tiene inicio de sesión por usuario: no es una identidad verificada.
- */
-function currentUserName(): string | null {
-  try {
-    const raw = window.localStorage.getItem('gp_user_profile');
-    const name = raw ? (JSON.parse(raw) as { name?: unknown }).name : null;
-    return typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await apiFetch(`${API_BASE_URL}${path}`, {
       ...init,
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(configuredApiKey ? { 'x-api-key': configuredApiKey } : {}),
-        // encodeURIComponent: los encabezados HTTP no admiten tildes
-        ...(init.method && init.method !== 'GET' && currentUserName()
-          ? { 'x-usuario': encodeURIComponent(currentUserName()!) } : {}),
       },
     });
   } catch {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { CATEGORY_LABEL, CATEGORY_SHORT, type MapStyleCategory } from '../configuracion/map-styles.config';
-import { useDismiss } from '../hooks/useDismiss';
+import { useDismiss } from '../../../compartido/hooks/useDismiss';
 import type { LocationRow } from '../tipos/location.types';
 import {
   filterLocations, KIND_LABEL, locationCounts, type LocationCategoryFilter, type LocationFilters, type LocationTab,
@@ -41,7 +41,7 @@ export function LocationsDirectory({
   rows, totalUnits, loading, error, mapVisible, onMapVisibleChange, onNew, onImport, onExport,
   category, onCategoryChange, onStyles, ...actions
 }: Props) {
-  const [filters, setFilters] = useState<LocationFilters>({ tab: 'todas', query: '', status: 'todas', shape: 'todas' });
+  const [filters, setFilters] = useState<LocationFilters>({ tab: 'todas', query: '', status: 'activas', shape: 'todas' });
   const [showFilters, setShowFilters] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useDismiss<HTMLDivElement>(moreOpen, () => setMoreOpen(false));
@@ -54,7 +54,7 @@ export function LocationsDirectory({
   const current = Math.min(page, pages - 1);
   const pageRows = visible.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
   // Clasificación, estado y geometría van en el panel de filtros
-  const activeFilters = Number(filters.shape !== 'todas') + Number(filters.status !== 'todas') + Number(category !== 'todas');
+  const activeFilters = Number(filters.shape !== 'todas') + Number(filters.status !== 'activas') + Number(category !== 'todas');
   const update = (next: Partial<LocationFilters>) => { setFilters((value) => ({ ...value, ...next })); setPage(0); };
 
   const tabs: Array<{ value: LocationTab; label: string; count: number }> = [
@@ -147,7 +147,7 @@ export function LocationsDirectory({
           {activeFilters > 0 && (
             <button type="button" className="ubicaciones__link" onClick={() => {
               onCategoryChange('todas');
-              update({ status: 'todas', shape: 'todas' });
+              update({ status: 'activas', shape: 'todas' });
             }}>Quitar filtros</button>
           )}
         </div>

@@ -25,3 +25,9 @@ export const CLICKABLE_LAYERS = [
 ];
 export const FOCUS_ZOOM = 17;
 export const CAR_PLATES = new Set(['CNK842', 'CWN696', 'BLH779']);
+
+/**
+ * Desde este zoom se ven los camiones de una sede y se oculta su ícono. Más lejos,
+ * el ícono de la sede dice cuántos camiones tiene dentro.
+ */
+export const REVEAL_ZOOM = 18;

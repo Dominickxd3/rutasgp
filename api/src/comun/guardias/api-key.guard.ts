@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { verifyMobileToken } from '../autenticacion/mobile-token';
+import { readWebSession } from '../autenticacion/web-session';
 import { requestPath } from '../http/request-path';
 import { IS_PUBLIC_KEY } from '../decoradores/public.decorator';
 
@@ -41,7 +42,8 @@ function readBearer(request: IncomingRequest): string | null {
 }
 
 /**
- * Protege toda la API con una clave compartida.
+ * Protege toda la API: sesión de la web, clave compartida (integraciones) o token
+ * de la app móvil (solo sus rutas).
  *
  * Si `API_KEY` está vacía el guard queda deshabilitado, para que el
  * entorno local y `npm run dev` sigan funcionando sin configuración.
@@ -73,14 +75,23 @@ export class ApiKeyGuard implements CanActivate {
       return true;
     }
 
+    const authSecret = this.config.get<string>('auth.secret', '');
+
+    // La web entra con la sesión del login; el nombre para la auditoría sale de ella.
+    const session = readWebSession(request.headers.cookie, authSecret);
+    if (session) {
+      request.headers['x-usuario'] = session.name;
+      return true;
+    }
+
     // La app móvil no lleva la API key: envía el token firmado del login.
     const bearer = readBearer(request);
-    const authSecret = this.config.get<string>('auth.secret', '');
 
     const mobileRoute = `${request.method} ${requestPath(request.url)}`;
     if ((mobileRoute === 'POST /api/mobile/positions/batch'
       || mobileRoute === 'POST /api/mobile/deliveries/batch'
       || mobileRoute === 'POST /api/mobile/device/location-states'
+      || mobileRoute === 'POST /api/mobile/device/diagnostics'
       || mobileRoute === 'POST /api/mobile/events/batch'
       || mobileRoute === 'GET /api/mobile/device/config')
       && bearer && authSecret && verifyMobileToken(bearer, authSecret)) {
@@ -92,7 +103,7 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     throw new UnauthorizedException(
-      'Credencial inválida. Envía "x-api-key" o un token de sesión móvil.',
+      'Inicia sesión para continuar.',
     );
   }
 

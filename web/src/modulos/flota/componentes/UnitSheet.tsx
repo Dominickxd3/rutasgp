@@ -74,9 +74,6 @@ export function UnitSheet({ unit, place, onClose }: UnitSheetProps) {
       )}
 
       <div className="unit-sheet__actions">
-        <button type="button" className="unit-sheet__btn" onClick={() => navigate(`/monitoreo/historial?placa=${plate}`)}>
-          <i className="pi pi-history" aria-hidden="true" /> Historial
-        </button>
         <button type="button" className="unit-sheet__btn unit-sheet__btn--primary"
           onClick={() => navigate(`/monitoreo/recorridos?placa=${plate}`)}>
           <i className="pi pi-directions" aria-hidden="true" /> Ver recorrido

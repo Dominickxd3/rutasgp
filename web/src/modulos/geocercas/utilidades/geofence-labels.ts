@@ -19,6 +19,8 @@ export interface GeofenceMapLabel {
   /** Texto bajo el nombre (categoría). */
   detail: string;
   position: LatLng;
+  /** Geocerca a la que pertenece el marcador. */
+  area: Geofence;
   selected: boolean;
   /** Sedes: camiones dentro ahora (contador del marcador). null = no se muestra. */
   count: number | null;
@@ -72,6 +74,7 @@ export function buildGeofenceLabels(
     count,
     named: options.named ?? false,
     position: geofenceLabelPoint(record.geometry),
+    area: record.geometry,
     selected: record.id === selectedId,
     };
   });

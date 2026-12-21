@@ -1,4 +1,5 @@
 import type { GeofenceMapLabel } from '../../../geocercas/utilidades/geofence-labels';
+import { REVEAL_ZOOM } from '../map.config';
 import { createGeofenceLabel, updateGeofenceLabel } from '../geofence-label';
 
 interface Entry {
@@ -15,12 +16,12 @@ interface Entry {
 export class GeofenceLabelLayer {
   private readonly entries = new Map<string, Entry>();
   private readonly zoomListener: google.maps.MapsEventListener;
+  private vehiclesShown = false;
   private onSelect: ((id: string) => void) | null = null;
 
   constructor(private readonly map: google.maps.Map) {
     this.zoomListener = map.addListener('zoom_changed', () => {
-      const zoom = map.getZoom() ?? 0;
-      this.entries.forEach((entry) => updateGeofenceLabel(entry.element, entry.label, zoom));
+      this.entries.forEach((entry) => this.refresh(entry));
     });
   }
 
@@ -29,8 +30,20 @@ export class GeofenceLabelLayer {
     this.onSelect = handler;
   }
 
-  sync(labels: GeofenceMapLabel[] | null | undefined): void {
+  /** Con la capa de vehículos, de cerca el ícono de la sede deja su lugar a los camiones. */
+  setVehiclesShown(shown: boolean): void {
+    if (this.vehiclesShown === shown) return;
+    this.vehiclesShown = shown;
+    this.entries.forEach((entry) => this.refresh(entry));
+  }
+
+  private refresh({ element, label }: Pick<Entry, 'element' | 'label'>): void {
     const zoom = this.map.getZoom() ?? 0;
+    updateGeofenceLabel(element, label, zoom);
+    element.hidden = this.vehiclesShown && zoom >= REVEAL_ZOOM && (label.count ?? 0) > 0;
+  }
+
+  sync(labels: GeofenceMapLabel[] | null | undefined): void {
     const seen = new Set<string>();
     for (const label of labels ?? []) {
       seen.add(label.id);
@@ -39,13 +52,13 @@ export class GeofenceLabelLayer {
         const moved = existing.label.position.latitude !== label.position.latitude
           || existing.label.position.longitude !== label.position.longitude;
         existing.label = label;
-        updateGeofenceLabel(existing.element, label, zoom);
+        this.refresh(existing);
         if (moved) existing.overlay.draw();
         continue;
       }
       const element = createGeofenceLabel((id) => this.onSelect?.(id));
       google.maps.OverlayView.preventMapHitsAndGesturesFrom(element);
-      updateGeofenceLabel(element, label, zoom);
+      this.refresh({ element, label });
       const entry: Entry = { overlay: this.createOverlay(element, () => entry.label), element, label };
       this.entries.set(label.id, entry);
       entry.overlay.setMap(this.map);
@@ -77,6 +90,8 @@ export class GeofenceLabelLayer {
       if (!point) return;
       element.style.left = `${point.x}px`;
       element.style.top = `${point.y}px`;
+      // Encima de los camiones; entre marcadores, el de más al sur adelante, para que no tape al otro
+      element.style.zIndex = String(Math.round((90 - position.latitude) * 100_000));
     };
     return overlay;
   }

@@ -1,16 +1,12 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import {
   API_BASE_URL,
   FleetApiError,
 } from '../../flota/servicios/fleet.service';
 import type { TripRecord, TripsAuditReport } from '../tipos/trip.types';
 
-const apiKey = import.meta.env.VITE_API_KEY?.trim();
-
 function headers(): HeadersInit {
-  return {
-    Accept: 'application/json',
-    ...(apiKey ? { 'x-api-key': apiKey } : {}),
-  };
+  return { Accept: 'application/json' };
 }
 
 export async function fetchDailyTrips(
@@ -27,7 +23,7 @@ export async function fetchDailyTrips(
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await apiFetch(url, {
       signal,
       cache: 'no-store',
       headers: headers(),
@@ -54,7 +50,7 @@ export async function fetchTripsAudit(
 ): Promise<TripsAuditReport> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/trips/audit`, {
+    response = await apiFetch(`${API_BASE_URL}/trips/audit`, {
       signal,
       cache: 'no-store',
       headers: headers(),
@@ -83,7 +79,7 @@ export async function triggerConsolidation(): Promise<{
 }> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/trips/consolidate`, {
+    response = await apiFetch(`${API_BASE_URL}/trips/consolidate`, {
       method: 'POST',
       headers: headers(),
     });

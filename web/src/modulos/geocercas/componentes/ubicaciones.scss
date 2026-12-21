@@ -405,6 +405,11 @@ $red-soft: #fee2e2;
 }
 
 .ubicacion-ficha__note { margin: 0; padding: 8px 12px; border-radius: 8px; background: $soft; color: $muted; }
+.ubicacion-editor__shape {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid $line; border-radius: 12px; background: $soft;
+  > span { font-size: 0.88rem; font-weight: 600; }
+  p { margin: 0; color: $muted; font-size: 0.8rem; line-height: 1.45; }
+}
 .ubicacion-ficha__muted { margin: 0; color: $muted; font-size: 0.8rem; }
 
 .ubicacion-ficha__actions {
@@ -478,6 +483,7 @@ $red-soft: #fee2e2;
     cursor: pointer;
     &:hover:not(:disabled) { border-color: $ink; }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &[aria-pressed='true'] { border-color: $ink; background: $ink; color: #ffffff; }
   }
 }
 

@@ -15,10 +15,12 @@ import { HealthController } from './modulos/salud/controladores/health.controlle
 import { HistoryModule } from './modulos/historial/history.module';
 import { TripsModule } from './modulos/recorridos/trips.module';
 import { OrdersModule } from './modulos/pedidos/orders.module';
+import { WebAccessModule } from './modulos/accesoWeb/web-access.module';
 import { MobileAuthModule } from './modulos/accesoMovil/mobile-auth.module';
 import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-position.module';
 import { MobileDeviceModule } from './modulos/dispositivosMoviles/mobile-device.module';
 import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofences.module';
+import { NotificationsModule } from './modulos/notificaciones/notifications.module';
 import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
 
 @Module({
@@ -49,12 +51,14 @@ import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
     GeofencesModule,
     TripsModule,
     OrdersModule,
+    WebAccessModule,
     MobileAuthModule,
     MobilePositionModule,
     MobileDeviceModule,
     ClientGeofencesModule,
     MapStylesModule,
     MapsModule,
+    NotificationsModule,
     PredictionsModule,
   ],
   controllers: [HealthController],

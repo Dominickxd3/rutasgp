@@ -1,391 +1,145 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from 'primereact/button';
-import { Dropdown } from 'primereact/dropdown';
-import { IconField } from 'primereact/iconfield';
-import { InputIcon } from 'primereact/inputicon';
-import { InputText } from 'primereact/inputtext';
-import { Message } from 'primereact/message';
+import { useEffect, useState } from 'react';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 
-import { DeviceIdentityPanel } from '../componentes/DeviceIdentityPanel';
+import { useAppState } from '../../../contexto/AppStateContext';
+import { DeviceDetail } from '../componentes/DeviceDetail';
+import { DeviceDialogs, type DeviceDialog } from '../componentes/DeviceDialogs';
+import type { DeviceAction } from '../componentes/DeviceMenu';
+import { DevicesDirectory } from '../componentes/DevicesDirectory';
 import { GoogleAccountsList } from '../componentes/GoogleAccountsList';
+import { focusedDevice } from '../hooks/focusedDevice.store';
+import { useApkVersion } from '../hooks/useApkVersion';
+import { useMobileDevices } from '../hooks/useMobileDevices';
+import type { MobileDevice } from '../servicios/mobile-devices.service';
+import type { DeviceFilters } from '../utilidades/device-status';
+import '../componentes/celulares.scss';
 
-import {
-  assignMobileDevice,
-  setMobileDeviceActive,
-  fetchAssignableVehicles,
-  fetchMobileDevices,
-  type AssignableVehicle,
-  type MobileDevice,
-  type MobileLocationNotice,
-} from '../servicios/mobile-devices.service';
-
-const dateFormat = new Intl.DateTimeFormat('es-PE', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'America/Lima',
-});
-
-const GPS_ALERT_MS = 10 * 60_000;
-const DEVICE_REFRESH_MS = 30_000;
-
-const locationLabels: Record<MobileLocationNotice['state'], string> = {
-  UBICACION_ACTIVADA: 'Ubicación habilitada',
-  UBICACION_DESACTIVADA: 'El celular reportó que la ubicación fue desactivada',
-  PERMISO_UBICACION_FALTANTE: 'El celular reportó que falta el permiso de ubicación',
-  APAGADO_REPORTADO: 'El celular reportó que se estaba apagando o reiniciando',
-};
-
-function formatNotice(notice: MobileLocationNotice): string {
-  const plate = notice.plate ? ` · Camión ${notice.plate}` : '';
-  return `${locationLabels[notice.state]}${plate} · ${formatDate(notice.observedAt)}`;
+interface LayoutContext {
+  /** La tabla usa todo el ancho; el mapa sigue montado, solo se oculta. */
+  setDevicesFull: (full: boolean) => void;
+  /** En pantallas pequeñas el panel tapa el mapa: esto lo descubre. */
+  revealMap: () => void;
 }
 
-function hasStaleGps(device: MobileDevice, now: number): boolean {
-  if (!device.active || !device.plate || device.lastGpsAt === undefined) return false;
-  const reference = Date.parse(device.lastGpsAt ?? device.assignedAt ?? device.firstSeenAt);
-  return Number.isFinite(reference) && now - reference >= GPS_ALERT_MS;
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
-}
-
-/** "hace 3 min", "hace 2 h", "hace 4 d". */
-function formatAgo(value: string | null): string {
-  if (!value) return '';
-  const ms = Date.now() - new Date(value).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return '';
-  const min = Math.floor(ms / 60_000);
-  if (min < 1) return 'hace un momento';
-  if (min < 60) return `hace ${min} min`;
-  const hours = Math.floor(min / 60);
-  if (hours < 24) return `hace ${hours} h`;
-  return `hace ${Math.floor(hours / 24)} d`;
-}
+const FOCUS_ZOOM = 16;
+/** Espera a que el panel termine de cambiar de ancho antes de encuadrar. */
+const PANEL_MS = 260;
 
 export function MobileDevicesPage() {
-  const [devices, setDevices] = useState<MobileDevice[]>([]);
-  const [showRetired, setShowRetired] = useState(false);
-  const [vehicles, setVehicles] = useState<AssignableVehicle[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, number | null>>({});
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now);
-  const [apkVersion, setApkVersion] = useState<{ code: number; name: string } | null>(null);
+  const { mapRef } = useAppState();
+  const layout = useOutletContext<LayoutContext | undefined>();
+  const api = useMobileDevices();
+  const { devices, now, saving, loading } = api;
+  const apk = useApkVersion();
+  // El celular abierto queda en la dirección (?celular=id): sobrevive a una recarga
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('celular');
   const [view, setView] = useState<'devices' | 'google'>('devices');
   const [googlePending, setGooglePending] = useState(0);
+  const [table, setTable] = useState(false);
+  const [filters, setFilters] = useState<DeviceFilters>({
+    scope: 'todos', query: '', condition: 'todas', sort: 'prioridad', retired: false,
+  });
+  const [dialog, setDialog] = useState<{ type: DeviceDialog; deviceId: string } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [deviceList, vehicleList] = await Promise.all([fetchMobileDevices(), fetchAssignableVehicles()]);
-      setDevices(deviceList);
-      setNow(Date.now());
-      // Los vehículos CEL-xxxx son los propios celulares, no camiones asignables
-      setVehicles(vehicleList.filter((vehicle) => vehicle.active && !vehicle.plate.startsWith('CEL-')));
-      setDrafts({});
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la lista de celulares.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const device = view === 'devices' && openId ? devices.find((item) => item.deviceId === openId) ?? null : null;
+  const dialogDevice = dialog ? devices.find((item) => item.deviceId === dialog.deviceId) ?? null : null;
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const open = (deviceId: string | null) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (deviceId) next.set('celular', deviceId); else next.delete('celular');
+    return next;
+  }, { replace: true });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch('/rutas-gp-updates/latest.json', { cache: 'no-store', signal: controller.signal })
-      .then((response) => response.ok ? response.json() as Promise<unknown> : null)
-      .then((manifest) => {
-        if (!manifest || typeof manifest !== 'object') return;
-        const { versionCode, versionName } = manifest as Record<string, unknown>;
-        if (!controller.signal.aborted && typeof versionCode === 'number'
-            && Number.isSafeInteger(versionCode) && versionCode > 0 && versionCode <= 2_147_483_647) {
-          setApkVersion({ code: versionCode, name: typeof versionName === 'string' ? versionName : String(versionCode) });
-        }
-      }).catch(() => undefined);
-    return () => controller.abort();
-  }, []);
+  const setDevicesFull = layout?.setDevicesFull;
+  const full = table && view === 'devices' && !device;
+  useEffect(() => { setDevicesFull?.(full); }, [setDevicesFull, full]);
+  useEffect(() => () => setDevicesFull?.(false), [setDevicesFull]);
 
-  useEffect(() => {
-    let cancelled = false;
-    let refreshing = false;
-    const timer = window.setInterval(async () => {
-      if (refreshing || savingId !== null) return;
-      refreshing = true;
-      try {
-        const updated = await fetchMobileDevices();
-        if (!cancelled) {
-          setDevices(updated);
-          setNow(Date.now());
-          setError(null);
-        }
-      } catch {
-        if (!cancelled) setError('No se pudo actualizar el estado GPS de los celulares.');
-      } finally {
-        refreshing = false;
-      }
-    }, DEVICE_REFRESH_MS);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [savingId]);
+  // El mapa dibuja la última posición del celular abierto
+  useEffect(() => { focusedDevice.set(device, now); }, [device, now]);
+  useEffect(() => () => focusedDevice.set(null), []);
 
-  const vehicleOptions = useMemo(
-    () => [
-      { label: 'Sin asignar', value: null },
-      ...vehicles.map((vehicle) => ({ label: vehicle.plate, value: vehicle.id })),
-    ],
-    [vehicles],
-  );
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const visible = devices.filter((device) => device.active !== showRetired);
-    if (!term) return visible;
-    return visible.filter((device) =>
-      [device.deviceId, device.plate, device.model, device.lastUser,
-        device.identity?.imei, device.identity?.imei2, device.identity?.serialNumber, ...(device.linkedAccounts ?? [])]
-        .some((value) => value?.toLowerCase().includes(term)));
-  }, [devices, search, showRetired]);
-
-  const pendingCount = devices.filter((device) => device.active && !device.plate).length;
-  const staleCount = devices.filter((device) => hasStaleGps(device, now)).length;
-
-  const changeStatus = async (device: MobileDevice) => {
-    if (device.active && !window.confirm('¿Retirar este celular y liberar su camión asignado?')) return;
-    setSavingId(device.deviceId);
-    setError(null);
-    setNotice(null);
-    try {
-      const updated = await setMobileDeviceActive(device.deviceId, !device.active);
-      setDevices((current) => current.map((item) => item.deviceId === updated.deviceId ? updated : item));
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[device.deviceId];
-        return next;
-      });
-      setNotice(updated.active ? 'Celular reactivado.' : 'Celular retirado.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cambiar el estado.');
-    } finally {
-      setSavingId(null);
-    }
+  const center = (target: MobileDevice | null) => {
+    const position = target?.lastPosition;
+    if (!position) return;
+    mapRef.current?.resize();
+    mapRef.current?.fitPoints?.([[position.longitude, position.latitude]], FOCUS_ZOOM);
   };
+  // Se centra al abrirlo, no en cada refresco: el usuario puede mover el mapa
+  const focusedId = device?.deviceId ?? null;
+  useEffect(() => {
+    if (!focusedId) return;
+    const timer = window.setTimeout(() => center(device), PANEL_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedId]);
 
-  /** Asigna el camión elegido; con `unassign` quita el camión del celular. */
-  const save = async (device: MobileDevice, unassign = false) => {
-    if (unassign && !window.confirm(`¿Quitar el camión ${device.plate} del celular ${device.deviceId}?`)) return;
-    const vehicleId = unassign ? null : drafts[device.deviceId] ?? null;
-    setSavingId(device.deviceId);
-    setError(null);
-    setNotice(null);
-    try {
-      const updated = await assignMobileDevice(device.deviceId, vehicleId);
-      setDevices((current) => current.map((item) => (item.deviceId === updated.deviceId ? updated : item)));
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[device.deviceId];
-        return next;
-      });
-      setNotice(
-        updated.plate
-          ? `Asignado a ${updated.plate}. La app lo tomará cuando tenga señal.`
-          : 'Se quitó el camión del celular.',
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar la asignación.');
-    } finally {
-      setSavingId(null);
-    }
+  const act = (action: DeviceAction, target: MobileDevice) => {
+    if (action === 'unassign') void api.unassign(target);
+    else if (action === 'active') void api.changeActive(target);
+    else setDialog({ type: action, deviceId: target.deviceId });
   };
 
   return (
-    <section className="fleet-panel">
-      <header className="fleet-panel__head">
-        <div className="fleet-panel__title-row">
-          <div>
-            <h2 className="fleet-panel__title">Celulares GPS</h2>
-            <p className="fleet-panel__subtitle">
-              Asigna a cada celular el camión que lleva
-            </p>
+    <div className="celulares-page">
+      {device ? (
+        <DeviceDetail key={device.deviceId} device={device} now={now} saving={saving} latestApk={apk} onBack={() => open(null)}
+          onAction={act} onLocate={() => { layout?.revealMap(); window.setTimeout(() => center(device), PANEL_MS); }} />
+      ) : (
+        <section className="celulares" aria-labelledby="celulares-titulo">
+          <header className="celulares__head">
+            <div>
+              <h2 id="celulares-titulo">Celulares GPS</h2>
+              <p>Dispositivos que acompañan a la flota</p>
+            </div>
+            <div className="celulares__head-tools">
+              {apk && (
+                <a className="celulares__icon-button" href={`/rutas-gp-updates/RUTAS-GP-${apk.code}.apk`} download
+                  aria-label={`Descargar la aplicación RUTAS GP ${apk.name}`} title={`Descargar RUTAS GP ${apk.name}`}>
+                  <i className="pi pi-download" aria-hidden="true" />
+                </a>
+              )}
+              <button type="button" className="celulares__icon-button" aria-label="Actualizar" title="Actualizar"
+                disabled={loading} onClick={() => void api.load()}>
+                <i className={`pi pi-refresh ${loading ? 'pi-spin' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+
+          <div className="celulares__tabs" role="tablist" aria-label="Celulares y cuentas">
+            <button type="button" role="tab" aria-selected={view === 'devices'} onClick={() => setView('devices')}>Dispositivos</button>
+            <button type="button" role="tab" aria-selected={view === 'google'} onClick={() => setView('google')}>
+              Cuentas Google
+              {googlePending > 0 && (
+                <span className="celulares__pending">{googlePending}<span className="celulares__sr"> pendientes</span></span>
+              )}
+            </button>
           </div>
-          <Button
-            icon="pi pi-refresh"
-            rounded
-            text
-            severity="secondary"
-            aria-label="Actualizar lista de celulares"
-            className={`fleet-panel__refresh-btn ${loading ? 'is-spinning' : ''}`}
-            onClick={() => void load()}
-          />
-        </div>
 
-        <div className="fleet-panel__search-row">
-          <IconField iconPosition="left" className="fleet-panel__search">
-            <InputIcon className="pi pi-search" />
-            <InputText
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por código, placa o usuario..."
-              aria-label="Buscar celular"
-            />
-          </IconField>
-        </div>
+          {view === 'devices' && (openId && loading && !devices.length
+            ? <p className="celulares__empty" role="status">Cargando el celular…</p>
+            : <DevicesDirectory devices={devices} now={now} loading={loading} saving={saving} error={api.error} table={table}
+                filters={filters} onFiltersChange={(change) => setFilters((current) => ({ ...current, ...change }))}
+                onTableChange={setTable} onOpen={(target) => open(target.deviceId)} onAction={act} />)}
+        </section>
+      )}
 
-        <div className="fleet-panel__subbar">
-          <span className="fleet-panel__units-count">
-            {filtered.length} {filtered.length === 1 ? 'celular' : 'celulares'}
-            {!showRetired && pendingCount > 0 && ` · ${pendingCount} sin asignar`}
-          </span>
-          <Button label={showRetired ? 'Ver activos' : 'Ver retirados'} text size="small"
-            onClick={() => setShowRetired(!showRetired)} />
-          {apkVersion && (
-            <a href={`/rutas-gp-updates/RUTAS-GP-${apkVersion.code}.apk`} download>
-              Descargar RUTAS GP {apkVersion.name}
-            </a>
-          )}
-        </div>
-
-        <div className="fleet-panel__subbar">
-          <Button label="Celulares" size="small" text={view !== 'devices'}
-            onClick={() => setView('devices')} />
-          <Button label={`Cuentas Google${googlePending > 0 ? ` · ${googlePending} pendiente${googlePending === 1 ? '' : 's'}` : ''}`}
-            icon="pi pi-google" size="small" text={view !== 'google'}
-            severity={googlePending > 0 ? 'warning' : undefined}
-            onClick={() => setView('google')} />
-        </div>
-
-        {error && <Message severity="error" text={error} className="device-panel__message" />}
-        {notice && <Message severity="success" text={notice} className="device-panel__message" />}
-        {!showRetired && staleCount > 0 && (
-          <Message severity="warn" className="device-panel__message"
-            text={`${staleCount} ${staleCount === 1 ? 'celular asignado' : 'celulares asignados'} sin una posición GPS reciente (10 min o más).`} />
-        )}
-      </header>
-
-      <GoogleAccountsList
-        hidden={view !== 'google'}
-        onPendingChange={setGooglePending}
+      {/* Siempre montada: así se conoce cuántas solicitudes hay pendientes */}
+      <GoogleAccountsList hidden={view !== 'google'} onPendingChange={setGooglePending}
         onAssignTruck={(deviceId) => {
           setView('devices');
-          setShowRetired(false);
-          setSearch(deviceId);
-          void load();
-        }}
-      />
+          open(deviceId);
+          setDialog({ type: 'vehicle', deviceId });
+          void api.load();
+        }} />
 
-      {view === 'devices' && <div className="fleet-panel__list" role="list">
-        {loading && devices.length === 0 ? (
-          <div className="fleet-panel__loading">
-            <i className="pi pi-spin pi-spinner" aria-hidden="true" />
-            <span>Cargando celulares...</span>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="fleet-panel__empty">
-            <i className="pi pi-mobile" aria-hidden="true" />
-            <span>
-              {showRetired && !devices.some((device) => !device.active)
-                ? 'No hay celulares retirados.'
-                : devices.length === 0
-                ? 'Aún no se conecta ningún celular. Aparecerá aquí cuando inicie sesión en la app GPSCamiones.'
-                : !showRetired && !devices.some((device) => device.active)
-                ? 'No hay celulares activos.'
-                : 'Ningún celular coincide con la búsqueda.'}
-            </span>
-          </div>
-        ) : (
-          filtered.map((device) => {
-            const value = device.deviceId in drafts ? drafts[device.deviceId] : device.vehicleId;
-            const changed = device.deviceId in drafts && drafts[device.deviceId] !== device.vehicleId;
-            return (
-              <article key={device.deviceId} role="listitem" className="device-card">
-                <div className="device-card__top">
-                  <span className="device-card__code" title={device.deviceId}>{device.deviceId}</span>
-                  <span className={`device-card__badge ${device.plate ? 'is-assigned' : 'is-pending'}`}>
-                    {device.active ? device.plate ?? 'Sin asignar' : 'Retirado'}
-                  </span>
-                </div>
-
-                <div className="device-card__meta">
-                  <span><i className="pi pi-mobile" aria-hidden="true" /> {device.model ?? 'Modelo desconocido'}</span>
-                  <span><i className="pi pi-user" aria-hidden="true" /> {device.lastUser ?? 'sin usuario'}</span>
-                  <span title={formatDate(device.lastSeenAt)}>
-                    <i className="pi pi-clock" aria-hidden="true" /> {formatAgo(device.lastSeenAt) || formatDate(device.lastSeenAt)}
-                  </span>
-                </div>
-
-                {device.locationState && device.locationState.state !== 'UBICACION_ACTIVADA' && (
-                  <Message severity="warn" text={formatNotice(device.locationState)} />
-                )}
-                {device.locationState?.state === 'UBICACION_ACTIVADA' && device.lastLocationIncident && (
-                  <span>Último aviso: {formatNotice(device.lastLocationIncident)}</span>
-                )}
-                {hasStaleGps(device, now) && (
-                  <Message severity="warn" text={device.lastGpsAt
-                    ? `Último GPS: ${formatDate(device.lastGpsAt)}`
-                    : 'Aún no se ha recibido una posición GPS.'} />
-                )}
-
-                {device.active && <div className="device-card__assign">
-                  <Dropdown
-                    value={value}
-                    options={vehicleOptions}
-                    filter
-                    placeholder="Elegir camión"
-                    aria-label={`Camión del celular ${device.deviceId}`}
-                    className="device-card__dropdown"
-                    onChange={(event) =>
-                      setDrafts((current) => ({ ...current, [device.deviceId]: event.value as number | null }))}
-                  />
-                  <Button
-                    label={device.plate ? 'Cambiar' : 'Asignar'}
-                    icon="pi pi-check"
-                    size="small"
-                    disabled={!changed}
-                    loading={savingId === device.deviceId}
-                    onClick={() => void save(device)}
-                  />
-                </div>}
-                {device.active && device.plate && (
-                  <Button
-                    label={`Desasignar ${device.plate}`}
-                    icon="pi pi-times"
-                    size="small"
-                    severity="danger"
-                    text
-                    className="device-card__unassign"
-                    disabled={savingId === device.deviceId}
-                    onClick={() => void save(device, true)}
-                  />
-                )}
-                <DeviceIdentityPanel
-                  device={device}
-                  disabled={savingId !== null}
-                  onSaved={(updated, message) => {
-                    setDevices((current) => current.map((item) => item.deviceId === updated.deviceId ? updated : item));
-                    setError(null);
-                    setNotice(message);
-                  }}
-                  onReleased={(message) => { setError(null); setNotice(message); void load(); }}
-                  onError={(message) => { setNotice(null); setError(message); }}
-                />
-                <Button label={device.active ? 'Retirar celular' : 'Reactivar celular'} text size="small"
-                  severity={device.active ? 'danger' : 'secondary'}
-                  disabled={savingId !== null}
-                  onClick={() => void changeStatus(device)} />
-              </article>
-            );
-          })
-        )}
-      </div>}
-    </section>
+      {dialog && dialogDevice && (
+        <DeviceDialogs key={`${dialog.type}-${dialog.deviceId}`} dialog={dialog.type} device={dialogDevice} devices={devices}
+          vehicles={api.vehicles} saving={saving} onClose={() => setDialog(null)} onAssign={api.assign}
+          onSaveIdentity={api.saveIdentity} onReleaseAccount={api.releaseAccount}
+          onOpenAccounts={() => { setDialog(null); open(null); setView('google'); }} />
+      )}
+    </div>
   );
 }

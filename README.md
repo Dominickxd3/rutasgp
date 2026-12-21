@@ -117,15 +117,20 @@ La documentación interactiva está en **http://localhost:3000/api/docs**.
 
 ### Autenticación
 
-Todas las rutas de `/api/fleet/*` requieren el header:
+La web pide usuario y contraseña del ERP (`Tab_SYS_Usuarios`, solo administradores activos).
+La sesión dura `AUTH_WEB_TTL_HOURS` y viaja en una cookie que la página no puede leer. La web
+**no lleva ninguna clave** en su código.
 
-```http
-x-api-key: <clave>
-```
+| Ruta | Uso |
+| --- | --- |
+| `POST /api/acceso/login` | Inicia sesión; 5 intentos fallidos bloquean el usuario 10 minutos |
+| `POST /api/acceso/google` | Inicia sesión con una cuenta de Google aprobada como administrador en Celulares GPS |
+| `GET /api/acceso/sesion` | Usuario con sesión abierta, o `null` |
+| `POST /api/acceso/salir` | Cierra la sesión |
 
-También se acepta `Authorization: Bearer <clave>`. La clave se define en
-`API_KEY`; si está vacía el guard queda deshabilitado (solo para desarrollo
-local). En producción es obligatoria.
+Otros sistemas entran con la clave `API_KEY` en el header `x-api-key: <clave>`. La app móvil usa su
+propio token, que solo abre sus rutas. En producción `API_KEY` y `AUTH_SECRET` son obligatorias, y
+la web debe abrirse por HTTPS para que la sesión se guarde.
 
 Errores: `401` clave ausente/incorrecta, `429` rate limit excedido.
 
@@ -215,6 +220,9 @@ Comprueba que todo responde con `npm run verify`.
 | `PORT`                  | `3000`  | Puerto de NestJS                     |
 | `CORS_ORIGIN`           | `http://localhost:5173` | Orígenes permitidos (separados por coma) |
 | `API_KEY`               | *(vacía)* | Clave para `x-api-key`. **Obligatoria en producción** |
+| `AUTH_SECRET`           | *(vacía)* | Firma las sesiones de la web y la app. **Obligatoria en producción** |
+| `AUTH_WEB_TTL_HOURS`    | `12`    | Horas que dura la sesión de la web   |
+| `SOPORTE_WHATSAPP`      | *(vacía)* | Número de Sistemas en «¿Olvidaste tu contraseña?» y «Pídelo a Sistemas» |
 | `TRUST_PROXY`           | `false` | `true` detrás de Nginx/balanceador   |
 | `SWAGGER_ENABLED`       | `true`  | Publica `/api/docs`                  |
 | `API_COPIES`            | `1`     | Copias de la API detrás del balanceador (2 a 8) |

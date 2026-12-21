@@ -11,11 +11,11 @@ const unit = (patch: Partial<FleetUnit>): FleetUnit => ({
   latitud: 0, longitud: 0, orientacion: 0, bateria: null, kilometraje: null, fecha: null, modulo: null, ...patch,
 });
 
-test('movimiento: circulación, ralentí y detenida', () => {
+test('movimiento: en movimiento, parado con motor encendido y motor apagado', () => {
   assert.equal(getUnitStatus(unit({ velocidad: 30 })), 'moving');
   assert.equal(getUnitStatus(unit({ motorEncendido: true })), 'idle');
   assert.equal(getUnitStatus(unit({})), 'stopped');
-  assert.equal(unitStatusLabel.moving, 'En circulación');
+  assert.equal(unitStatusLabel.moving, 'En movimiento');
   assert.deepEqual(countByStatus([unit({ velocidad: 5 }), unit({})]), { all: 2, moving: 1, idle: 0, stopped: 1 });
 });
 

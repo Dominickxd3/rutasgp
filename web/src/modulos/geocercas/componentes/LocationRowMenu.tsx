@@ -1,4 +1,4 @@
-import { useDismiss } from '../hooks/useDismiss';
+import { useDismiss } from '../../../compartido/hooks/useDismiss';
 import type { LocationRow } from '../tipos/location.types';
 
 export interface LocationRowActions {

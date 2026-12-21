@@ -25,13 +25,17 @@
 
 .fleet-map--google .gm-style-iw-c {
   padding: 12px 14px !important;
+  // Google la recorta según el ancho del mapa (Asignación lo tiene angosto): manda el contenido
+  width: max-content;
+  max-width: 290px !important;
   border-radius: 14px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
   font-family: $font-stack;
 }
 
 .fleet-map--google .gm-style-iw-d {
-  overflow: auto !important;
+  // Google calcula el tamaño con su propio margen: sin esto salen barras de desplazamiento
+  overflow: visible !important;
 }
 
 .fleet-map--google .gm-style-iw-chr {
@@ -41,8 +45,10 @@
 }
 
 .gmap-info {
-  min-width: 160px;
-  padding-right: 18px;
+  box-sizing: border-box;
+  width: 214px;
+  // Espacio del botón de cerrar
+  padding-right: 26px;
 
   strong {
     display: block;

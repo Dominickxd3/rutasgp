@@ -6,8 +6,8 @@ import { parseClientGeofence, type ClientGeofenceInput } from './client-geofence
 export const MAX_IMPORT_ROWS = 1_000;
 
 /**
- * Nombre que envía la web en `x-usuario` para la auditoría. La web aún no tiene
- * inicio de sesión: es el nombre del perfil, no una identidad verificada.
+ * Nombre de `x-usuario` para la auditoría. En la web lo pone el guard con el usuario
+ * que inició sesión; con la clave de API es lo que declare quien llama.
  */
 export function parseUserHeader(value: unknown): string | null {
   if (typeof value !== 'string') return null;

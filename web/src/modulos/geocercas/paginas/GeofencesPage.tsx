@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 
+import { askConfirmation, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import { useAppState } from '../../../contexto/AppStateContext';
 import { ImportLocationsDialog } from '../componentes/ImportLocationsDialog';
 import { LocationDetail } from '../componentes/LocationDetail';
@@ -40,7 +41,7 @@ export function GeofencesPage() {
     geofences, units, placingShape, selectedGeofenceId, setSelectedGeofenceId, mapRef, clientGeofenceSync, plantGeofenceSync,
     mapStyles, geofenceDraft,
     handleStartGeofencePlacement, handleCancelPlacement, handleGeofenceAppearanceChange,
-    handleGeofenceRadiusChange, handleRemoveGeofence, handlePickPoint,
+    geofenceMode, handleGeofenceModeChange, handleGeofenceRadiusChange, handleRemoveGeofence, handlePickPoint,
   } = useAppState();
   const layout = useOutletContext<LayoutContext>();
   // La ubicación abierta queda en la dirección (?ubicacion=id): sobrevive a una recarga de la página
@@ -90,18 +91,20 @@ export function GeofencesPage() {
 
   // Encuadrar la ubicación abierta (tras el cambio de ancho del panel)
   const focusedId = row?.id ?? null;
+  const editing = view.mode === 'edit';
   useEffect(() => {
     if (!focusedId) return;
     const target = rows.find((item) => item.id === focusedId);
     if (!target) return;
     const timer = window.setTimeout(() => {
       mapRef.current?.resize();
-      mapRef.current?.fitPoints?.(outline(target.geometry).map((point) => [point.longitude, point.latitude]));
+      // Al editar se acerca más: los vértices quedan separados y fáciles de tomar
+      mapRef.current?.fitPoints?.(outline(target.geometry).map((point) => [point.longitude, point.latitude]), editing ? 20 : undefined);
     }, 260);
     return () => window.clearTimeout(timer);
-    // Solo al abrir otra ubicación, no en cada arrastre de vértice
+    // Solo al abrir otra ubicación o su editor, no en cada arrastre de vértice
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedId, mapRef]);
+  }, [focusedId, editing, mapRef]);
 
   // Nueva ubicación: al terminar de dibujar, la web selecciona la recién creada → abrir su ficha
   const idsBefore = useRef<Set<string> | null>(null);
@@ -165,16 +168,19 @@ export function GeofencesPage() {
 
   const toggleActive = async (target: LocationRow) => {
     const question = target.kind === 'sede'
-      ? `¿${target.active ? 'Desactivar' : 'Activar'} «${target.name}»? ${target.active
+      ? `${target.active
         ? 'Dejará de usarse para detectar salidas y retornos de los camiones. No se borra: se puede volver a activar.'
         : 'Volverá a usarse para detectar salidas y retornos de los camiones.'}`
       : !target.active ? null
         : target.storage === 'servidor'
-          ? `¿Desactivar «${target.name}»? Deja de verse en el mapa y en los celulares. No se borra: se puede volver a activar.`
-          : `¿Quitar «${target.name}»? Solo existe en este navegador, así que no se podrá recuperar.`;
-    if (question && !window.confirm(question)) return;
+          ? 'Deja de verse en el mapa y en los celulares. No se borra: se puede volver a activar.'
+          : 'Solo existe en este navegador, así que no se podrá recuperar.';
+    const verb = !target.active ? 'Activar' : target.kind === 'sede' || target.storage === 'servidor' ? 'Desactivar' : 'Quitar';
+    if (question && !(await askConfirmation({
+      title: `¿${verb} «${target.name}»?`, text: question, confirmLabel: `Sí, ${verb.toLowerCase()}`, danger: target.active,
+    }))) return;
     if (!(await changeActive(target, !target.active))) return;
-    setNotice(target.active
+    notifySuccess(target.active
       ? (target.storage === 'servidor' ? `«${target.name}» quedó desactivada.` : `«${target.name}» se quitó de este navegador.`)
       : `«${target.name}» volvió a estar activa.`);
   };
@@ -182,9 +188,10 @@ export function GeofencesPage() {
   // Cualquier geocerca se puede editar; una desactivada no está en el mapa, así que primero se activa
   const edit = async (target: LocationRow) => {
     if (target.active) { open(target, 'edit'); return; }
-    if (!window.confirm(`«${target.name}» está desactivada. Para editar su forma hay que activarla. ¿Activarla y editar?`)) return;
+    if (!(await askConfirmation({ title: `¿Activar «${target.name}» para editarla?`, confirmLabel: 'Activar y editar',
+      text: 'Está desactivada y no se ve en el mapa.' }))) return;
     if (!(await changeActive(target, true))) return;
-    setNotice(`«${target.name}» volvió a estar activa.`);
+    notifySuccess(`«${target.name}» volvió a estar activa.`);
     open(target, 'edit');
   };
 
@@ -237,6 +244,7 @@ export function GeofencesPage() {
         syncText={row?.kind === 'sede'
           ? (plantGeofenceSync.status === 'error' ? plantGeofenceSync.error ?? '' : SYNC_TEXT[plantGeofenceSync.status])
           : status === 'error' ? error ?? '' : SYNC_TEXT[status]}
+        mode={geofenceMode} onModeChange={handleGeofenceModeChange}
         onStart={handleStartGeofencePlacement} onCancelPlacement={handleCancelPlacement}
         onSave={(appearance) => {
           // Recién aquí se guarda en el servidor (nombre, datos y forma juntos)
@@ -293,7 +301,7 @@ export function GeofencesPage() {
       {content}
       <ImportLocationsDialog visible={importOpen} zonesOnServer={directory?.zones ?? false}
         onHide={() => setImportOpen(false)}
-        onImported={(created) => { setNotice(`Se importaron ${created} ${created === 1 ? 'ubicación' : 'ubicaciones'}.`); reload(); }} />
+        onImported={(created) => { notifySuccess(`Se importaron ${created} ${created === 1 ? 'ubicación' : 'ubicaciones'}.`); reload(); }} />
     </div>
   );
 }

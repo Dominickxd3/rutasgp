@@ -182,7 +182,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
       {row.editable && (
         <div className="ubicacion-ficha__actions">
           <button type="button" className="ubicaciones__primary" onClick={onEdit}>
-            <i className="pi pi-pencil" aria-hidden="true" /> Editar ubicación
+            <i className="pi pi-pencil" aria-hidden="true" /> Editar datos y forma
           </button>
           <button type="button" className={`ubicaciones__tool ${row.active ? 'is-danger' : ''}`} onClick={onToggleActive}>
             <i className={row.active ? 'pi pi-eye-slash' : 'pi pi-eye'} aria-hidden="true" /> {row.active ? 'Desactivar' : 'Activar'}

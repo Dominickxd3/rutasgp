@@ -1,10 +1,10 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import type { LocalOrderVehicle, ShipmentPage } from '../tipos/shipment.types';
-const key = import.meta.env.VITE_API_KEY?.trim();
 
 export async function getOrders<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}/orders/${path}`, { signal, cache: 'no-store',
-    headers: { Accept: 'application/json', ...(key ? { 'x-api-key': key } : {}) } });
+  const response = await apiFetch(`${API_BASE_URL}/orders/${path}`, { signal, cache: 'no-store',
+    headers: { Accept: 'application/json' } });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: unknown } | null;
     throw new Error(typeof body?.message === 'string' ? body.message

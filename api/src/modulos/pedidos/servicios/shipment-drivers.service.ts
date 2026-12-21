@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
+import { ERP_LINKED_SERVER } from '../consultas/erp-server';
 import type { Shipment } from '../tipos/shipment.types';
 
 interface DriverRow {
@@ -20,7 +21,7 @@ export class ShipmentDriversService {
     }
     const result = await sqlRequest(await this.database.pool, 15_000).query<DriverRow>(`
       SELECT id_nota,id_vehiculo,st_anulado,chofer,chofer_secundario
-      FROM OPENQUERY([10.10.1.3,1433],'
+      FROM OPENQUERY(${ERP_LINKED_SERVER},'
         SELECT id_nota,id_vehiculo,st_anulado,RTRIM(veh_Chofer) chofer,
           RTRIM(veh_Chofer2) chofer_secundario
         FROM dbGP_2024_GP.dbo.LO001030 WHERE id_nota IN (${ids.join(',')})');`);

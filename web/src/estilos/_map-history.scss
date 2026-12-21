@@ -87,82 +87,82 @@
 }
 
 .unit-popup {
-  width: 252px;
+  width: 256px;
+  color: $ink;
 }
 
 .unit-popup__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  // Espacio del botón de cerrar
+  padding-right: 34px;
+
+  > div { display: grid; gap: 2px; min-width: 0; }
+  strong { font-size: 1rem; font-weight: 700; }
 }
 
-.unit-popup__plate {
-  font-size: 0.98rem;
-  font-weight: 750;
-  letter-spacing: 0.01em;
+.unit-popup__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
 }
 
 .unit-popup__status {
-  padding: 2px 8px;
-  font-size: 0.63rem;
-  font-weight: 700;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #6b6b6b;
+  font-size: 0.76rem;
+  font-weight: 500;
 
-  &.is-on {
-    color: #15803d;
-    background: #dcfce7;
+  &::before {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
   }
 
-  &.is-off {
-    color: #4b4b4b;
-    background: #e2e2e2;
-  }
-}
-
-.unit-popup__client {
-  margin: 3px 0 10px;
-  font-size: 0.7rem;
-  color: $muted;
+  &.is-moving { color: #15803d; }
+  &.is-idle { color: #c2410c; }
+  &.is-offline { color: #dc2626; }
 }
 
 .unit-popup__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  margin: 0;
-  padding: 9px 0;
-  border-top: 1px solid #eeeeee;
-  border-bottom: 1px solid #eeeeee;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
 
-  div {
-    min-width: 0;
-  }
+  div { min-width: 0; padding: 8px; border: 1px solid $line; border-radius: 8px; }
 
   dt {
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #6b6b6b;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: $muted;
+    font-size: 0.7rem;
+    i { font-size: 0.72rem; }
   }
 
-  dd {
-    margin: 1px 0 0;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: #1f1f1f;
-  }
+  dd { margin: 3px 0 0; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 }
 
-.unit-popup__footer {
+.unit-popup__place {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 0.6rem;
-  font-variant-numeric: tabular-nums;
-  color: #6b6b6b;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 2px 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  i { color: $muted; font-size: 0.8rem; }
 }
 
 /* Historial de recorridos --------------------------------------------------- */

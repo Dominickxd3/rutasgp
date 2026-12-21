@@ -7,19 +7,23 @@ import { FleetMap } from './FleetMap';
 import { MapProviderSelector } from './MapProviderSelector';
 import { useAppState } from '../../../contexto/AppStateContext';
 import { MIN_POLYGON_VERTICES } from '../../../utilidades/geo';
+import { useFocusedDevice } from '../../celulares/hooks/focusedDevice.store';
 import { useMobileLive } from '../../celulares/hooks/useMobileLive';
 import { PhoneComparisonCard } from '../../celulares/componentes/PhoneComparisonCard';
 import { comparisonPoints, filterTracks, type VisibleTracks } from '../../celulares/utilidades/phone-comparison.utils';
 import { TripPlayer } from '../../recorridos/componentes/TripPlayer';
 import { tripFocus, useTripFocus } from '../../recorridos/hooks/tripFocus.store';
-import { buildTimeline, positionAt } from '../../recorridos/utilidades/trip-playback';
-import { buildGeofenceLabels } from '../../geocercas/utilidades/geofence-labels';
+import { buildTimeline, followRoad, positionAt } from '../../recorridos/utilidades/trip-playback';
+import { useUnitPlaces } from '../../flota/hooks/useUnitPlaces';
+import { buildGeofenceLabels, geofenceLabelPoint } from '../../geocercas/utilidades/geofence-labels';
 import { LocationsMapLegend } from '../../geocercas/componentes/LocationsMapLegend';
 import { locationCategory, resolveColor } from '../../geocercas/utilidades/location-category';
 import type { MapStyleCategory } from '../../geocercas/configuracion/map-styles.config';
 import type { LocationsMapBridge } from '../../geocercas/tipos/locations-map.types';
-import { geofenceContains, outline } from '../../geocercas/utilidades/geofence-overlap';
+import { outline } from '../../geocercas/utilidades/geofence-overlap';
+import { unitsBySede } from '../../geocercas/utilidades/units-by-area';
 import { useMapLayers } from '../hooks/useMapLayers';
+import { REVEAL_ZOOM } from '../mapa/map.config';
 import { mapModuleFromPath } from '../utilidades/map-layers';
 import { MapLayersMenu } from './MapLayersMenu';
 import { LegendRow, MapLegend } from './MapLegend';
@@ -59,6 +63,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
     handlePickPoint,
     handleDraftVertexMove,
     handleGeofenceChange,
+    geofenceMode,
     handleCancelPlacement,
     handleUndoDraftVertex,
     handleFinishPolygon,
@@ -67,6 +72,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
     mapStyles,
   } = useAppState();
 
+  const unitPlaces = useUnitPlaces();
   const location = useLocation();
   const isTripsRoute = location.pathname.startsWith('/monitoreo/recorridos');
   const isFleetRoute = location.pathname.startsWith('/monitoreo/flota');
@@ -102,23 +108,15 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   // Ocupación de cada sede: camiones dentro ahora (los celulares CEL- no cuentan)
   const sedeCounts = useMemo(() => {
     const trucks = units.filter((unit) => !unit.placa.toUpperCase().startsWith('CEL-'));
-    return new Map(geofences.filter((record) => mapCategory(record) === 'sede').map((record) => [record.id,
-      trucks.filter((unit) => geofenceContains(record.geometry, { latitude: unit.latitud, longitude: unit.longitud })).length]));
+    const sedes = geofences.filter((record) => mapCategory(record) === 'sede');
+    const inside = unitsBySede(trucks, sedes.map((record) => record.geometry));
+    return new Map(sedes.map((record) => [record.id, inside.get(record.geometry)?.length ?? 0]));
   }, [geofences, units]);
   const categoryCount = useMemo(() => {
     const counts: Record<MapStyleCategory, number> = { principal: 0, directo: 0, tercero: 0, sede: 0, zona: 0, sin_clasificar: 0 };
     for (const record of geofences) counts[mapCategory(record)] += 1;
     return counts;
   }, [geofences]);
-  // Ubicaciones y En vivo: marcador por geocerca (edificio para sedes, persona para clientes)
-  const showPlaceMarkers = (canEditGeofence || isFleetRoute) && !editingPerimeter;
-  const geofenceLabels = useMemo(
-    () => (showPlaceMarkers
-      ? buildGeofenceLabels(styledGeofences, focusedLocationId, styles, { counts: sedeCounts, named: layers.nombres })
-      : null),
-    [showPlaceMarkers, styledGeofences, focusedLocationId, styles, sedeCounts, layers.nombres],
-  );
-
   const filterSelectedTrip = layers.recorridos;
   const filterOtherTrips = layers.otrosVehiculos;
   const [followTruck, setFollowTruck] = useState(false);
@@ -132,7 +130,10 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   const comparedDevice = isTripsRoute ? phoneOverlay?.devices[0] ?? null : null;
   const tripsOverlay = useMemo(() => filterTracks(phoneOverlay, visibleTracks), [phoneOverlay, visibleTracks]);
   useEffect(() => setVisibleTracks({ phone: true, truck: true }), [comparedDevice?.deviceId]);
-  const mobileOverlay = isTripsRoute ? (layers.celulares ? tripsOverlay : null) : phonesEnabled ? mobileLive.data : null;
+  // Celulares GPS: solo la última posición del celular abierto (con su fecha si es antigua)
+  const focusedPhone = useFocusedDevice();
+  const mobileOverlay = focusedPhone ? focusedPhone.overlay
+    : isTripsRoute ? (layers.celulares ? tripsOverlay : null) : phonesEnabled ? mobileLive.data : null;
 
   const showLoadingOverlay = !hasLoaded;
   const showErrorOverlay = hasLoaded && units.length === 0 && error !== null;
@@ -154,6 +155,8 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
 
   // Si hay un camión/recorrido seleccionado, solo mostramos ese camión (a menos que se active "Otros recorridos")
   const displayedUnits = useMemo(() => {
+    // Con un celular abierto, junto a él solo queda su vehículo
+    if (focusedPhone) return units.filter((unit) => unit.placa === focusedPhone.plate);
     if (comparedDevice && !filterOtherTrips) {
       // La posición en vivo solo corresponde a la ruta si se compara el día de hoy
       const isLive = Date.now() - Date.parse(phoneOverlay?.to ?? '') < 10 * 60_000;
@@ -166,7 +169,16 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
       return matchingUnit ? [matchingUnit] : [];
     }
     return units;
-  }, [units, selectedTrip, filterOtherTrips, matchingUnit, comparedDevice, phoneOverlay?.to, visibleTracks.truck]);
+  }, [units, selectedTrip, filterOtherTrips, matchingUnit, comparedDevice, phoneOverlay?.to, visibleTracks.truck, focusedPhone]);
+
+  // Marcador por geocerca (edificio para sedes, persona para clientes), en todos los mapas.
+  // El contador solo cuando se ve toda la flota: junto a un único recorrido confundiría
+  const countingSedes = displayedUnits === units;
+  const geofenceLabels = useMemo(
+    () => (editingPerimeter ? null : buildGeofenceLabels(styledGeofences, focusedLocationId, styles,
+      { counts: countingSedes ? sedeCounts : undefined, named: layers.nombres })),
+    [editingPerimeter, styledGeofences, focusedLocationId, styles, countingSedes, sedeCounts, layers.nombres],
+  );
 
   // Auto-seguir la posición del camión en el mapa si está activo followTruck y se actualiza el GPS
   useEffect(() => {
@@ -177,7 +189,10 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   const phoneCoverage = history?.result.coverage?.coveredCuts ? history.result.coverage : null;
   // Parada elegida y posición del reproductor, compartidas con el panel de Recorridos
   const tripFocusState = useTripFocus();
-  const playbackTimeline = useMemo(() => (history ? buildTimeline(history.result) : null), [history]);
+  const playbackTimeline = useMemo(() => {
+    const timeline = history && buildTimeline(history.result);
+    return timeline && followRoad(timeline, history.result.roadSegments);
+  }, [history]);
   const playback = useMemo(
     () => (playbackTimeline && tripFocusState.playTime !== null ? positionAt(playbackTimeline, tripFocusState.playTime) : null),
     [playbackTimeline, tripFocusState.playTime],
@@ -233,6 +248,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
         geofences={drawnGeofences.map((item) => item.geometry)}
         geofenceRecords={drawnGeofences}
         geofence={canEditGeofence ? geofence : null}
+        geofenceKeepsBox={geofenceMode === 'box'}
         draftVertices={draftVertices}
         placingShape={placingShape}
         onPickPoint={handlePickPoint}
@@ -252,16 +268,20 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
         playback={playback}
         mobileLive={mobileOverlay}
         geofenceLabels={geofenceLabels}
+        unitPlaces={unitPlaces}
         onGeofenceLabelSelect={locationsBridge
           ? (id) => locationsBridge.send({ kind: 'open', id })
           : (id) => {
-            // En vivo: tocar la sede o el cliente acerca el mapa (los camiones se separan al caber)
             const record = geofences.find((item) => item.id === id);
             if (!record) return;
-            const points = outline(record.geometry);
-            const lng = points.reduce((sum, point) => sum + point.longitude, 0) / points.length;
-            const lat = points.reduce((sum, point) => sum + point.latitude, 0) / points.length;
-            mapRef.current?.zoomInAt?.([lng, lat]);
+            const position = geofenceLabelPoint(record.geometry);
+            // La sede acerca el mapa hasta que se ven sus camiones; las demás se acercan y muestran sus datos
+            if (countingSedes && mapCategory(record) === 'sede') {
+              mapRef.current?.zoomInAt?.([position.longitude, position.latitude], REVEAL_ZOOM);
+              return;
+            }
+            mapRef.current?.showPlaceInfo?.({ title: record.name || 'Geocerca', position,
+              detail: record.purpose === 'cliente' ? 'Ubicación de cliente' : record.sedeNombre || 'Zona' });
           }}
         mapProvider={baseMap.provider}
         onMapProviderFailure={baseMap.handleFailure}
@@ -285,8 +305,8 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
           {showVehicleLegend && (
             <div className={showLocationsLegend ? 'map-legend-box__section' : undefined}>
               {showLocationsLegend && <small>Vehículos</small>}
-              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--on" />} label="En circulación" />
-              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--off" />} label="Detenida" />
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--on" />} label="Motor encendido" />
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--off" />} label="Motor apagado" />
             </div>
           )}
           {showRouteLegend && (

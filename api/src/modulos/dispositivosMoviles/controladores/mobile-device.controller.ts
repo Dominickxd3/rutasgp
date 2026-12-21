@@ -7,6 +7,8 @@ import { MobileDeviceService } from '../servicios/mobile-device.service';
 import { MobileEventsService } from '../servicios/mobile-events.service';
 import { MobileTrackingService } from '../servicios/mobile-tracking.service';
 import { parseDeviceId, parseDeviceIdentity, parseLocationStates, parseMobileEventBatch, parseVehicleAssignment } from '../validaciones/mobile-device.validation';
+import { parseMobileDiagnostics } from '../validaciones/mobile-diagnostics.validation';
+import { MobileDiagnosticsService } from '../servicios/mobile-diagnostics.service';
 import { PhoneCompanionService } from '../servicios/phone-companion.service';
 import { MobileDeliveriesService, parseDeliveries } from '../servicios/mobile-deliveries.service';
 
@@ -21,6 +23,7 @@ export class MobileDeviceController {
     private readonly config: ConfigService,
     private readonly deliveriesService: MobileDeliveriesService,
     private readonly companions: PhoneCompanionService,
+    private readonly diagnostics: MobileDiagnosticsService,
   ) {}
 
   /** Usuario del token móvil, comprobando que el celular sea el mismo del login. */
@@ -75,6 +78,14 @@ export class MobileDeviceController {
     return this.eventsService.ingestLocationStates(parseLocationStates(body, session.deviceId));
   }
 
+  @Post('device/diagnostics')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Recibir el diagnóstico técnico del celular (batería, conexión, permisos, versión)' })
+  saveDiagnostics(@Body() body: unknown, @Headers('authorization') authorization?: string) {
+    const session = this.requireDeviceSession(authorization);
+    return this.diagnostics.save(session.deviceId, parseMobileDiagnostics(body));
+  }
+
   private requireDeviceSession(authorization?: string) {
     const [scheme, token] = (authorization ?? '').split(' ');
     const secret = this.config.get<string>('auth.secret', '');
@@ -89,6 +100,13 @@ export class MobileDeviceController {
   @ApiOperation({ summary: 'Celulares registrados y su camión asignado' })
   list() {
     return this.devices.list();
+  }
+
+  @Get('devices/:deviceId/activity')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Historial de asignaciones y avisos de un celular' })
+  activity(@Param('deviceId') deviceId: string) {
+    return this.diagnostics.activity(parseDeviceId(deviceId));
   }
 
   @Get('live')

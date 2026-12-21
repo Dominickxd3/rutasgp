@@ -49,6 +49,10 @@ export default () => {
       // Los celulares trabajan sin que nadie abra la app: el token dura 30 días y
       // la app lo renueva sola (POST /api/mobile/auth/refresh).
       tokenTtlHours: toInt(process.env.AUTH_TOKEN_TTL_HOURS, 720, 1),
+      // Sesión de la web: una jornada; después se vuelve a pedir la contraseña.
+      webTtlHours: toInt(process.env.AUTH_WEB_TTL_HOURS, 12, 1),
+      // WhatsApp de Sistemas para «¿Olvidaste tu contraseña?» (solo dígitos, con código de país).
+      supportWhatsapp: (process.env.SOPORTE_WHATSAPP ?? '').replace(/\D/g, ''),
       // Un token vencido aún puede renovarse durante este plazo (celular apagado
       // mucho tiempo). Pasado el plazo hay que iniciar sesión de nuevo.
       refreshGraceDays: toInt(process.env.AUTH_REFRESH_GRACE_DAYS, 90, 0),

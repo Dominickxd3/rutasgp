@@ -1,15 +1,15 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import { getOrders } from './shipments.service';
 import type { CandidatePage, ConfirmOrderLink } from '../tipos/order-links.types';
-const key = import.meta.env.VITE_API_KEY?.trim();
 
 export function fetchOrderCandidates(guideId: number, orderId: number | null, signal: AbortSignal) {
   return getOrders<CandidatePage>(`order-links/${guideId}${orderId ? `?orderId=${orderId}` : ''}`, signal);
 }
 
 async function post(path: string, body: unknown, signal: AbortSignal) {
-  const response = await fetch(`${API_BASE_URL}/orders/order-links/${path}`, {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(key ? { 'x-api-key': key } : {}) },
+  const response = await apiFetch(`${API_BASE_URL}/orders/order-links/${path}`, {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (!response.ok) {

@@ -26,8 +26,8 @@ export function SidebarUserProfile({
         type="button"
         className="sidebar-user-profile-collapsed"
         onClick={onClick}
-        title={`${profile.name} · ${profile.role} (Conectado hace ${connectionTime})`}
-        aria-label="Perfil de usuario y configuración"
+        data-pr-tooltip={`${profile.name} · ${profile.role}`}
+        aria-label={`Perfil de ${profile.name}`}
       >
         <div className="sidebar-user-avatar-box">
           {profile.avatarUrl ? (
@@ -39,7 +39,6 @@ export function SidebarUserProfile({
           ) : (
             <span className="sidebar-user-avatar-initials">{initials}</span>
           )}
-          <span className="sidebar-user-status-dot" />
         </div>
       </button>
     );

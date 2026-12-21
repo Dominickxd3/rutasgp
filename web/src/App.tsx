@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -6,22 +6,66 @@ import {
   Routes,
 } from 'react-router-dom';
 
-import { AppStateProvider } from './contexto/AppStateContext';
+import { AlertsHost } from './compartido/alertas/AlertsHost';
+import { AppStateProvider, useAppState } from './contexto/AppStateContext';
+import { LoadingScreen } from './modulos/acceso/componentes/LoadingScreen';
+import { SessionProvider, useSession } from './modulos/acceso/contexto/SessionContext';
+import { LoginPage } from './modulos/acceso/paginas/LoginPage';
+import { firstName } from './modulos/acceso/utilidades/person-name';
 import { AppLayout } from './plantilla/AppLayout';
 
 // Cada pantalla se descarga al abrirla, no todas al entrar.
 const FleetPage = lazy(() => import('./modulos/flota/paginas/FleetPage').then((page) => ({ default: page.FleetPage })));
 const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').then((page) => ({ default: page.TripsPage })));
-const HistoryPage = lazy(() => import('./modulos/historial/paginas/HistoryPage').then((page) => ({ default: page.HistoryPage })));
 const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
 const OrdersPage = lazy(() => import('./modulos/pedidos/paginas/OrdersPage').then((page) => ({ default: page.OrdersPage })));
 const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
 const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
 
+/** Tope de la pantalla de carga: si el GPS tarda más, la web ya muestra sus propios avisos. */
+const MAX_LOADING_MS = 10_000;
+
+/** Avisa cuando la flota ya respondió (con datos o con error). */
+function FirstLoadSignal({ onReady }: { onReady: () => void }) {
+  const { hasLoaded, error } = useAppState();
+  const ready = hasLoaded || Boolean(error);
+  useEffect(() => {
+    const timer = window.setTimeout(onReady, ready ? 0 : MAX_LOADING_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, onReady]);
+  return null;
+}
+
+/** Sin sesión solo existe la pantalla de ingreso; nada de la aplicación se monta ni consulta datos. */
+function SessionGate() {
+  const { user } = useSession();
+  const [ready, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
+  useEffect(() => { if (!user) setReady(false); }, [user]);
+
+  return (
+    <>
+      {user === null && <LoginPage />}
+      {user && <AppRoutes onReady={markReady} />}
+      <LoadingScreen visible={user === undefined || (Boolean(user) && !ready)} name={user ? firstName(user.fullName) : ''} />
+    </>
+  );
+}
+
 export default function App() {
+  return (
+    <SessionProvider>
+      <SessionGate />
+      <AlertsHost />
+    </SessionProvider>
+  );
+}
+
+function AppRoutes({ onReady }: { onReady: () => void }) {
   return (
     <BrowserRouter>
       <AppStateProvider>
+        <FirstLoadSignal onReady={onReady} />
         <Routes>
           <Route element={<AppLayout />}>
             <Route
@@ -35,7 +79,8 @@ export default function App() {
               />
               <Route path="flota" element={<FleetPage />} />
               <Route path="recorridos" element={<TripsPage />} />
-              <Route path="historial" element={<HistoryPage />} />
+              {/* Historial está integrado en Rutas y recorridos: los enlaces antiguos llevan ahí */}
+              <Route path="historial" element={<Navigate to="/monitoreo/recorridos" replace />} />
               <Route path="geocercas" element={<GeofencesPage />} />
               <Route path="celulares" element={<MobileDevicesPage />} />
             </Route>

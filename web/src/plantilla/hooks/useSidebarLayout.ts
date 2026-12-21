@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
-const COLLAPSED_KEY = 'gp.sidebar.collapsed';
+const COLLAPSED_KEY = 'gp.sidebar.angosto';
 
 function readCollapsed(): boolean {
-  try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; }
+  // Angosto por defecto; se recuerda lo que cada persona elija
+  try { return localStorage.getItem(COLLAPSED_KEY) !== '0'; } catch { return true; }
 }
 
 export function useSidebarLayout() {

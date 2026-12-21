@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 
+import { askConfirmation } from '../../../compartido/alertas/alerts.store';
 import { MAX_GEOFENCE_RADIUS, MIN_GEOFENCE_RADIUS } from '../../../utilidades/geo';
 import type { MapStyles } from '../configuracion/map-styles.config';
 import { searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
@@ -8,10 +9,19 @@ import type { GeofenceAppearance, GeofenceShape } from '../tipos/geofence.types'
 import type { LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
 import type { PlaceResult } from '../servicios/place-search.service';
+import type { ShapeMode } from '../utilidades/shape-mode';
 import { LocationStyleFields } from './LocationStyleFields';
 import { PlaceSearch } from './PlaceSearch';
 
 type Tool = 'box' | 'circle' | 'polygon';
+
+const MODES: Array<{ mode: ShapeMode; label: string; icon: string; help: string }> = [
+  { mode: 'box', label: 'Caja', icon: 'pi-stop',
+    help: 'Arrastra una esquina o un lado para cambiar el tamaño: siempre queda como rectángulo.' },
+  { mode: 'circle', label: 'Círculo', icon: 'pi-circle', help: 'Arrastra un punto del borde para cambiar el radio.' },
+  { mode: 'free', label: 'Libre', icon: 'pi-pencil',
+    help: 'Arrastra cada esquina por separado; un punto del medio agrega otra esquina.' },
+];
 
 interface Props {
   /** null = nueva ubicación. */
@@ -27,6 +37,9 @@ interface Props {
   isNew: boolean;
   /** La forma se movió y aún no se guarda. */
   geometryDirty: boolean;
+  /** Tipo de forma de la geocerca abierta. */
+  mode: ShapeMode | null;
+  onModeChange: (mode: ShapeMode) => void;
   onStart: (shape: GeofenceShape, appearance: GeofenceAppearance, asBox: boolean) => void;
   onCancelPlacement: () => void;
   onSave: (appearance: GeofenceAppearance) => void;
@@ -39,7 +52,7 @@ interface Props {
 
 /** Alta y edición: datos de la ubicación y forma (caja, círculo o dibujo libre) sobre el mapa. */
 export function LocationEditor({
-  row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
+  row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
   onGoToLocation, onGoToPlace,
 }: Props) {
   const [initial] = useState<GeofenceAppearance>(() => ({
@@ -61,10 +74,12 @@ export function LocationEditor({
   const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
   // Nada se guarda solo: hay cambios pendientes si se movió la forma o se tocó algún dato
   const dirty = geometryDirty || isNew || JSON.stringify(value) !== JSON.stringify(initial);
-  const back = () => {
-    if (row && dirty && !window.confirm(isNew
-      ? '¿Descartar la ubicación nueva? Todavía no se guardó.'
-      : 'Hay cambios sin guardar. ¿Salir y descartarlos? La geocerca vuelve a como estaba.')) return;
+  const back = async () => {
+    if (row && dirty && !(await askConfirmation({
+      danger: true, confirmLabel: 'Sí, descartar', cancelLabel: 'Seguir editando',
+      title: isNew ? '¿Descartar la ubicación nueva?' : '¿Descartar los cambios?',
+      text: isNew ? 'Todavía no se guardó.' : 'La geocerca vuelve a como estaba.',
+    }))) return;
     onBack();
   };
   const start = (tool: Tool) => onStart(tool === 'polygon' ? 'polygon' : 'circle', { ...value, name: value.name.trim() }, tool === 'box');
@@ -79,10 +94,25 @@ export function LocationEditor({
 
   return (
     <section className="ubicacion-ficha ubicacion-editor" aria-labelledby="editor-titulo">
-      <button type="button" className="ubicacion-ficha__back" onClick={back} disabled={placing !== null}>
+      <button type="button" className="ubicacion-ficha__back" onClick={() => void back()} disabled={placing !== null}>
         <i className="pi pi-arrow-left" aria-hidden="true" /> {row && !isNew ? 'Volver a la ficha' : 'Ubicaciones'}
       </button>
       <h2 id="editor-titulo">{row && !isNew ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
+
+      {row && (
+        <div className="ubicacion-editor__shape">
+          <span id="editor-forma">Forma en el mapa</span>
+          <div className="ubicacion-editor__tools" role="group" aria-labelledby="editor-forma">
+            {MODES.map((item) => (
+              <button key={item.mode} type="button" aria-pressed={mode === item.mode} disabled={mode === null}
+                onClick={() => { if (mode !== item.mode) onModeChange(item.mode); }}>
+                <i className={`pi ${item.icon}`} aria-hidden="true" /> {item.label}
+              </button>
+            ))}
+          </div>
+          <p role="status">{MODES.find((item) => item.mode === mode)?.help} Arrastra el centro para moverla entera.</p>
+        </div>
+      )}
 
       <div className="ubicacion-editor__field">
         <span>Buscar el lugar</span>
@@ -154,15 +184,8 @@ export function LocationEditor({
         </label>
       )}
 
-      <div className="ubicacion-editor__field">
-        <span>{row ? 'Forma' : 'Dibuja la forma en el mapa'}</span>
-        {row ? (
-          <p className="ubicacion-ficha__muted">
-            {row.geometry.shape === 'circle'
-              ? 'Arrastra el centro para moverla o el borde para cambiar el radio.'
-              : 'Arrastra los vértices para cambiar la forma; los puntos intermedios agregan vértices.'}
-          </p>
-        ) : (
+      {!row && <div className="ubicacion-editor__field">
+        <span>Dibuja la forma en el mapa</span>
           <div className="ubicacion-editor__tools" role="group" aria-label="Herramienta de dibujo">
             <button type="button" disabled={!valid || placing !== null} onClick={() => start('box')}>
               <i className="pi pi-stop" aria-hidden="true" /> Caja
@@ -174,8 +197,7 @@ export function LocationEditor({
               <i className="pi pi-pencil" aria-hidden="true" /> Dibujo
             </button>
           </div>
-        )}
-        {!row && !valid && <small>Escribe el nombre para habilitar las herramientas.</small>}
+        {!valid && <small>Escribe el nombre para habilitar las herramientas.</small>}
         {placing && (
           <p className="ubicacion-editor__placing" role="status">
             {placing === 'polygon' ? 'Haz clic en el mapa para cada vértice y pulsa Enter para terminar.'
@@ -183,7 +205,7 @@ export function LocationEditor({
             <button type="button" onClick={onCancelPlacement}>Cancelar</button>
           </p>
         )}
-      </div>
+      </div>}
 
       {overlaps.length > 0 && (
         <p className="ubicacion-ficha__warning" role="note">
@@ -198,7 +220,7 @@ export function LocationEditor({
             onClick={() => onSave({ ...value, name: value.name.trim() })}>
             <i className="pi pi-check" aria-hidden="true" /> Guardar cambios
           </button>
-          <button type="button" className="ubicaciones__secondary" onClick={back} disabled={placing !== null}>
+          <button type="button" className="ubicaciones__secondary" onClick={() => void back()} disabled={placing !== null}>
             {dirty ? 'Descartar' : 'Cerrar'}
           </button>
         </div>

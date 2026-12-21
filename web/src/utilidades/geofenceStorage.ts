@@ -91,32 +91,21 @@ function parseGeofence(value: unknown): Geofence | null {
   };
 }
 
+/** Sede mientras responde el servidor (y si no responde). La que vale es la de la base de datos. */
 export const DEFAULT_GRUPO_PECUARIO_GEOFENCES: GeofenceRecord[] = [
   {
     id: 'geofence-migrated',
-    name: 'Geocerca 1',
+    name: 'Grupo Pecuario',
     sedeNombre: 'Grupo Pecuario S.A.C.',
     geometry: {
       shape: 'polygon',
       vertices: [
-        { latitude: -11.97923037494553, longitude: -77.01358266169282 },
-        { latitude: -11.979850934147052, longitude: -77.01392686853356 },
-        { latitude: -11.98014535954674, longitude: -77.01345763588925 },
-        { latitude: -11.979505172626787, longitude: -77.01312269021957 },
-      ],
-    },
-  },
-  {
-    id: 'b78a83d4-5901-4287-8fa8-e71ff0e2aa5e',
-    name: 'Geocerca 2',
-    sedeNombre: 'Grupo Pecuario S.A.C.',
-    geometry: {
-      shape: 'polygon',
-      vertices: [
-        { latitude: -11.979937971634001, longitude: -77.01395908562407 },
-        { latitude: -11.98041475811931, longitude: -77.01427064843912 },
-        { latitude: -11.98076939900622, longitude: -77.01376480913024 },
-        { latitude: -11.980263553885905, longitude: -77.01340723357376 },
+        { latitude: -11.98040819865227, longitude: -77.01425991960305 },
+        { latitude: -11.980762839547793, longitude: -77.01375408029418 },
+        { latitude: -11.980256994415205, longitude: -77.01339583418543 },
+        { latitude: -11.979539281967712, longitude: -77.01295102884262 },
+        { latitude: -11.97915166098531, longitude: -77.01367922121736 },
+        { latitude: -11.979803049934011, longitude: -77.01405427346178 },
       ],
     },
   },
@@ -168,16 +157,9 @@ export function loadGeofences(): GeofenceRecord[] {
 
     if (raw) {
       const records = parseRecords(JSON.parse(raw) as unknown);
-      // Asegurar que ambas geocercas maestras de la sede estén presentes
-      const hasFirst = records.some((r) => r.id === 'geofence-migrated');
-      const hasSecond = records.some((r) => r.id === 'b78a83d4-5901-4287-8fa8-e71ff0e2aa5e');
-      if (!hasFirst || !hasSecond) {
-        const merged = [...records];
-        if (!hasFirst) merged.unshift(DEFAULT_GRUPO_PECUARIO_GEOFENCES[0]);
-        if (!hasSecond) merged.push(DEFAULT_GRUPO_PECUARIO_GEOFENCES[1]);
-        return merged;
-      }
-      return records;
+      // La sede siempre debe estar presente
+      return records.some((record) => record.id === 'geofence-migrated')
+        ? records : [...DEFAULT_GRUPO_PECUARIO_GEOFENCES, ...records];
     }
 
     const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -187,8 +169,7 @@ export function loadGeofences(): GeofenceRecord[] {
 
     if (legacy) {
       return [
-        { id: 'geofence-migrated', name: 'Geocerca 1', sedeNombre: 'Grupo Pecuario S.A.C.', geometry: legacy },
-        DEFAULT_GRUPO_PECUARIO_GEOFENCES[1],
+        { id: 'geofence-migrated', name: 'Grupo Pecuario', sedeNombre: 'Grupo Pecuario S.A.C.', geometry: legacy },
       ];
     }
 

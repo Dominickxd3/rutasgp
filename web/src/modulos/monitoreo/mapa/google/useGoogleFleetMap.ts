@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from 'react';
 
 import type { FleetUnit } from '../../../flota/tipos/fleet.types';
-import { FOCUS_ZOOM } from '../map.config';
-import type { FleetMapHandle, FleetMapProps } from '../map.types';
-import { getGoogleMap, type GoogleMapInstance } from './google-map-instance';
+import { FOCUS_ZOOM, REVEAL_ZOOM } from '../map.config';
+import type { FleetMapHandle, FleetMapProps, PlaceInfo } from '../map.types';
+import { closeBusinessInfo, getGoogleMap, type GoogleMapInstance } from './google-map-instance';
 
 /** Margen al encuadrar una ruta: deja libre la ficha inferior, que si no tapa al camión. */
 function routePadding(element: HTMLElement): google.maps.Padding {
@@ -36,8 +36,8 @@ function flyTo(map: google.maps.Map, lng: number, lat: number, minZoom: number):
  */
 export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetMapHandle>) {
   const {
-    units, onSelect, geofences, geofenceRecords, geofence, draftVertices, placingShape,
-    onPickPoint, onDraftVertexMove, onGeofenceChange, history, showGpsGaps, mobileLive = null, geofenceLabels = null, onGeofenceLabelSelect,
+    units, onSelect, geofences, geofenceRecords, geofence, geofenceKeepsBox = false, draftVertices, placingShape,
+    onPickPoint, onDraftVertexMove, onGeofenceChange, history, showGpsGaps, mobileLive = null, geofenceLabels = null, onGeofenceLabelSelect, unitPlaces,
     mapProvider = 'google', onMapProviderFailure, selectedStop = null, revealStop = false, onStopSelect, playback = null,
   } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -79,16 +79,17 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   useEffect(() => { gmap?.units.update(units); }, [gmap, units]);
 
   useEffect(() => {
-    gmap?.geofences.sync(geofences, geofenceRecords, geofence);
+    gmap?.geofences.sync(geofences, geofenceRecords, geofence, geofenceKeepsBox);
     // Los camiones separados no deben salirse de la geocerca donde están
     gmap?.units.setBoundaries([...geofences, ...(geofenceRecords ?? []).map((record) => record.geometry)]);
-  }, [gmap, geofences, geofenceRecords, geofence]);
+  }, [gmap, geofences, geofenceRecords, geofence, geofenceKeepsBox]);
 
   useEffect(() => {
     if (!gmap) return;
     gmap.placing = placingShape;
     gmap.geofences.setPlacing(placingShape !== null);
-    gmap.map.setOptions({ draggableCursor: placingShape ? 'crosshair' : null });
+    // Al dibujar, tocar un negocio también marca un punto
+    gmap.map.setOptions({ draggableCursor: placingShape ? 'crosshair' : null, clickableIcons: placingShape === null });
   }, [gmap, placingShape]);
 
   useEffect(() => {
@@ -97,12 +98,18 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
 
   useEffect(() => { gmap?.mobile.update(mobileLive); }, [gmap, mobileLive]);
 
+  useEffect(() => { if (unitPlaces) gmap?.units.setPlaces(unitPlaces); }, [gmap, unitPlaces]);
   useEffect(() => { gmap?.labels.sync(geofenceLabels); }, [gmap, geofenceLabels]);
+  // Sin íconos, o al abrir un recorrido, se cierra la información de la ubicación
+  const placeMarkersShown = geofenceLabels !== null;
+  const tripOpen = history !== null;
+  useEffect(() => { if (!placeMarkersShown || tripOpen) gmap?.geofences.closeInfo(); }, [gmap, placeMarkersShown, tripOpen]);
   // Sedes cuyo marcador ya dice cuántos vehículos hay dentro
   useEffect(() => {
-    const counted = new Set((geofenceLabels ?? []).filter((label) => label.count !== null).map((label) => label.id));
-    gmap?.units.setCountedAreas((geofenceRecords ?? []).filter((record) => counted.has(record.id)).map((record) => record.geometry));
-  }, [gmap, geofenceLabels, geofenceRecords]);
+    gmap?.units.setCountedAreas((geofenceLabels ?? []).filter((label) => label.count !== null).map((label) => label.area));
+  }, [gmap, geofenceLabels]);
+  const vehiclesShown = units.length > 0;
+  useEffect(() => { gmap?.labels.setVehiclesShown(vehiclesShown); }, [gmap, vehiclesShown]);
   const labelSelectRef = useRef(onGeofenceLabelSelect);
   labelSelectRef.current = onGeofenceLabelSelect;
   useEffect(() => { gmap?.labels.setOnSelect((id) => labelSelectRef.current?.(id)); }, [gmap]);
@@ -140,8 +147,12 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
 
   const focusUnit = useCallback((unit: FleetUnit, options?: { popup?: boolean }): void => {
     if (!gmap) return;
-    flyTo(gmap.map, unit.longitud, unit.latitud, FOCUS_ZOOM);
+    // Lo bastante cerca para verlo aunque esté dentro de una sede
+    flyTo(gmap.map, unit.longitud, unit.latitud, Math.max(FOCUS_ZOOM, REVEAL_ZOOM));
     gmap.units.select(unit.idUnidad);
+    closeBusinessInfo(gmap.map);
+    // Una sola ventana a la vez: la del vehículo reemplaza a la de la ubicación
+    gmap.geofences.closeInfo();
     if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
     if (options?.popup === false) { gmap.units.closePopup(); return; }
     focusTimerRef.current = window.setTimeout(() => {
@@ -172,7 +183,7 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   }, [gmap]);
 
   /** Encuadra un conjunto de puntos [lng, lat]; con uno solo, acerca el mapa a él. */
-  const fitPoints = useCallback((points: [number, number][]): void => {
+  const fitPoints = useCallback((points: [number, number][], maxZoom = 17): void => {
     if (!gmap || points.length === 0) return;
     if (points.length === 1) {
       flyTo(gmap.map, points[0][0], points[0][1], 16);
@@ -180,17 +191,31 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
     }
     gmap.map.fitBounds(boundsOf(points), routePadding(gmap.element));
     google.maps.event.addListenerOnce(gmap.map, 'idle', () => {
-      if ((gmap.map.getZoom() ?? 0) > 17) gmap.map.setZoom(17);
+      if ((gmap.map.getZoom() ?? 0) > maxZoom) gmap.map.setZoom(maxZoom);
     });
   }, [gmap]);
 
-  const zoomInAt = useCallback(([lng, lat]: [number, number]): void => {
+  const zoomInAt = useCallback(([lng, lat]: [number, number], minZoom = 0): void => {
     if (!gmap) return;
+    gmap.geofences.closeInfo();
     gmap.map.panTo({ lat, lng });
-    gmap.map.setZoom(Math.min(21, (gmap.map.getZoom() ?? 16) + 1));
+    gmap.map.setZoom(Math.min(21, Math.max(minZoom, (gmap.map.getZoom() ?? 16) + 1)));
   }, [gmap]);
 
-  useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt }),
-    [focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt]);
+  const showPlaceInfo = useCallback((info: PlaceInfo): void => {
+    if (!gmap) return;
+    // Desde lejos primero se acerca; si ya está cerca, el mapa no se mueve
+    if ((gmap.map.getZoom() ?? 0) < FOCUS_ZOOM) {
+      gmap.map.panTo({ lat: info.position.latitude, lng: info.position.longitude });
+      gmap.map.setZoom(FOCUS_ZOOM);
+    }
+    if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+    gmap.units.closePopup();
+    closeBusinessInfo(gmap.map);
+    gmap.geofences.showInfo(info);
+  }, [gmap]);
+
+  useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt, showPlaceInfo }),
+    [focusUnit, fitAll, resize, panTo, fitPoints, zoomInAt, showPlaceInfo]);
   return containerRef;
 }

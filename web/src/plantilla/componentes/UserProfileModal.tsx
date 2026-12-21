@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { askConfirmation, notify, notifyError, notifySuccess } from '../../compartido/alertas/alerts.store';
 import type { UserProfile } from '../tipos/user-profile.types';
 
 interface UserProfileModalProps {
@@ -10,8 +11,8 @@ interface UserProfileModalProps {
   profile: UserProfile;
   connectionTime: string;
   sessionStartTime: number;
-  onSave: (updated: Partial<UserProfile>) => void;
-  onLogout: () => void;
+  onSave: (updated: UserProfile) => void;
+  onLogout: () => Promise<void>;
 }
 
 export function UserProfileModal({
@@ -24,7 +25,7 @@ export function UserProfileModal({
   onLogout,
 }: UserProfileModalProps) {
   const [form, setForm] = useState<UserProfile>(profile);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleOpenFileInput = () => {
@@ -36,7 +37,7 @@ export function UserProfileModal({
     if (!file) return;
 
     if (file.size > 2 * 1024 * 1024) {
-      alert('La imagen no debe superar los 2 MB.');
+      notify({ tone: 'warning', title: 'La imagen es muy pesada', text: 'Elige una de hasta 2 MB.' });
       return;
     }
 
@@ -54,13 +55,23 @@ export function UserProfileModal({
     setForm((prev) => ({ ...prev, avatarUrl: '' }));
   };
 
+  const handleLogout = async () => {
+    onHide();
+    if (!(await askConfirmation({ title: '¿Cerrar sesión?', text: 'Tendrás que volver a ingresar para ver la flota.',
+      confirmLabel: 'Sí, salir' }))) return;
+    setLeaving(true);
+    try {
+      await onLogout();
+    } catch {
+      notifyError('No se pudo cerrar la sesión', 'Revisa tu conexión e intenta de nuevo.');
+      setLeaving(false);
+    }
+  };
+
   const handleSave = () => {
     onSave(form);
-    setSavedSuccess(true);
-    setTimeout(() => {
-      setSavedSuccess(false);
-      onHide();
-    }, 600);
+    notifySuccess('Perfil guardado');
+    onHide();
   };
 
   const sessionStartFormatted = new Date(sessionStartTime).toLocaleTimeString([], {
@@ -167,18 +178,16 @@ export function UserProfileModal({
             <InputText
               id="user-name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Ej. Juan Pérez"
+              readOnly
             />
           </div>
 
           <div className="profile-field">
-            <label htmlFor="user-role">Rol en la empresa</label>
+            <label htmlFor="user-role">Acceso</label>
             <InputText
               id="user-role"
               value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              placeholder="Ej. Coordinador de Distribución"
+              readOnly
             />
           </div>
 
@@ -225,12 +234,12 @@ export function UserProfileModal({
         <div className="profile-dialog-footer">
           <Button
             type="button"
-            label="Cerrar sesión"
+            label={leaving ? 'Cerrando…' : 'Cerrar sesión'}
+            disabled={leaving}
             icon="pi pi-sign-out"
             severity="danger"
             className="p-button-outlined p-button-sm"
-            onClick={onLogout}
-            title="Salir y reiniciar sesión"
+            onClick={handleLogout}
           />
 
           <div className="profile-dialog-footer-right">
@@ -243,8 +252,8 @@ export function UserProfileModal({
             />
             <Button
               type="button"
-              label={savedSuccess ? '¡Guardado!' : 'Guardar cambios'}
-              icon={savedSuccess ? 'pi pi-check' : 'pi pi-save'}
+              label="Guardar cambios"
+              icon="pi pi-save"
               className="p-button-primary p-button-sm"
               onClick={handleSave}
             />

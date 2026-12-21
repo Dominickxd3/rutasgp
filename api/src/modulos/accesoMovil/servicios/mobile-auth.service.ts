@@ -9,11 +9,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import sql from 'mssql/msnodesqlv8';
 
-import { GoogleTokenError, type ObtenerLlaves, verificarIdTokenGoogle } from '../../../comun/autenticacion/google-id-token';
+import type { ObtenerLlaves } from '../../../comun/autenticacion/google-id-token';
+import { identidadDeGoogle } from '../../../comun/autenticacion/google-login';
 import { signMobileToken, verifyMobileToken } from '../../../comun/autenticacion/mobile-token';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { AccountDeviceLinkService } from './account-device-link.service';
-import { LoginAttempts } from '../utilidades/login-attempts';
+import { LoginAttempts } from '../../../comun/autenticacion/login-attempts';
 import { MobileGoogleAccountsService } from './mobile-google-accounts.service';
 import type {
   MobileGoogleLoginInput,
@@ -115,29 +116,7 @@ export class MobileAuthService {
    * entra cuando un administrador la aprueba en la web (Celulares GPS).
    */
   async loginGoogle(input: MobileGoogleLoginInput, obtenerLlaves?: ObtenerLlaves): Promise<MobileLoginResult> {
-    if (!this.config.get<string>('auth.secret', '').trim()) {
-      throw new ServiceUnavailableException('El servidor no tiene AUTH_SECRET configurado. Avise al administrador.');
-    }
-    const clientIds = this.config.get<string[]>('auth.googleClientIds', []);
-    if (clientIds.length === 0) {
-      throw new ServiceUnavailableException('El acceso con Google no está configurado en el servidor (GOOGLE_CLIENT_IDS).');
-    }
-
-    let identidad;
-    try {
-      identidad = await verificarIdTokenGoogle(input.idToken, clientIds, obtenerLlaves);
-    } catch (error) {
-      if (error instanceof GoogleTokenError) throw new UnauthorizedException(error.message);
-      throw new ServiceUnavailableException('No se pudo validar la cuenta con Google. Intente de nuevo.');
-    }
-    if (!identidad.emailVerified) {
-      throw new ForbiddenException('El correo de esta cuenta de Google no está verificado.');
-    }
-    const dominios = this.config.get<string[]>('auth.googleAllowedDomains', []);
-    if (dominios.length > 0 && !dominios.includes(identidad.hostedDomain ?? '')) {
-      throw new ForbiddenException('Use su cuenta de Google corporativa.');
-    }
-
+    const identidad = await identidadDeGoogle(this.config, input.idToken, obtenerLlaves);
     const cuenta = await this.cuentas.registrarIntento(identidad, input.deviceId, input.deviceModel ?? null);
     if (cuenta.status === 'PENDIENTE') {
       throw new ForbiddenException(

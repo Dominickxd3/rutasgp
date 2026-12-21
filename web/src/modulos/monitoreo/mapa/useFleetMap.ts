@@ -40,7 +40,6 @@ import {
   UNIT_LAYER_ID,
 } from './map.config';
 import type { FleetMapHandle, FleetMapProps } from './map.types';
-import { mapRequest } from '../servicios/map-providers.service';
 import { useBaseMap } from './useBaseMap';
 import { useMapGeofences } from './useMapGeofences';
 import { addMobileLayers, hasMobileLayers, setMobileSources } from './mobile.layers';
@@ -175,7 +174,6 @@ export function useFleetMap(
     const map = new maplibregl.Map({
       container,
       style: mapConfig.styleUrl,
-      transformRequest: mapRequest,
       center: [mapConfig.center.longitude, mapConfig.center.latitude],
       zoom: mapConfig.zoom,
       pitch: mapConfig.pitch,
@@ -563,7 +561,7 @@ export function useFleetMap(
   }, []);
 
   /** Encuadra un conjunto de puntos [lng, lat]; con uno solo, acerca el mapa a él. */
-  const fitPoints = useCallback((points: [number, number][]): void => {
+  const fitPoints = useCallback((points: [number, number][], maxZoom = 17): void => {
     const map = mapRef.current;
     if (!map || points.length === 0) return;
     if (points.length === 1) {
@@ -572,7 +570,7 @@ export function useFleetMap(
     }
     const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
     points.forEach((point) => bounds.extend(point));
-    map.fitBounds(bounds, { padding: routePadding(map), maxZoom: 17, duration: 900 });
+    map.fitBounds(bounds, { padding: routePadding(map), maxZoom, duration: 900 });
   }, []);
 
   useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints }), [

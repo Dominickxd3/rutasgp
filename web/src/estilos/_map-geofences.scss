@@ -501,6 +501,7 @@
   align-items: center;
   font-family: $font-stack;
   pointer-events: none;
+  &[hidden] { display: none; }
 }
 
 .geofence-pin__marker {

@@ -3,8 +3,11 @@ import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlema
 import type { FleetUnit } from '../../../flota/tipos/fleet.types';
 import type { Geofence } from '../../../geocercas/tipos/geofence.types';
 import { geofenceContains } from '../../../geocercas/utilidades/geofence-overlap';
+import { unitsBySede } from '../../../geocercas/utilidades/units-by-area';
 import { spreadOverlapping, type LngLat, type SpreadPosition } from '../../utilidades/spread-markers';
+import type { UnitPlace } from '../../../flota/utilidades/unit-location.utils';
 import { buildPopupHtml, vehicleKind } from '../fleet.utils';
+import { REVEAL_ZOOM } from '../map.config';
 
 /** Hasta este zoom se agrupan; por encima, los que coinciden se separan (spiderfy). */
 const CLUSTER_MAX_ZOOM = 16;
@@ -67,14 +70,18 @@ const clusterRenderer: Renderer = {
 export class UnitLayer {
   private readonly markers = new Map<string, google.maps.Marker>();
   private readonly clusterer: MarkerClusterer;
-  private readonly popup = new google.maps.InfoWindow({ maxWidth: 300 });
+  private readonly popup = new google.maps.InfoWindow({ maxWidth: 300, pixelOffset: new google.maps.Size(0, -ICON_PX / 2) });
   private units = new Map<string, FleetUnit>();
+  private places = new Map<string, UnitPlace>();
   private activeId: string | null = null;
   private selectedId: string | null = null;
   /** Geocercas dentro de las cuales los vehículos separados no deben salirse. */
   private boundaries: Geofence[] = [];
   /** Geocercas cuyo marcador (edificio de la sede) ya muestra cuántos vehículos tiene. */
-  private countedAreas = new Set<Geofence>();
+  private countedAreas: Geofence[] = [];
+  /** Vehículos dentro de esas geocercas: no entran en la agrupación por cercanía. */
+  private inArea = new Map<Geofence, string[]>();
+  private clustered = new Set<google.maps.Marker>();
   /** Contadores de los grupos que no caben en su geocerca, por grupo. */
   private readonly badges = new Map<string, google.maps.Marker>();
 
@@ -85,16 +92,14 @@ export class UnitLayer {
       algorithm: new SuperClusterAlgorithm({ radius: 70, maxZoom: CLUSTER_MAX_ZOOM }),
     });
     this.popup.addListener('closeclick', () => { this.activeId = null; });
-    map.addListener('zoom_changed', () => this.spread());
+    map.addListener('zoom_changed', () => { this.spread(); this.refreshPopup(); });
   }
 
   update(units: FleetUnit[]): void {
     this.units = new Map(units.map((unit) => [unit.idUnidad, unit]));
-    const added: google.maps.Marker[] = [];
-    const removed: google.maps.Marker[] = [];
     for (const [id, marker] of this.markers) {
       if (this.units.has(id)) continue;
-      removed.push(marker);
+      if (!this.clustered.has(marker)) marker.setMap(null);
       this.markers.delete(id);
     }
     for (const unit of units) {
@@ -122,14 +127,35 @@ export class UnitLayer {
         if (current) this.onSelect(current);
       });
       this.markers.set(unit.idUnidad, marker);
-      added.push(marker);
     }
+    this.regroup();
+    this.refreshPopup();
+  }
+
+  /** Reparte los vehículos: los de una sede con contador, en ella; los demás, agrupados por cercanía. */
+  private regroup(): void {
+    this.inArea = new Map([...unitsBySede([...this.units.values()], this.countedAreas)]
+      .map(([area, units]) => [area, units.map((unit) => unit.idUnidad)]));
+    const inside = new Set([...this.inArea.values()].flat());
+    const next = new Set([...this.markers].filter(([id]) => !inside.has(id)).map(([, marker]) => marker));
+    const removed = [...this.clustered].filter((marker) => !next.has(marker));
+    const added = [...next].filter((marker) => !this.clustered.has(marker));
+    this.clustered = next;
     if (removed.length) this.clusterer.removeMarkers(removed, true);
-    if (added.length) this.clusterer.addMarkers(added, true);
+    // Oculto antes de ponerlo en el mapa, para que no parpadee fuera de su lugar
+    for (const id of inside) {
+      const marker = this.markers.get(id)!;
+      if (marker.getMap() === this.map) continue;
+      marker.setVisible(false);
+      marker.setMap(this.map);
+    }
+    if (added.length) {
+      added.forEach((marker) => marker.setMap(null));
+      this.clusterer.addMarkers(added, true);
+    }
     // Reagrupa una sola vez por actualización (no por camión)
     this.clusterer.render();
     this.spread();
-    this.refreshPopup();
   }
 
   /** Deja el vehículo elegido encima de los demás (y con su placa visible). */
@@ -148,16 +174,22 @@ export class UnitLayer {
     this.spread();
   }
 
-  /** Sedes con contador propio: ahí no se dibuja otro contador de camiones encima. */
+  /** Sedes con contador propio: sus camiones se ven al acercar; de lejos, solo el número de la sede. */
   setCountedAreas(areas: Geofence[]): void {
-    this.countedAreas = new Set(areas);
-    this.spread();
+    if (areas.length === this.countedAreas.length && areas.every((area, index) => area === this.countedAreas[index])) return;
+    this.countedAreas = areas;
+    this.regroup();
+  }
+
+  /** Sede, cliente o zona de cada vehículo, para su ventana. */
+  setPlaces(places: Map<string, UnitPlace>): void {
+    this.places = places;
+    this.refreshPopup();
   }
 
   showPopup(unit: FleetUnit): void {
     this.activeId = unit.idUnidad;
-    this.popup.setContent(buildPopupHtml(unit));
-    this.popup.setPosition({ lat: unit.latitud, lng: unit.longitud });
+    this.fillPopup(unit);
     this.popup.open({ map: this.map });
   }
 
@@ -177,6 +209,8 @@ export class UnitLayer {
   destroy(): void {
     this.popup.close();
     this.clusterer.clearMarkers();
+    for (const marker of this.markers.values()) marker.setMap(null);
+    this.clustered.clear();
     this.markers.clear();
     for (const badge of this.badges.values()) badge.setMap(null);
     this.badges.clear();
@@ -185,17 +219,18 @@ export class UnitLayer {
   /** Con zoom alto, reparte alrededor de su centro los vehículos que se tapan. */
   private spread(): void {
     const zoom = this.map.getZoom() ?? 0;
+    const inside = new Set([...this.inArea.values()].flat());
     const separated = zoom > CLUSTER_MAX_ZOOM
-      ? spreadOverlapping([...this.units.values()].map((unit) => ({
-        id: unit.idUnidad, position: { lng: unit.longitud, lat: unit.latitud },
-      })), zoom, 34, 44)
+      ? this.separate([...this.units.keys()].filter((id) => !inside.has(id)), zoom)
       : new Map<string, SpreadPosition>();
-    const collapsed = zoom < FREE_SPREAD_ZOOM ? this.overflowing(separated) : new Map<string, { ids: string[]; area: Geofence }>();
-    const hidden = new Set([...collapsed.values()].flatMap((group) => group.ids));
-    // En una sede con contador en su marcador, ese número reemplaza al de los camiones
-    this.syncBadges(new Map([...collapsed]
-      .filter(([, group]) => !this.countedAreas.has(group.area))
-      .map(([leader, group]) => [leader, group.ids])), zoom);
+    const collapsed = zoom < FREE_SPREAD_ZOOM ? this.overflowing(separated) : new Map<string, string[]>();
+    const hidden = new Set([...collapsed.values()].flat());
+    this.syncBadges(collapsed, zoom);
+    // Cada sede por separado, para no mezclar los camiones de dos sedes vecinas
+    for (const ids of this.inArea.values()) {
+      if (zoom < REVEAL_ZOOM) ids.forEach((id) => hidden.add(id));
+      else this.separate(ids, zoom).forEach((position, id) => separated.set(id, position));
+    }
     for (const [id, marker] of this.markers) {
       const unit = this.units.get(id);
       if (!unit) continue;
@@ -215,11 +250,15 @@ export class UnitLayer {
     }
   }
 
+  private separate(ids: string[], zoom: number): Map<string, SpreadPosition> {
+    return spreadOverlapping(ids.map((id) => ({ id, position: this.realPosition(id) })), zoom, 34, 44);
+  }
+
   /** Grupos separados que se saldrían de la geocerca donde están: grupo → ids. */
-  private overflowing(separated: Map<string, SpreadPosition>): Map<string, { ids: string[]; area: Geofence }> {
+  private overflowing(separated: Map<string, SpreadPosition>): Map<string, string[]> {
     const groups = new Map<string, string[]>();
     for (const [id, position] of separated) groups.set(position.leader, [...(groups.get(position.leader) ?? []), id]);
-    const result = new Map<string, { ids: string[]; area: Geofence }>();
+    const result = new Map<string, string[]>();
     for (const [leader, ids] of groups) {
       const center = this.centerOf(ids);
       const area = this.boundaries.find((geofence) => geofenceContains(geofence, { latitude: center.lat, longitude: center.lng }));
@@ -228,7 +267,7 @@ export class UnitLayer {
         const shown = separated.get(id)!;
         return geofenceContains(area, { latitude: shown.lat, longitude: shown.lng });
       });
-      if (!fits) result.set(leader, { ids, area });
+      if (!fits) result.set(leader, ids);
     }
     return result;
   }
@@ -287,7 +326,12 @@ export class UnitLayer {
     if (!this.activeId) return;
     const unit = this.units.get(this.activeId);
     if (!unit) { this.closePopup(); return; }
-    this.popup.setContent(buildPopupHtml(unit));
-    this.popup.setPosition({ lat: unit.latitud, lng: unit.longitud });
+    this.fillPopup(unit);
+  }
+
+  /** Se abre sobre el ícono tal como se ve: en una sede llena, separado de los demás. */
+  private fillPopup(unit: FleetUnit): void {
+    this.popup.setContent(buildPopupHtml(unit, this.places.get(unit.idUnidad)));
+    this.popup.setPosition(this.markers.get(unit.idUnidad)?.getPosition() ?? { lat: unit.latitud, lng: unit.longitud });
   }
 }

@@ -1,0 +1,36 @@
+/* Movimiento de la aplicación: corto, solo opacidad y desplazamiento, y apagado para quien lo pide */
+
+@media (prefers-reduced-motion: no-preference) {
+  // Al cambiar de módulo, la pantalla nueva entra; el mapa no se toca
+  .app-content-panel > * { animation: motion-enter 0.32s cubic-bezier(0.22, 0.75, 0.3, 1) backwards; }
+
+  .app-sidebar { transition: width 0.2s ease, flex-basis 0.2s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1); }
+  .sidebar-nav__item { transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease; }
+  .sidebar-nav__item:active, .sidebar-brand__toggle:active { transform: scale(0.94); }
+  .sidebar-nav__item:hover .sidebar-nav__icon { animation: motion-nudge 0.35s ease; }
+  .sidebar-nav__label, .sidebar-brand__info, .sidebar-user-details { animation: motion-fade 0.25s 0.06s ease backwards; }
+  .sidebar-tooltip { animation: motion-fade 0.12s ease; }
+
+  // Tarjetas de la cabecera: entran una tras otra y el número salta cuando cambia
+  .fleet-overview__cards > * { animation: motion-enter 0.4s cubic-bezier(0.22, 0.75, 0.3, 1) backwards; }
+  @for $i from 2 through 5 {
+    .fleet-overview__cards > :nth-child(#{$i}) { animation-delay: ($i - 1) * 0.05s; }
+  }
+  .fleet-stat { transition: border-color 0.15s ease, box-shadow 0.15s ease, translate 0.18s ease; }
+  .fleet-stat:hover { translate: 0 -2px; }
+  .fleet-stat strong { animation: motion-tick 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .fleet-overview__track i { transition: width 0.6s ease; }
+
+  .vehicle-row .vehicle-row__go { transition: transform 0.18s ease; }
+  .vehicle-row:hover .vehicle-row__go { transform: translateX(3px); }
+
+  .p-button:not(:disabled):active, .dispatch-btn:not(:disabled):active { transform: scale(0.97); }
+
+  // Google ubica la ventana con transform: solo se anima la opacidad
+  .gm-style-iw-c { animation: motion-fade 0.2s ease; }
+}
+
+@keyframes motion-enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes motion-fade { from { opacity: 0; } }
+@keyframes motion-nudge { 40% { transform: translateY(-2px) scale(1.08); } }
+@keyframes motion-tick { from { opacity: 0.3; transform: translateY(6px); } }

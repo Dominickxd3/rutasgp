@@ -111,6 +111,24 @@ export class MobileGoogleAccountsService {
     return aCuenta(row);
   }
 
+  /** Cuenta ya registrada, sin modificar nada. */
+  async buscarPorSub(sub: string): Promise<CuentaGoogle | null> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('sub', sql.VarChar(64), sub.slice(0, 64))
+      .query<CuentaRow>(`${SELECT_CUENTAS} WHERE c.google_sub = @sub;`);
+    return result.recordset[0] ? aCuenta(result.recordset[0]) : null;
+  }
+
+  /** Cuenta aprobada con rol de administrador, por correo. */
+  async buscarAdministrador(correo: string): Promise<CuentaGoogle | null> {
+    const pool = await this.database.pool;
+    const result = await pool.request()
+      .input('correo', sql.VarChar(150), correo.slice(0, 150))
+      .query<CuentaRow>(`${SELECT_CUENTAS} WHERE c.correo = @correo AND c.estado = 'APROBADA' AND c.rol = 'ADMIN';`);
+    return result.recordset[0] ? aCuenta(result.recordset[0]) : null;
+  }
+
   async list(): Promise<CuentaGoogle[]> {
     const pool = await this.database.pool;
     const result = await pool.request().query<CuentaRow>(`

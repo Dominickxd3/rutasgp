@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { signMobileToken } from '../autenticacion/mobile-token';
+import { signWebSession, WEB_SESSION_COOKIE } from '../autenticacion/web-session';
 import { ApiKeyGuard } from './api-key.guard';
 
 const guard = new ApiKeyGuard(
@@ -20,9 +21,20 @@ const token = signMobileToken({ sub: 'x', name: 'X', deviceId: 'abc', exp: Date.
 test('el token del celular solo abre sus propias rutas, con o sin parámetros', () => {
   const bearer = { authorization: `Bearer ${token}` };
   assert.equal(allowed('POST', '/api/mobile/positions/batch', bearer), true);
+  assert.equal(allowed('POST', '/api/mobile/device/diagnostics', bearer), true);
+  assert.equal(allowed('POST', '/api/mobile/device/diagnostics', {}), false);
   assert.equal(allowed('GET', '/api/mobile/device/config?version=3', bearer), true);
   assert.equal(allowed('GET', '/api/trips', bearer), false);
   assert.equal(allowed('GET', '/api/trips?x=/api/mobile/device/config', bearer), false);
+});
+
+test('la sesión de la web abre la API y pone el nombre real en la auditoría', () => {
+  const session = signWebSession({ username: 'jperez', name: 'Pérez, Juan', expiresAt: Date.now() + 60_000 }, 'secreto');
+  const headers: Record<string, string> = { cookie: `${WEB_SESSION_COOKIE}=${session}`, 'x-usuario': 'Otra persona' };
+  assert.equal(allowed('GET', '/api/trips', headers), true);
+  assert.equal(headers['x-usuario'], 'Pérez, Juan');
+  assert.equal(allowed('GET', '/api/trips', { cookie: `${WEB_SESSION_COOKIE}=falsa.firma` }), false);
+  assert.equal(allowed('GET', '/api/trips', { cookie: `${WEB_SESSION_COOKIE}=${token}` }), false);
 });
 
 test('sin clave no se entra y con la clave correcta sí', () => {

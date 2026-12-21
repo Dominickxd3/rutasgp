@@ -3,6 +3,7 @@ import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { Message } from 'primereact/message';
 
+import { askConfirmation, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import {
   fetchGoogleAccounts,
   setGoogleAccountStatus,
@@ -54,7 +55,6 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -78,10 +78,10 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
 
   const change = async (account: GoogleAccount, status: GoogleAccountStatus, role?: GoogleAccountRole) => {
     if (status === 'RECHAZADA' && account.status === 'APROBADA'
-        && !window.confirm(`¿Quitar el acceso de ${account.email}? Su sesión dejará de renovarse.`)) return;
+        && !(await askConfirmation({ danger: true, title: '¿Quitar el acceso?', confirmLabel: 'Sí, quitar',
+          text: `${account.email} ya no podrá entrar y su sesión dejará de renovarse.` }))) return;
     setSavingId(account.id);
     setError(null);
-    setNotice(null);
     try {
       const updated = await setGoogleAccountStatus(account.id, status, role);
       setAccounts((current) => {
@@ -90,10 +90,10 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
         return next;
       });
       const rolTexto = roleOptions.find((option) => option.value === updated.role)?.label ?? updated.role;
-      setNotice(role && status === account.status
+      notifySuccess('Cambio guardado', role && status === account.status
         ? `${updated.email} ahora entra como ${rolTexto}. Se aplica la próxima vez que ingrese con Google.`
         : status === 'APROBADA'
-        ? `${updated.email} aprobada como ${rolTexto}. Ya puede ingresar con Google en la app.`
+        ? `${updated.email} aprobada como ${rolTexto}. Ya puede ingresar con Google.`
         : status === 'RECHAZADA' ? `${updated.email} no tendrá acceso.` : `${updated.email} volvió a pendiente.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el cambio.');
@@ -107,7 +107,6 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
   return (
     <div className="fleet-panel__list" role="list" aria-label="Cuentas de Google">
       {error && <Message severity="error" text={error} className="device-panel__message" />}
-      {notice && <Message severity="success" text={notice} className="device-panel__message" />}
 
       {loading && accounts.length === 0 ? (
         <div className="fleet-panel__loading">
@@ -140,13 +139,14 @@ export function GoogleAccountsList({ hidden, onPendingChange, onAssignTruck }: P
             </div>
 
             <label className="device-card__role">
-              <span>Rol en la app</span>
+              <span>Rol</span>
               <Dropdown value={account.role} options={roleOptions} disabled={savingId !== null}
-                aria-label={`Rol de ${account.email} en la app`}
-                onChange={(event) => {
+                aria-label={`Rol de ${account.email} `}
+                onChange={async (event) => {
                   const role = event.value as GoogleAccountRole;
                   if (role === account.role) return;
-                  if (role === 'ADMIN' && !window.confirm(`¿Dar acceso de Administrador a ${account.email}? Podrá abrir la configuración técnica de la app.`)) return;
+                  if (role === 'ADMIN' && !(await askConfirmation({ title: '¿Dar acceso de Administrador?', confirmLabel: 'Sí, dar acceso',
+                    text: `${account.email} podrá entrar a esta web, ver y cambiar todo, y abrir la configuración técnica de la app.` }))) return;
                   void change(account, account.status, role);
                 }} />
             </label>

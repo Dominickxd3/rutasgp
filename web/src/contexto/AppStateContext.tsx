@@ -31,6 +31,7 @@ import type {
   GeofenceShape,
   GeofenceAppearance,
 } from '../modulos/geocercas/tipos/geofence.types';
+import { convertShape, keepRectangle, shapeMode, type ShapeMode } from '../modulos/geocercas/utilidades/shape-mode';
 import { validGeofenceColor } from '../modulos/geocercas/utilidades/geofence-appearance.utils';
 import type { HistoryVisualization } from '../modulos/historial/tipos/history.types';
 import type { TripRecord } from '../modulos/recorridos/tipos/trip.types';
@@ -52,10 +53,12 @@ interface AppStateValue {
   selectedGeofenceId: string | null;
   selectedGeofenceRecord: GeofenceRecord | null;
   geofence: Geofence | null;
+  /** Cómo se edita la geocerca seleccionada (caja, círculo o libre). */
+  geofenceMode: ShapeMode | null;
+  handleGeofenceModeChange: (mode: ShapeMode) => void;
   placingShape: GeofenceShape | null;
   draftVertices: LatLng[];
   unitsInsideGeofence: number;
-  unitsInsideSede: number;
   geofenceArea: number;
 
   history: HistoryVisualization | null;
@@ -148,6 +151,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     () => selectedGeofenceRecord?.geometry ?? null,
     [selectedGeofenceRecord],
   );
+  /** Geocerca en la que se eligió «Libre» aunque hoy tenga forma de caja. */
+  const [freeCornersId, setFreeCornersId] = useState<string | null>(null);
+  const geofenceMode = geofence ? shapeMode(geofence, freeCornersId === selectedGeofenceId) : null;
 
   const focusUnit = useCallback((unit: FleetUnit, options?: { popup?: boolean }): void => {
     setSelectedUnit(unit);
@@ -247,21 +253,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const handleGeofenceChange = useCallback(
     (next: Geofence): void => {
       setGeofences((current) =>
-        current.map((item) =>
-          item.id === selectedGeofenceId
-            ? {
-                ...item,
-                geometry:
-                  next.shape === 'circle'
-                    ? { ...next, radius: clampGeofenceRadius(next.radius) }
-                    : next,
-              }
-            : item,
-        ),
+        current.map((item) => {
+          if (item.id !== selectedGeofenceId) return item;
+          if (next.shape === 'circle') return { ...item, geometry: { ...next, radius: clampGeofenceRadius(next.radius) } };
+          // Una caja sigue siendo un rectángulo aunque se mueva una sola esquina
+          const { geometry } = item;
+          const boxed = geometry.shape === 'polygon' && shapeMode(geometry, freeCornersId === item.id) === 'box';
+          return { ...item, geometry: boxed ? { ...next, vertices: keepRectangle(geometry.vertices, next.vertices) } : next };
+        }),
       );
     },
-    [selectedGeofenceId],
+    [selectedGeofenceId, freeCornersId],
   );
+
+  const handleGeofenceModeChange = useCallback((mode: ShapeMode): void => {
+    setFreeCornersId(mode === 'free' ? selectedGeofenceId : null);
+    setGeofences((current) => current.map((item) => (item.id === selectedGeofenceId
+      ? { ...item, geometry: convertShape(item.geometry, mode) } : item)));
+  }, [selectedGeofenceId]);
 
   const handleGeofenceRadiusChange = useCallback(
     (radius: number | null | undefined): void => {
@@ -407,32 +416,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }).length;
   }, [geofence, units]);
 
-  const unitsInsideSede = useMemo(() => {
-    const sedeGeofences = geofences.filter(
-      (item) => item.sedeNombre === 'Grupo Pecuario S.A.C.',
-    );
-    if (sedeGeofences.length === 0) {
-      return 0;
-    }
-    return units.filter((unit) => {
-      const point: LatLng = {
-        latitude: unit.latitud,
-        longitude: unit.longitud,
-      };
-      return sedeGeofences.some((item) =>
-        item.geometry.shape === 'polygon'
-          ? polygonContains(point, item.geometry.vertices)
-          : distanceMeters(
-              {
-                latitude: item.geometry.latitude,
-                longitude: item.geometry.longitude,
-              },
-              point,
-            ) <= item.geometry.radius,
-      );
-    }).length;
-  }, [geofences, units]);
-
   const geofenceArea = useMemo(
     () =>
       geofence?.shape === 'polygon'
@@ -453,10 +436,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       selectedGeofenceId,
       selectedGeofenceRecord,
       geofence,
+      geofenceMode,
+      handleGeofenceModeChange,
       placingShape,
       draftVertices,
       unitsInsideGeofence,
-      unitsInsideSede,
       geofenceArea,
       history,
       setHistory,
@@ -501,10 +485,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       selectedGeofenceId,
       selectedGeofenceRecord,
       geofence,
+      geofenceMode,
+      handleGeofenceModeChange,
       placingShape,
       draftVertices,
       unitsInsideGeofence,
-      unitsInsideSede,
       geofenceArea,
       history,
       showGpsGaps,

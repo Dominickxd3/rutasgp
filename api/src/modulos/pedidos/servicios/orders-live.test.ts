@@ -18,7 +18,7 @@ test('rechaza filtros inválidos e identificadores que podrían alterar SQL', ()
 test('OPENQUERY proyecta ambos resultados sin SELECT * ni escrituras', () => {
   for (const query of [liveHeadersQuery({from:'20261105',until:'20261106',after:0}),liveDetailsQuery([1,2])]) {
     const wrapped = throughLinkedServer(query);
-    assert.match(wrapped,/OPENQUERY\(\[10\.10\.1\.3,1433\]/);
+    assert.match(wrapped,/OPENQUERY\(\[10\.10\.1\.3,8670\]/);
     assert.doesNotMatch(wrapped,/\b(?:INSERT|UPDATE|DELETE|MERGE|ALTER|DROP)\b|SELECT\s+\*/i);
     assert.doesNotMatch(wrapped,/r\.undefined/);
   }

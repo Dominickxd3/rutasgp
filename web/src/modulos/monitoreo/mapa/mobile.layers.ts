@@ -39,6 +39,7 @@ const QUALITY_OPACITY: maplibregl.ExpressionSpecification = [
  * asignado; si no tiene, el nombre del dispositivo (marca y modelo).
  */
 export function phoneLabel(device: MobileLiveResult['devices'][number]): string {
+  if (device.mapLabel) return device.mapLabel;
   if (device.assignedPlate) return `Celular · ${device.assignedPlate}`;
   const model = device.model?.replace(/\s*\(Android[^)]*\)\s*$/i, '').trim();
   return model || device.phone?.plate || device.deviceId.slice(0, 8);
@@ -118,7 +119,7 @@ export function mobileCollections(data: MobileLiveResult | null): { trails: Coll
     if (device.phone?.last) {
       points.push({
         type: 'Feature',
-        properties: { kind: 'phone', label },
+        properties: { kind: 'phone', label, opacity: device.stale ? 0.5 : 1 },
         geometry: { type: 'Point', coordinates: [device.phone.last.longitude, device.phone.last.latitude] },
       });
     }
@@ -198,7 +199,7 @@ export function addMobileLayers(map: MapLibreMap): void {
       'text-offset': [0, 0.3],
       'text-allow-overlap': true,
     },
-    paint: { 'text-color': '#111827', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 },
+    paint: { 'icon-opacity': ['get', 'opacity'], 'text-color': '#111827', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 },
   });
 }
 

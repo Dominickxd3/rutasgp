@@ -1,7 +1,7 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import type { FleetSnapshot } from '../tipos/fleet.types';
 
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-const configuredApiKey = import.meta.env.VITE_API_KEY?.trim();
 
 export const API_BASE_URL = (
   configuredBaseUrl && configuredBaseUrl.length > 0
@@ -57,12 +57,11 @@ export async function fetchFleet(
   let response: Response;
 
   try {
-    response = await fetch(url, {
+    response = await apiFetch(url, {
       signal,
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
-        ...(configuredApiKey ? { 'x-api-key': configuredApiKey } : {}),
       },
     });
   } catch (error) {

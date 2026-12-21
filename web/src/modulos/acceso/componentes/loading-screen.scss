@@ -1,0 +1,48 @@
+@use '../../../estilos/tokens' as *;
+
+/* Misma pantalla de carga que Boletas RRHH */
+
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: $surface;
+  text-align: center;
+  transition: opacity 0.3s;
+
+  &.is-leaving { opacity: 0; pointer-events: none; }
+}
+
+.loading-screen__logo { object-fit: contain; animation: loading-pulse 1.6s ease-in-out infinite; }
+.loading-screen__title { margin: 20px 0 0; font-size: 1.125rem; font-weight: 700; color: $ink; }
+.loading-screen__text { margin: 6px 0 0; font-size: 0.875rem; color: $muted; }
+
+.loading-screen__track {
+  width: 224px;
+  height: 4px;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: $soft;
+
+  span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: inherit;
+    background: $ink;
+    animation: loading-advance 1.3s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-pulse { 50% { transform: scale(1.06); } }
+@keyframes loading-advance { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen__logo, .loading-screen__track span { animation: none; }
+}

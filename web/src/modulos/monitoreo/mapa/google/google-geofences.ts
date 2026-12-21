@@ -1,16 +1,22 @@
 import { clampGeofenceRadius, type LatLng } from '../../../../utilidades/geo';
 import type { Geofence, GeofenceRecord } from '../../../geocercas/tipos/geofence.types';
+import type { PlaceInfo } from '../map.types';
+import { BoxHandles } from './google-box-handles';
 import { geofenceAppearance } from '../../../geocercas/utilidades/geofence-appearance.utils';
 
 const DRAFT_COLOR = '#f59e0b';
 /** Tras soltar un vértice o el borde, se espera esto antes de avisar el cambio (una sola vez). */
 const COMMIT_DELAY_MS = 200;
+/** Alto del ícono: la información se abre encima, sin taparlo. */
+const PIN_HEIGHT_PX = 38;
 
 type Shape = google.maps.Polygon | google.maps.Circle;
 
 interface Entry {
   shape: Shape;
   signature: string;
+  /** Último estilo aplicado: repetirlo en cada actualización de la flota cortaría el arrastre. */
+  applied: string;
   record?: GeofenceRecord;
 }
 
@@ -36,6 +42,7 @@ export class GeofenceLayer {
   private dragging = false;
   private commitTimer: number | undefined;
   private placing = false;
+  private readonly boxHandles: BoxHandles;
   private draftLine: google.maps.Polyline;
   private draftArea: google.maps.Polygon;
   private draftMarkers: google.maps.Marker[] = [];
@@ -46,11 +53,14 @@ export class GeofenceLayer {
     private readonly onChange: (geofence: Geofence) => void,
     private readonly onDraftVertexMove: (index: number, point: LatLng) => void,
   ) {
+    this.boxHandles = new BoxHandles(map, (polygon, vertices) => this.previewBox(polygon, vertices), () => {
+      if (this.selectedKey) this.scheduleCommit(this.selectedKey);
+    });
     this.draftLine = new google.maps.Polyline({ map, clickable: false, strokeColor: DRAFT_COLOR, strokeWeight: 2.2, zIndex: 30 });
     this.draftArea = new google.maps.Polygon({ map, clickable: false, strokeOpacity: 0, fillColor: DRAFT_COLOR, fillOpacity: 0.1, zIndex: 29 });
   }
 
-  sync(geofences: Geofence[], records: GeofenceRecord[] | undefined, selected: Geofence | null): void {
+  sync(geofences: Geofence[], records: GeofenceRecord[] | undefined, selected: Geofence | null, keepBox = false): void {
     const seen = new Set<string>();
     let nextSelected: string | null = null;
     geofences.forEach((geofence, index) => {
@@ -66,16 +76,27 @@ export class GeofenceLayer {
       this.entries.delete(key);
     }
     this.selectedKey = nextSelected;
+    if (!nextSelected) this.boxHandles.hide();
     for (const [key, entry] of this.entries) {
       const editable = key === this.selectedKey;
-      entry.shape.setOptions({ editable, draggable: editable, clickable: !this.placing, zIndex: editable ? 20 : 10 });
+      const color = geofenceAppearance(entry.record).color;
+      const boxed = editable && keepBox && entry.shape instanceof google.maps.Polygon && entry.shape.getPath().getLength() === 4;
+      if (boxed && !this.placing) this.boxHandles.show(entry.shape as google.maps.Polygon, color);
+      else if (editable) this.boxHandles.hide();
+      const applied = [color, editable, boxed, this.placing].join();
+      if (entry.applied === applied) continue;
+      entry.applied = applied;
+      entry.shape.setOptions({
+        editable: editable && !boxed, draggable: editable, clickable: editable && !this.placing, zIndex: editable ? 20 : 10,
+        strokeColor: color, strokeWeight: editable ? 4 : 2.5, fillColor: color, fillOpacity: editable ? 0.22 : 0.12,
+      });
     }
   }
 
-  /** Mientras se dibuja, las figuras no capturan los clics (el clic va al mapa). */
+  /** Solo la que se edita captura clics (para arrastrarla), y no mientras se dibuja otra. */
   setPlacing(placing: boolean): void {
     this.placing = placing;
-    for (const entry of this.entries.values()) entry.shape.setOptions({ clickable: !placing });
+    for (const [key, entry] of this.entries) entry.shape.setOptions({ clickable: !placing && key === this.selectedKey });
     if (placing) this.info.close();
   }
 
@@ -114,6 +135,7 @@ export class GeofenceLayer {
 
   destroy(): void {
     window.clearTimeout(this.commitTimer);
+    this.boxHandles.hide();
     this.entries.forEach((entry) => entry.shape.setMap(null));
     this.entries.clear();
     this.draftMarkers.forEach((marker) => marker.setMap(null));
@@ -124,13 +146,11 @@ export class GeofenceLayer {
 
   private upsert(key: string, geofence: Geofence, record?: GeofenceRecord): void {
     const signature = JSON.stringify(geofence);
-    const { color } = geofenceAppearance(record);
-    const style = { strokeColor: color, strokeOpacity: 0.9, strokeWeight: 2.5, fillColor: color, fillOpacity: 0.12 };
+    const style = { strokeOpacity: 0.9 };
     const existing = this.entries.get(key);
     const sameKind = existing && (geofence.shape === 'circle') === (existing.shape instanceof google.maps.Circle);
     if (existing && sameKind) {
       existing.record = record;
-      existing.shape.setOptions(style);
       // Si la figura ya está así (el cambio vino de arrastrarla), no se toca
       if (existing.signature !== signature) {
         existing.signature = signature;
@@ -142,7 +162,7 @@ export class GeofenceLayer {
     const shape: Shape = geofence.shape === 'circle'
       ? new google.maps.Circle({ ...style, map: this.map, center: toLatLng(geofence), radius: geofence.radius })
       : new google.maps.Polygon({ ...style, map: this.map, paths: geofence.vertices.map(toLatLng) });
-    const entry: Entry = { shape, signature, record };
+    const entry: Entry = { shape, signature, record, applied: '' };
     this.entries.set(key, entry);
     this.listen(key, entry);
   }
@@ -159,9 +179,16 @@ export class GeofenceLayer {
     this.syncing = false;
   }
 
+  private previewBox(polygon: google.maps.Polygon, vertices: LatLng[]): void {
+    this.syncing = true;
+    const path = polygon.getPath();
+    vertices.forEach((vertex, index) => path.setAt(index, new google.maps.LatLng(toLatLng(vertex))));
+    this.syncing = false;
+  }
+
   private listen(key: string, entry: Entry): void {
     const { shape } = entry;
-    shape.addListener('click', (event: google.maps.MapMouseEvent) => this.showInfo(entry, event.latLng));
+    shape.addListener('drag', () => this.boxHandles.reposition());
     shape.addListener('dragstart', () => { this.dragging = true; });
     shape.addListener('dragend', () => { this.dragging = false; this.scheduleCommit(key); });
     if (shape instanceof google.maps.Circle) {
@@ -204,17 +231,14 @@ export class GeofenceLayer {
     this.onChange(next);
   }
 
-  private showInfo(entry: Entry, position: google.maps.LatLng | null): void {
-    if (this.placing || !position) return;
-    const record = entry.record;
+  /** Datos de una ubicación sobre su ícono. Se abre al tocar el ícono, no el área de la geocerca. */
+  showInfo({ title, detail, position }: PlaceInfo): void {
     const content = document.createElement('div');
     content.className = 'gmap-info';
-    content.append(
-      textElement('strong', record?.name ?? 'Geocerca'),
-      textElement('p', record?.purpose === 'cliente' ? 'Ubicación de cliente' : record?.sedeNombre || 'Zona'),
-    );
+    content.append(textElement('strong', title), textElement('p', detail));
     this.info.setContent(content);
-    this.info.setPosition(position);
+    this.info.setPosition(toLatLng(position));
+    this.info.setOptions({ pixelOffset: new google.maps.Size(0, -PIN_HEIGHT_PX) });
     this.info.open({ map: this.map });
   }
 }

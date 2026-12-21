@@ -1,5 +1,6 @@
 import type { LatLng } from '../../../utilidades/geo';
 import type { GeofenceRecord } from '../tipos/geofence.types';
+import { restoreCircle } from '../utilidades/shape-mode';
 import { request } from './client-geofences.service';
 
 /** Geocerca de sede tal como la devuelve GET /geofences/manage (activas e inactivas). */
@@ -45,7 +46,7 @@ export function toPlantRecord(dto: PlantGeofenceDto): GeofenceRecord {
     sedeId: dto.sedeId,
     purpose: 'sede',
     // Las sedes usan el color de «Sede operativa» (Estilos del mapa, compartido por todos)
-    geometry: { shape: 'polygon', vertices: dto.vertices },
+    geometry: restoreCircle(dto.vertices),
   };
 }
 

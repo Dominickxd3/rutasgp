@@ -8,12 +8,12 @@ import { unitSignalDate } from '../../../utilidades/format';
 export type UnitStatus = 'moving' | 'idle' | 'stopped';
 
 export const unitStatusLabel: Record<UnitStatus, string> = {
-  moving: 'En circulación',
-  idle: 'En ralentí',
-  stopped: 'Detenida',
+  moving: 'En movimiento',
+  idle: 'Parado con motor encendido',
+  stopped: 'Motor apagado',
 };
 
-/** En circulación: avanza. En ralentí: motor encendido sin avanzar. */
+/** `idle` es lo que en flotas se llama ralentí: motor encendido sin avanzar. */
 export function getUnitStatus(unit: Pick<FleetUnit, 'velocidad' | 'motorEncendido'>): UnitStatus {
   if (unit.velocidad > 0) return 'moving';
   return unit.motorEncendido ? 'idle' : 'stopped';

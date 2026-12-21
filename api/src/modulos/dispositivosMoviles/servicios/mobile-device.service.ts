@@ -9,6 +9,7 @@ MobileDeviceRow,MobileGeofence,MobileLocationNotice
 } from '../tipos/mobile-device.types';
 import { AccountDeviceLinkService } from '../../accesoMovil/servicios/account-device-link.service';
 import { ClientGeofencesService } from '../../geocercasClientes/servicios/client-geofences.service';
+import { MobileDiagnosticsService } from './mobile-diagnostics.service';
 import { phoneVehicleIdentity } from '../utilidades/track-comparison';
 
 const SIN_IDENTIDAD: MobileDeviceIdentity = { imei: null, imei2: null, serialNumber: null };
@@ -29,6 +30,7 @@ export class MobileDeviceService {
     private readonly geofences: GeofencesService,
     private readonly clientGeofences: ClientGeofencesService,
     private readonly vinculos: AccountDeviceLinkService,
+    private readonly diagnostics: MobileDiagnosticsService,
   ) {}
 
   /**
@@ -179,12 +181,13 @@ export class MobileDeviceService {
     }).join(', ') + ') AS phone(deviceId, providerUnitId)';
     const positionsRequest = pool.request();
     const positions = await positionsRequest
-      .query<{ deviceId: string; lastGpsAt: Date | null }>(`
-        SELECT phone.deviceId, point.fecha_gps_utc AS lastGpsAt
+      .query<{ deviceId: string; lastGpsAt: Date | null; latitude: number | null; longitude: number | null }>(`
+        SELECT phone.deviceId, point.fecha_gps_utc AS lastGpsAt,
+               CONVERT(float, point.latitud) AS latitude, CONVERT(float, point.longitud) AS longitude
         FROM ${phoneTable(positionsRequest)}
         LEFT JOIN dbo.Vehiculos v ON v.id_unidad_proveedor = phone.providerUnitId
         OUTER APPLY (
-          SELECT TOP (1) p.fecha_gps_utc
+          SELECT TOP (1) p.fecha_gps_utc, p.latitud, p.longitud
           FROM dbo.GPS_Posiciones p
           WHERE p.id_vehiculo = v.id_vehiculo AND p.fecha_gps_utc <= sysutcdatetime()
           ORDER BY p.fecha_gps_utc DESC
@@ -192,6 +195,8 @@ export class MobileDeviceService {
       `);
     const lastGps = new Map(positions.recordset.map(({ deviceId, lastGpsAt }) =>
       [deviceId, lastGpsAt ? new Date(lastGpsAt).toISOString() : null] as const));
+    const lastPositions = new Map(positions.recordset.map(({ deviceId, latitude, longitude }) =>
+      [deviceId, latitude === null || longitude === null ? null : { latitude, longitude }] as const));
     const noticesRequest = pool.request();
     const phonesSql = phoneTable(noticesRequest);
     const notices = await noticesRequest
@@ -223,6 +228,7 @@ export class MobileDeviceService {
       });
     }
     const identidades = await this.identidades();
+    const diagnostics = await this.diagnostics.latest();
     const cuentas = new Map<string, string[]>();
     for (const vinculo of await this.vinculos.list()) {
       cuentas.set(vinculo.deviceId, [...(cuentas.get(vinculo.deviceId) ?? []), vinculo.account]);
@@ -231,6 +237,8 @@ export class MobileDeviceService {
       ...device, lastGpsAt: lastGps.get(device.deviceId) ?? null,
       locationState: states.get(device.deviceId) ?? null,
       lastLocationIncident: incidents.get(device.deviceId) ?? null,
+      lastPosition: lastPositions.get(device.deviceId) ?? null,
+      diagnostics: diagnostics.get(device.deviceId) ?? null,
       identity: identidades.get(device.deviceId) ?? SIN_IDENTIDAD,
       linkedAccounts: cuentas.get(device.deviceId) ?? [],
     }));

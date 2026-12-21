@@ -16,5 +16,4 @@ export interface NavSection {
 export interface NavigationCounts {
   units: number;
   activeTrips: number;
-  insideSede: number;
 }

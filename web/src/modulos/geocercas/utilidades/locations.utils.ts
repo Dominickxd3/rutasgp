@@ -4,6 +4,7 @@ import type { Geofence, GeofenceRecord } from '../tipos/geofence.types';
 import type { DirectoryResponse, LocationKind, LocationRow } from '../tipos/location.types';
 import type { PlantGeofenceDto } from '../servicios/plant-geofences.service';
 import { geofenceContains } from './geofence-overlap';
+import { unitsBySede } from './units-by-area';
 import { customColor, locationCategory } from './location-category';
 
 export type LocationTab = 'todas' | LocationKind;
@@ -19,15 +20,17 @@ export interface LocationFilters {
   shape: 'todas' | 'circle' | 'polygon';
 }
 
-interface UnitPoint { placa: string; latitud: number; longitud: number }
+interface UnitPoint { placa: string; latitud: number; longitud: number; velocidad?: number }
 
 export function geofenceAreaM2(geometry: Geofence): number {
   return geometry.shape === 'circle' ? Math.PI * geometry.radius ** 2 : polygonAreaMeters(geometry.vertices);
 }
 
+const isTruck = (unit: UnitPoint): boolean => !unit.placa.toUpperCase().startsWith('CEL-');
+
 function inside(geometry: Geofence, units: UnitPoint[]): string[] {
   return units
-    .filter((unit) => !unit.placa.toUpperCase().startsWith('CEL-'))
+    .filter(isTruck)
     .filter((unit) => geofenceContains(geometry, { latitude: unit.latitud, longitude: unit.longitud }))
     .map((unit) => unit.placa)
     .sort();
@@ -80,6 +83,13 @@ export function buildLocations(
     }
   }
 
+  // Hasta aquí solo hay sedes. Un camión estacionado junto a una cuenta en ella, igual que en el mapa
+  const bySede = unitsBySede(units.filter(isTruck), rows.filter((sede) => sede.active).map((sede) => sede.geometry));
+  for (const sede of rows) {
+    sede.platesInside = (bySede.get(sede.geometry) ?? []).map((unit) => unit.placa).sort();
+    sede.vehiclesInside = sede.platesInside.length;
+  }
+
   for (const location of directory?.locations ?? []) {
     // Lo que se está editando en la web manda (puede no estar guardado todavía)
     const local = current.get(location.id);
@@ -130,10 +140,10 @@ export function filterLocations(rows: LocationRow[], filters: LocationFilters): 
 export function locationCounts(rows: LocationRow[]) {
   const active = rows.filter((row) => row.active);
   return {
-    total: rows.length,
-    sede: rows.filter((row) => row.kind === 'sede').length,
-    cliente: rows.filter((row) => row.kind === 'cliente').length,
-    zona: rows.filter((row) => row.kind === 'zona').length,
+    total: active.length,
+    sede: active.filter((row) => row.kind === 'sede').length,
+    cliente: active.filter((row) => row.kind === 'cliente').length,
+    zona: active.filter((row) => row.kind === 'zona').length,
     inactive: rows.length - active.length,
     /** Camiones distintos dentro de alguna geocerca de planta. */
     inPlant: new Set(active.filter((row) => row.kind === 'sede').flatMap((row) => row.platesInside)).size,

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import {
   API_BASE_URL,
   FleetApiError,
@@ -5,19 +6,14 @@ import {
 import { normalizeHistoryRange } from '../../../utilidades/historyRange';
 import type { HistoryResult, HistoryVehicle } from '../tipos/history.types';
 
-const apiKey = import.meta.env.VITE_API_KEY?.trim();
-
 function headers(): HeadersInit {
-  return {
-    Accept: 'application/json',
-    ...(apiKey ? { 'x-api-key': apiKey } : {}),
-  };
+  return { Accept: 'application/json' };
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await apiFetch(`${API_BASE_URL}${path}`, {
       signal,
       cache: 'no-store',
       headers: headers(),

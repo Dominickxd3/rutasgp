@@ -1,3 +1,5 @@
+import { ERP_LINKED_SERVER } from './erp-server';
+
 // Solo SELECT. Estas consultas nunca utilizan las tablas de copia local.
 export interface LiveOrderFilter { from: string; until: string; after: number }
 
@@ -51,5 +53,5 @@ export function throughLinkedServer(remote: string): string {
     .map(column => column.trim().match(/(?:AS\s+)(\w+)$/i)?.[1]);
   if (aliases.some(alias => !alias)) throw new Error('Proyección remota inválida.');
   return `SELECT ${aliases.map(alias => `r.${alias}`).join(',')}
-    FROM OPENQUERY([10.10.1.3,1433], '${remote.replaceAll("'", "''")}') r`;
+    FROM OPENQUERY(${ERP_LINKED_SERVER}, '${remote.replaceAll("'", "''")}') r`;
 }

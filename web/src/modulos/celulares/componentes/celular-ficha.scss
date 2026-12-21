@@ -1,0 +1,186 @@
+// Ficha de un celular y sus ventanas de edición.
+
+$ink: #18181b;
+$muted: #5e5e5e;
+$line: #e4e4e7;
+$soft: #f5f5f5;
+$green: #15803d;
+$amber: #b45309;
+$red: #dc2626;
+
+.celular-ficha {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.celular-ficha__top { display: flex; align-items: center; justify-content: space-between; }
+.celular-ficha__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $muted;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  &:hover { color: $ink; }
+}
+
+.celular-ficha__head {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  h2 { margin: 0; font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+  p { margin: 0; color: $muted; }
+}
+
+.celular-ficha__attention {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+  line-height: 1.4;
+  > i { margin-top: 2px; }
+  p { margin: 4px 0 0; font-size: 0.8rem; }
+  &.is-bad { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+}
+
+.celular-ficha__signals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid $line;
+  border-radius: 8px;
+  > div { min-width: 0; padding: 12px; }
+  > div + div { border-left: 1px solid $line; }
+  dt { color: $muted; font-size: 0.74rem; i { margin-right: 2px; font-size: 0.74rem; } }
+  dd { margin: 6px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  small { display: block; margin-top: 2px; color: $muted; font-size: 0.72rem; font-weight: 400; }
+  .is-ok dt i { color: $green; }
+  .is-warn dt i { color: $amber; }
+  .is-bad dt i { color: $red; }
+}
+
+.celular-ficha__section { display: grid; gap: 8px; h3 { margin: 0; font-size: 0.9rem; } }
+.celular-ficha__section > .celulares__muted { font-size: 0.78rem; }
+.celular-ficha__section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.celular-ficha__box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  > i { color: $muted; }
+  > span { display: grid; flex: 1; min-width: 0; }
+  strong { overflow: hidden; text-overflow: ellipsis; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.celular-ficha__details {
+  margin: 0;
+  > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid $soft; }
+  dt { flex-shrink: 0; color: $muted; i { width: 18px; font-size: 0.8rem; } }
+  dd { min-width: 0; margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .is-ok { color: $green; }
+  .is-warn { color: $amber; }
+  .is-bad { color: $red; }
+}
+
+.celular-ficha__battery {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  color: #71717a;
+  > span:first-child { color: $muted; }
+  strong { color: $ink; font-variant-numeric: tabular-nums; }
+  &.is-ok { color: $green; }
+  &.is-warn { color: $amber; }
+  &.is-bad { color: $red; }
+}
+.celular-ficha__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: $line;
+  i { display: block; height: 100%; background: currentColor; }
+}
+
+.celular-ficha__timeline {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid $soft;
+    > i { color: $muted; font-size: 0.85rem; }
+    &.is-warn > i { color: $amber; }
+    span { display: grid; min-width: 0; }
+    strong { font-weight: 600; }
+    small { color: $muted; font-size: 0.75rem; }
+    time { color: $muted; font-size: 0.74rem; text-align: right; font-variant-numeric: tabular-nums; }
+  }
+}
+
+// Acción principal siempre visible al pie (la página tiene 16 px de relleno)
+.celular-ficha__actions {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  margin: auto -16px -16px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid $line;
+  background: #ffffff;
+  > button { width: 100%; min-height: 42px; }
+}
+
+// ---- Ventanas ----
+.celular-dialog { color: $ink; font-size: 0.86rem; }
+.celular-dialog .p-dialog-content { padding-top: 16px; }
+.celular-dialog__device { margin: 0 0 16px; color: $muted; }
+.celular-dialog__form {
+  display: grid;
+  gap: 12px;
+  label { display: grid; gap: 6px; font-weight: 500; }
+  input:not([readonly]) { height: 40px; padding: 0 12px; border: 1px solid $line; border-radius: 8px; color: $ink; font: inherit; }
+  input:focus-visible { border-color: $ink; outline: 1px solid $ink; }
+}
+.celular-dialog__note {
+  margin: 0;
+  color: $muted;
+  font-size: 0.8rem;
+  &.is-warn { padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #78350f; }
+}
+.celular-dialog__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.celular-dialog__accounts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+.celular-dialog__history {
+  h4 { margin: 16px 0 4px; font-size: 0.86rem; }
+  h4:first-child { margin-top: 0; }
+}

@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Tooltip } from 'primereact/tooltip';
 import type { NavSection } from '../tipos/navigation.types';
 import { isRouteActive } from '../utilidades/navigation.utils';
+import { useSession } from '../../modulos/acceso/contexto/SessionContext';
+import type { SessionUser } from '../../modulos/acceso/tipos/session.types';
+import { NotificationBell } from '../../modulos/notificaciones/componentes/NotificationBell';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { SidebarUserProfile } from './SidebarUserProfile';
 import { UserProfileModal } from './UserProfileModal';
@@ -36,9 +40,7 @@ export function AppSidebar({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { profile, connectionTime, sessionStartTime, saveProfile, logout } =
-    useUserProfile();
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const { user } = useSession();
 
   const handleItemClick = (
     event: React.MouseEvent,
@@ -66,6 +68,18 @@ export function AppSidebar({
     onNavigate?.();
   };
 
+  const brand = (
+    <>
+      <img src="/logo_gp_icono.png" alt="" width={40} height={40} className="sidebar-brand__logo" />
+      {!collapsed && (
+        <span className="sidebar-brand__info">
+          <strong className="sidebar-brand__name">Distribución de rutas</strong>
+          <span className="sidebar-brand__tag">Grupo Pecuario</span>
+        </span>
+      )}
+    </>
+  );
+
   return (
     <aside
       className={[
@@ -77,25 +91,21 @@ export function AppSidebar({
         .join(' ')}
       aria-label="Navegación principal"
     >
+      {collapsed && <Tooltip target=".app-sidebar [data-pr-tooltip]" position="right" className="sidebar-tooltip" />}
       <div className="sidebar-brand">
-        {onToggleCollapse && (
+        {/* Como en Boletas: el logo contrae y expande el menú */}
+        {onToggleCollapse ? (
           <button
             type="button"
-            className="sidebar-icon-btn"
+            className="sidebar-brand__toggle"
             onClick={onToggleCollapse}
             aria-expanded={!collapsed}
-            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
             aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            data-pr-tooltip={collapsed ? 'Expandir menú' : undefined}
           >
-            <i className="pi pi-bars" aria-hidden="true" />
+            {brand}
           </button>
-        )}
-        {!collapsed && (
-          <div className="sidebar-brand__info">
-            <strong className="sidebar-brand__name">Grupo Pecuario</strong>
-            <span className="sidebar-brand__tag">Distribución de rutas</span>
-          </div>
-        )}
+        ) : <div className="sidebar-brand__toggle">{brand}</div>}
         {onClose && (
           <button
             type="button"
@@ -148,7 +158,7 @@ export function AppSidebar({
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    title={tooltip}
+                    data-pr-tooltip={tooltip}
                     aria-label={collapsed ? item.label : undefined}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => handleItemClick(e, item.path, item.onClick)}
@@ -173,26 +183,37 @@ export function AppSidebar({
         ))}
       </nav>
 
-      {/* Sidebar Footer: User Profile Widget with Photo, Role & Connection Time */}
+      {onToggleCollapse && (
+        <div className="sidebar-notifications"><NotificationBell label={!collapsed} /></div>
+      )}
+      {user && <SidebarAccount user={user} collapsed={collapsed} />}
+    </aside>
+  );
+}
+
+/** Persona que inició sesión: su perfil, el tiempo conectado y cerrar sesión. */
+function SidebarAccount({ user, collapsed }: { user: SessionUser; collapsed: boolean }) {
+  const { profile, connectionTime, sessionStartTime, saveProfile, logout } = useUserProfile(user);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
       <div className="sidebar-footer">
         <SidebarUserProfile
           profile={profile}
           connectionTime={connectionTime}
           collapsed={collapsed}
-          onClick={() => setProfileModalOpen(true)}
+          onClick={() => setOpen(true)}
         />
       </div>
-
-      {/* User Profile & Configuration Modal (Photo, Email, Phone for Telegram, Logout) */}
       <UserProfileModal
-        visible={profileModalOpen}
-        onHide={() => setProfileModalOpen(false)}
+        visible={open}
+        onHide={() => setOpen(false)}
         profile={profile}
         connectionTime={connectionTime}
         sessionStartTime={sessionStartTime}
         onSave={saveProfile}
         onLogout={logout}
       />
-    </aside>
+    </>
   );
 }

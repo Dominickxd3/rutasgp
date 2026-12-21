@@ -17,9 +17,9 @@ interface FleetOverviewProps {
 
 const cards: Array<{ filter: FleetFilter; label: string; icon: string }> = [
   { filter: 'all', label: 'Total flota', icon: 'pi-truck' },
-  { filter: 'moving', label: 'En circulación', icon: 'pi-send' },
-  { filter: 'idle', label: 'En ralentí', icon: 'pi-stopwatch' },
-  { filter: 'stopped', label: 'Detenidas', icon: 'pi-stop-circle' },
+  { filter: 'moving', label: 'En movimiento', icon: 'pi-send' },
+  { filter: 'idle', label: 'Parado con motor encendido', icon: 'pi-stopwatch' },
+  { filter: 'stopped', label: 'Motor apagado', icon: 'pi-stop-circle' },
   { filter: 'sede', label: 'En sede', icon: 'pi-building' },
 ];
 
@@ -68,7 +68,7 @@ export function FleetOverview({
             onClick={() => onFilterChange(filter === card.filter ? 'all' : card.filter)}
           >
             <i className={`pi ${card.icon}`} aria-hidden="true" />
-            <strong>{counts[card.filter === 'all' ? 'all' : card.filter]}</strong>
+            <strong key={counts[card.filter]}>{counts[card.filter]}</strong>
             <span>{card.label}</span>
           </button>
         ))}
@@ -81,8 +81,8 @@ export function FleetOverview({
           <i className="is-stopped" style={{ width: percent(counts.stopped, counts.all) }} />
         </div>
         <div className="fleet-overview__share-text">
-          <span>{percent(counts.moving, counts.all)} en circulación</span>
-          <span>{percent(counts.stopped, counts.all)} detenidas</span>
+          <span>{percent(counts.moving, counts.all)} en movimiento</span>
+          <span>{percent(counts.stopped, counts.all)} con motor apagado</span>
         </div>
       </div>
     </header>

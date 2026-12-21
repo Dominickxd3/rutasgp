@@ -1,8 +1,10 @@
+import { buildRoadPath, mix, pointAlong, type RoadPath } from './road-path';
 import type { HistoryResult, HistoryStop } from '../../historial/tipos/history.types';
 
 /**
  * Reproductor del recorrido: usa solo las posiciones GPS ya guardadas (sin consultar
- * a Google). Entre dos lecturas normales el vehículo avanza en línea recta; durante un
+ * a Google). Entre dos lecturas normales el vehículo avanza por la línea ajustada a calles
+ * que se ve en el mapa (en línea recta solo si esa línea aún no está); durante un
  * corte GPS no se inventan posiciones: se queda en la última lectura real, marcado «sin señal».
  */
 
@@ -25,6 +27,8 @@ export interface PlaybackTimeline {
   gaps: PlaybackSpan[];
   /** Paradas en orden cronológico, numeradas desde 1. */
   stops: PlaybackStop[];
+  /** Línea ajustada a calles por la que avanza el camión. */
+  road?: RoadPath | null;
 }
 
 export interface PlaybackPosition {
@@ -63,12 +67,22 @@ export function inGap(timeline: Pick<PlaybackTimeline, 'gaps'>, t: number): bool
   return timeline.gaps.some((gap) => t > gap.from && t < gap.to);
 }
 
+/** Agrega la línea del mapa: el camión del reproductor va por ella y no cruza entre calles. */
+export function followRoad(timeline: PlaybackTimeline, segments: HistoryResult['roadSegments']): PlaybackTimeline {
+  return { ...timeline, road: buildRoadPath(timeline.points, segments) };
+}
+
 /** Posición en el instante t (ms). */
 export function positionAt(timeline: PlaybackTimeline, t: number): PlaybackPosition {
-  const { points } = timeline;
-  if (t <= points[0].t) return { ...pick(points[0]), signal: 'gps' };
+  const { points, road } = timeline;
+  /** La lectura, llevada a la línea si está junto a ella. */
+  const reading = (index: number) => {
+    const on = road?.readings[index];
+    return { ...pick(points[index]), ...(road && on ? pointAlong(road, on.along) : null) };
+  };
+  if (t <= points[0].t) return { ...reading(0), signal: 'gps' };
   const last = points[points.length - 1];
-  if (t >= last.t) return { ...pick(last), signal: 'gps' };
+  if (t >= last.t) return { ...reading(points.length - 1), signal: 'gps' };
   // Búsqueda binaria: última lectura con t <= instante
   let low = 0;
   let high = points.length - 1;
@@ -78,14 +92,17 @@ export function positionAt(timeline: PlaybackTimeline, t: number): PlaybackPosit
   }
   const before = points[low];
   const after = points[low + 1];
-  if (before.t === t) return { ...pick(before), signal: 'gps' };
+  if (before.t === t) return { ...reading(low), signal: 'gps' };
   if (inGap(timeline, t) || after.t - before.t > MAX_INTERPOLATION_MS) {
-    return { ...pick(before), speed: null, signal: 'sin-senal' };
+    return { ...reading(low), speed: null, signal: 'sin-senal' };
   }
   const ratio = (t - before.t) / (after.t - before.t);
+  const from = road?.readings[low];
+  const to = road?.readings[low + 1];
   return {
-    lat: before.lat + (after.lat - before.lat) * ratio,
-    lng: before.lng + (after.lng - before.lng) * ratio,
+    ...(road && from && to && from.part === to.part
+      ? pointAlong(road, from.along + (to.along - from.along) * ratio)
+      : mix(reading(low), reading(low + 1), ratio)),
     heading: before.heading,
     speed: before.speed,
     signal: 'gps',

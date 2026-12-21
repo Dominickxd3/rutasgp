@@ -1,6 +1,5 @@
+import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
-
-const configuredApiKey = import.meta.env.VITE_API_KEY?.trim();
 
 export interface MobileDevice {
   deviceId: string;
@@ -9,6 +8,10 @@ export interface MobileDevice {
   firstSeenAt: string;
   lastSeenAt: string;
   lastGpsAt?: string | null;
+  /** Última posición recibida; puede ser antigua (mirar `lastGpsAt`). */
+  lastPosition?: { latitude: number; longitude: number } | null;
+  /** Último diagnóstico enviado por la app; null si su versión aún no lo envía. */
+  diagnostics?: MobileDiagnostics | null;
   locationState?: MobileLocationNotice | null;
   lastLocationIncident?: MobileLocationNotice | null;
   vehicleId: number | null;
@@ -35,6 +38,32 @@ export interface MobileLocationNotice {
   observedAt: string;
 }
 
+/** null en un dato = la app no pudo leerlo. */
+export interface MobileDiagnostics {
+  observedAt: string;
+  batteryPercent: number | null;
+  charging: boolean | null;
+  powerSaveMode: boolean | null;
+  batteryUnrestricted: boolean | null;
+  gpsServiceRunning: boolean | null;
+  locationEnabled: boolean | null;
+  preciseLocationGranted: boolean | null;
+  backgroundLocationGranted: boolean | null;
+  accuracyMeters: number | null;
+  connection: 'WIFI' | 'DATOS_MOVILES' | 'OTRA' | null;
+  pendingPositions: number | null;
+  storageFreeBytes: number | null;
+  storageTotalBytes: number | null;
+  appVersionName: string | null;
+  appVersionCode: number | null;
+}
+
+export interface DeviceActivity {
+  /** `to` null = asignación vigente. */
+  assignments: Array<{ plate: string; from: string; to: string | null; assignedBy: string | null }>;
+  notices: Array<{ state: MobileLocationNotice['state']; plate: string | null; observedAt: string }>;
+}
+
 export interface AssignableVehicle {
   id: number;
   providerId: number;
@@ -45,13 +74,12 @@ export interface AssignableVehicle {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await apiFetch(`${API_BASE_URL}${path}`, {
       ...init,
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(configuredApiKey ? { 'x-api-key': configuredApiKey } : {}),
       },
     });
   } catch {
@@ -72,6 +100,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export function fetchMobileDevices(): Promise<MobileDevice[]> {
   return request<MobileDevice[]>('/mobile/devices');
+}
+
+export function fetchDeviceActivity(deviceId: string, signal?: AbortSignal): Promise<DeviceActivity> {
+  return request<DeviceActivity>(`/mobile/devices/${encodeURIComponent(deviceId)}/activity`, { signal });
 }
 
 export function fetchAssignableVehicles(): Promise<AssignableVehicle[]> {
@@ -144,6 +176,9 @@ export interface MobileLiveDevice {
   comparison: TrackComparison | null;
   phoneKm: number;
   stops: Record<string, number>;
+  /** Texto propio en el mapa y si la posición es antigua (última conocida, no en vivo). */
+  mapLabel?: string;
+  stale?: boolean;
   stopList: Array<{ latitude: number; longitude: number; type: string; start: string | null; durationSeconds: number | null; place: string | null }>;
 }
 
