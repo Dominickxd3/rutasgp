@@ -1,0 +1,246 @@
+// Reproductor del recorrido bajo el mapa (Enterprise Light).
+
+$ink: #18181b;
+$muted: #71717a;
+$line: #e4e4e7;
+$soft: #f4f4f5;
+$gps: #2563eb;
+$stop: #f59e0b;
+$gap: #a1a1aa;
+
+.trip-player {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(24, 24, 27, 0.08);
+  color: $ink;
+
+  :focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  button { font: inherit; }
+
+  &.is-collapsed { padding: 8px 10px; }
+}
+
+.trip-player__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.trip-player__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+}
+
+.trip-player__title {
+  display: grid;
+  min-width: 0;
+  margin-right: auto;
+  strong { font-size: 0.95rem; }
+  span { overflow: hidden; color: $muted; font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.trip-player__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: $muted;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  &.is-active { color: #16a34a; }
+  &.is-warn { color: #c2410c; }
+}
+
+.trip-player__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: $muted;
+    cursor: pointer;
+    &:hover:not(:disabled) { border-color: $line; color: $ink; }
+    &.is-on { border-color: $ink; color: $ink; }
+    &:disabled { opacity: 0.4; cursor: default; }
+  }
+}
+
+.trip-player__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  dt { color: $muted; font-size: 0.72rem; }
+  dd { margin: 2px 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  small { color: $muted; font-size: 0.7rem; font-weight: 500; }
+}
+
+.trip-player__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+
+  > button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: $ink;
+    cursor: pointer;
+    i { font-size: 0.8rem; }
+    &:hover:not(:disabled) { background: $soft; }
+    &:disabled { opacity: 0.4; cursor: default; }
+  }
+
+  .trip-player__play { width: 34px; height: 34px; border-radius: 50%; background: $ink; color: #ffffff; &:hover:not(:disabled) { background: #27272a; } }
+}
+
+.trip-player__time { margin: 0 4px; font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.trip-player__chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &--gap { background: $soft; color: #52525b; }
+  &--stop { background: #fef3c7; color: #92400e; }
+}
+
+.trip-player__speed {
+  margin-left: auto;
+  select {
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    background: #ffffff;
+    color: $ink;
+    font: inherit;
+    font-size: 0.78rem;
+  }
+}
+
+.trip-player__track {
+  position: relative;
+  height: 22px;
+}
+
+.trip-player__rail {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dbeafe;
+}
+
+.trip-player__progress { position: absolute; inset: 0 auto 0 0; background: $gps; }
+
+// Intervalos sin comunicación: tramado gris (no se reproducen posiciones inventadas)
+.trip-player__gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(90deg, $gap 0 3px, #ffffff 3px 5px);
+}
+
+.trip-player__stop {
+  position: absolute;
+  top: 5px;
+  z-index: 3;
+  width: 4px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: $stop;
+  transform: translateX(-50%);
+  cursor: pointer;
+  &.is-selected { width: 6px; background: $ink; }
+}
+
+.trip-player__range {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+
+  &::-webkit-slider-runnable-track { height: 22px; background: transparent; }
+  &::-moz-range-track { height: 22px; background: transparent; }
+  &::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    border: 3px solid $ink;
+    border-radius: 50%;
+    background: #ffffff;
+    appearance: none;
+    pointer-events: auto;
+    cursor: grab;
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 3px solid $ink;
+    border-radius: 50%;
+    background: #ffffff;
+    pointer-events: auto;
+    cursor: grab;
+  }
+}
+
+.trip-player__ends {
+  display: flex;
+  justify-content: space-between;
+  color: $muted;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-player__loading { margin: 0; color: $muted; font-size: 0.8rem; }
+
+// Con el reproductor abierto, la leyenda sube junto a «Capas»
+.app-map.has-trip-player .map-legend-box { top: 64px; bottom: auto; }
+
+@media (max-width: 900px) {
+  .trip-player { right: 8px; bottom: 8px; left: 8px; }
+  .trip-player__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trip-player__status { display: none; }
+}

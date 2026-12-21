@@ -1,0 +1,78 @@
+@use '../../../../estilos/tokens' as *;
+
+/* Google Maps: lienzo único, etiquetas y ventanas emergentes con el estilo de la web. */
+.fleet-map--google {
+  position: relative;
+  background: #e5edf5;
+}
+
+.gmap-canvas {
+  position: absolute;
+  inset: 0;
+  font-family: $font-stack;
+}
+
+/* Placa bajo cada camión y nombre bajo cada punto: texto negro con halo blanco */
+.gmap-unit-label,
+.gmap-point-label {
+  text-shadow: -1.5px -1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px 1.5px 0 #fff, 0 0 3px #fff;
+  white-space: nowrap;
+}
+
+.gmap-point-label {
+  transform: translateY(14px);
+}
+
+.fleet-map--google .gm-style-iw-c {
+  padding: 12px 14px !important;
+  border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  font-family: $font-stack;
+}
+
+.fleet-map--google .gm-style-iw-d {
+  overflow: auto !important;
+}
+
+.fleet-map--google .gm-style-iw-chr {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.gmap-info {
+  min-width: 160px;
+  padding-right: 18px;
+
+  strong {
+    display: block;
+    color: $ink;
+    font-size: 0.86rem;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: $muted;
+    font-size: 0.78rem;
+  }
+}
+
+/* Los controles de Google quedan bajo los paneles móviles (z-index 600), como antes */
+.fleet-map--google .gmnoprint,
+.fleet-map--google .gm-bundled-control {
+  z-index: 500 !important;
+}
+
+/* Detalle de una parada, salida, retorno o corte GPS del recorrido */
+.route-popup {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding-right: 18px;
+  color: #18181b;
+  font-family: $font-stack;
+
+  strong { font-size: 0.86rem; font-weight: 700; }
+  span { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  small { color: #71717a; font-size: 0.74rem; }
+}

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 
-import { GEOFENCE_COLORS } from '../configuracion/geofence.config';
 import { importLocations } from '../servicios/locations.service';
 import type { ImportRow } from '../tipos/location.types';
 import { CSV_TEMPLATE, MAX_IMPORT_ROWS, parseLocationsCsv } from '../utilidades/locations-csv';
@@ -40,7 +39,7 @@ export function ImportLocationsDialog({ visible, zonesOnServer, onHide, onImport
   const submit = () => {
     setSaving(true);
     setError(null);
-    importLocations(rows, kind, GEOFENCE_COLORS[kind])
+    importLocations(rows, kind)
       .then((result) => { onImported(result.created); close(); })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'No se pudo importar.'))
       .finally(() => setSaving(false));

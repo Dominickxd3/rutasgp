@@ -6,8 +6,11 @@ import type { Geofence, GeofenceShape, GeofenceRecord } from '../../geocercas/ti
 import type { HistoryVisualization } from '../../historial/tipos/history.types';
 import type { MobileLiveResult } from '../../celulares/servicios/mobile-devices.service';
 import type { MapProviderId } from '../tipos/map-provider.types';
+import type { GeofenceMapLabel } from '../../geocercas/utilidades/geofence-labels';
+import type { PlaybackPosition } from '../../recorridos/utilidades/trip-playback';
 export interface FleetMapHandle {
-  focusUnit: (unit: FleetUnit) => void;
+  /** popup: false = sin globo en el mapa (la ficha va en el panel). */
+  focusUnit: (unit: FleetUnit, options?: { popup?: boolean }) => void;
   fitAll: () => void;
   resize: () => void;
   panTo?: (lngLat: [number, number]) => void;
@@ -27,8 +30,18 @@ export interface FleetMapProps {
   onGeofenceChange?: (geofence: Geofence) => void;
   history: HistoryVisualization | null;
   showGpsGaps: boolean;
+  /** Parada elegida del recorrido (1 = primera) y si hay que centrar el mapa en ella. */
+  selectedStop?: number | null;
+  revealStop?: boolean;
+  onStopSelect?: (stop: number | null) => void;
+  /** Posición del reproductor del recorrido (null = ocultar). */
+  playback?: PlaybackPosition | null;
   /** Recorrido de celulares GPSCamiones y de su camión (null = ocultar). */
   mobileLive?: MobileLiveResult | null;
+  /** Nombre de cada geocerca en su color, sin números (null = ocultar). */
+  geofenceLabels?: GeofenceMapLabel[] | null;
+  /** Al tocar el marcador de una geocerca (pantalla de ubicaciones). */
+  onGeofenceLabelSelect?: (id: string) => void;
   /** Fondo del mapa; por defecto, OpenStreetMap. */
   mapProvider?: MapProviderId;
   /** El fondo elegido dejó de responder. */

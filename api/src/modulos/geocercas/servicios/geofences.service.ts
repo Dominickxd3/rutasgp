@@ -14,6 +14,12 @@ export class GeofencesService {
 
   constructor(private readonly database: DatabaseService) {}
 
+  /** Tras un cambio de geocercas de sede, la siguiente consulta vuelve a leer la base. */
+  invalidate(): void {
+    this.cachedGeofences = null;
+    this.lastCacheTime = 0;
+  }
+
   async getActiveGeofences(): Promise<StoredGeofence[]> {
     const now = Date.now();
     if (this.cachedGeofences && now - this.lastCacheTime < 30_000) {

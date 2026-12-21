@@ -487,3 +487,134 @@
 }
 
 /* -------------------------------------------------------------------------- */
+
+/* Marcador de cada geocerca (pantalla de ubicaciones), sin números.           */
+/* Mismo elemento en Google Maps y en MapLibre; --geofence-color = color de    */
+/* su categoría (Estilos del mapa) o el propio. El nombre, solo al elegirlo.   */
+/* -------------------------------------------------------------------------- */
+
+.geofence-pin {
+  --geofence-color: #{$ink};
+  // Sin `position`: MapLibre (marcador) y Google (abajo) ya lo dejan en absolute
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: $font-stack;
+  pointer-events: none;
+}
+
+.geofence-pin__marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  // La punta (esquina inferior izquierda girada) sobresale ~6 px de la caja
+  margin-bottom: 6px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--geofence-color);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: rotate(-45deg);
+  transition: width 120ms ease, height 120ms ease;
+
+  i {
+    color: #ffffff;
+    font-size: 0.78rem;
+    transform: rotate(45deg);
+  }
+
+  &:focus-visible {
+    outline: 3px solid $ink;
+    outline-offset: 2px;
+  }
+}
+
+.geofence-pin__name {
+  display: none;
+  flex-direction: column;
+  max-width: 220px;
+  margin-bottom: 6px;
+  padding: 5px 10px;
+  border: 1px solid #e2e2e2;
+  border-left: 4px solid var(--geofence-color);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  color: $ink;
+  line-height: 1.25;
+  text-align: left;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong { font-size: 0.8rem; font-weight: 700; }
+  small { color: #5e5e5e; font-size: 0.7rem; }
+}
+
+.geofence-pin.is-selected {
+  z-index: 3;
+
+  .geofence-pin__name { display: flex; }
+
+  .geofence-pin__marker {
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 3px 10px rgba(0, 0, 0, 0.32);
+
+    i { font-size: 0.9rem; }
+  }
+}
+
+/* Lejos: marcadores más chicos para no tapar el mapa */
+.geofence-pin.is-far:not(.is-selected) .geofence-pin__marker {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 4px;
+  border-width: 1.5px;
+
+  i { font-size: 0.6rem; }
+}
+
+/* En Google el OverlayView ubica la esquina: la punta del pin va en el punto (MapLibre usa anchor bottom) */
+.gmap-canvas .geofence-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+}
+
+/* Contador de camiones dentro de la sede (arriba a la derecha del pin) */
+.geofence-pin__count {
+  position: absolute;
+  bottom: 26px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  &[hidden] { display: none; }
+}
+
+.geofence-pin.is-selected .geofence-pin__count { bottom: 32px; left: calc(50% + 9px); }
+.geofence-pin.is-far:not(.is-selected) .geofence-pin__count { bottom: 18px; left: calc(50% + 3px); }
+
+/* Capa «Nombres de ubicaciones»: todos muestran su nombre (sin el detalle) */
+.geofence-pin.is-named:not(.is-selected) .geofence-pin__name {
+  display: flex;
+  padding: 2px 8px;
+  small { display: none; }
+}

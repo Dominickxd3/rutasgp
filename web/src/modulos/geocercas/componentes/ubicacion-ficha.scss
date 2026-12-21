@@ -1,0 +1,235 @@
+// Ficha de una ubicación (maestro-detalle): resumen arriba, pestañas y acciones fijas abajo.
+// El color propio de la geocerca (--ficha-color) es el mismo de su figura y su contador en el mapa.
+
+$ink: #18181b;
+$muted: #5e5e5e;
+$line: #e4e4e7;
+$soft: #f5f5f5;
+$green: #16a34a;
+
+.ubicaciones-page .ubicacion-ficha {
+  flex: 1 0 auto;
+  gap: 14px;
+}
+
+.ubicacion-ficha__back { color: $muted; font-weight: 500; }
+
+.ubicacion-ficha__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  p { margin: 0; color: $muted; overflow-wrap: anywhere; }
+}
+
+.ubicacion-ficha__swatch {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ficha-color, $ink);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ficha-color, $ink) 18%, transparent);
+}
+
+.ubicacion-ficha__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px !important;
+  font-size: 0.8rem;
+}
+
+.ubicacion-ficha__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid $line;
+  border-bottom: 1px solid $line;
+  dt { color: $muted; font-size: 0.8rem; }
+  dd { margin: 4px 0 0; }
+}
+
+.ubicacion-ficha__summary-end { text-align: right; }
+
+.ubicacion-ficha__big {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ubicacion-ficha__chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: $soft;
+  color: #333333;
+}
+
+// ---- Pestañas ----
+.ubicacion-ficha__tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid $line;
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 9px 4px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: $muted;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    &:first-child { text-align: left; }
+    &:last-child { text-align: right; }
+    &:hover { color: $ink; }
+    &[aria-selected='true'] { border-bottom-color: $ink; color: $ink; font-weight: 600; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  }
+}
+
+.ubicacion-ficha__panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  h3 { margin: 0; font-size: 0.95rem; }
+}
+
+.ubicacion-ficha__details {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  dt { color: $muted; }
+  dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+.ubicacion-ficha__history {
+  border-top: 1px solid $line;
+  > button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    .pi-history { color: $muted; }
+    .pi:last-child { margin-left: auto; color: $muted; font-size: 0.8rem; }
+  }
+}
+
+.ubicacion-ficha__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  input { height: 32px; padding: 0 8px; border: 1px solid $line; border-radius: 8px; font: inherit; }
+}
+
+.ubicacion-ficha__visits,
+.ubicacion-ficha__audit,
+.ubicacion-ficha__plates {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li { flex-shrink: 0; }
+}
+
+.ubicacion-ficha__visits li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid $soft;
+  i { color: $green; }
+  span { display: flex; flex-direction: column; min-width: 0; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.ubicacion-ficha__visit-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ubicacion-ficha__audit li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid $soft;
+  span { overflow: hidden; color: $muted; white-space: nowrap; text-overflow: ellipsis; }
+  time { color: $muted; font-variant-numeric: tabular-nums; }
+}
+
+.ubicacion-ficha__plates li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid $soft;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  i { color: var(--ficha-color, $ink); }
+}
+
+// Acciones siempre visibles al pie del panel (el panel tiene 16 px de relleno)
+.ubicaciones-page .ubicacion-ficha .ubicacion-ficha__actions {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  margin: auto -16px -16px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid $line;
+  background: #ffffff;
+  > * { flex: 1 1 auto; min-height: 42px; }
+}
+
+// Acción secundaria (Descartar / Cerrar) junto a «Guardar cambios»
+.ubicaciones__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #e2e2e2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover:not(:disabled) { background: #f5f5f5; }
+  &:disabled { color: #9a9a9a; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+}

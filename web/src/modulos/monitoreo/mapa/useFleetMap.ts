@@ -44,6 +44,7 @@ import { mapRequest } from '../servicios/map-providers.service';
 import { useBaseMap } from './useBaseMap';
 import { useMapGeofences } from './useMapGeofences';
 import { addMobileLayers, hasMobileLayers, setMobileSources } from './mobile.layers';
+import { MapLibreGeofenceLabels } from './geofence-labels.layers';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 /** Margen al encuadrar una ruta: deja libre la ficha inferior, que si no tapa al camión. */
 function routePadding(map: maplibregl.Map) {
@@ -73,6 +74,8 @@ export function useFleetMap(
     history,
     showGpsGaps,
     mobileLive = null,
+    geofenceLabels = null,
+    onGeofenceLabelSelect,
     mapProvider = 'osm',
     onMapProviderFailure,
   }: FleetMapProps,
@@ -99,6 +102,11 @@ export function useFleetMap(
   const historyFitKeyRef = useRef<string | null>(null);
   const draftCursorRef = useRef<LatLng | null>(null);
   const companyMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const labelsLayerRef = useRef<MapLibreGeofenceLabels | null>(null);
+  const geofenceLabelsRef = useRef(geofenceLabels);
+  geofenceLabelsRef.current = geofenceLabels;
+  const labelSelectRef = useRef(onGeofenceLabelSelect);
+  labelSelectRef.current = onGeofenceLabelSelect;
   unitsRef.current = units;
   geofencesRef.current = geofences;
   geofenceRecordsRef.current = geofenceRecords;
@@ -190,6 +198,9 @@ export function useFleetMap(
       'bottom-left',
     );
     mapRef.current = map;
+    labelsLayerRef.current = new MapLibreGeofenceLabels(map);
+    labelsLayerRef.current.setOnSelect((id) => labelSelectRef.current?.(id));
+    labelsLayerRef.current.sync(geofenceLabelsRef.current);
     const handleCloseHq = (): void => {
       const el = companyMarkerRef.current?.getElement();
       const card = el?.querySelector('.company-hq-marker__card');
@@ -408,6 +419,8 @@ export function useFleetMap(
       popupRef.current = null;
       activeUnitIdRef.current = null;
       cleanupGeofences();
+      labelsLayerRef.current?.destroy();
+      labelsLayerRef.current = null;
       companyMarkerRef.current?.remove();
       companyMarkerRef.current = null;
       map.remove();
@@ -437,6 +450,9 @@ export function useFleetMap(
   useEffect(() => {
     syncGeofence(geofences, geofence);
   }, [geofences, geofence, geofenceRecords, syncGeofence]);
+  useEffect(() => {
+    labelsLayerRef.current?.sync(geofenceLabels);
+  }, [geofenceLabels]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -480,11 +496,12 @@ export function useFleetMap(
     map.getCanvas().style.cursor = placingShape ? 'crosshair' : '';
   }, [placingShape]);
   const focusUnit = useCallback(
-    (unit: FleetUnit): void => {
+    (unit: FleetUnit, options?: { popup?: boolean }): void => {
       const map = mapRef.current;
       if (!map) {
         return;
       }
+      popupRef.current?.remove();
       map.flyTo({
         center: [unit.longitud, unit.latitud],
         zoom: Math.max(map.getZoom(), FOCUS_ZOOM),
@@ -494,6 +511,7 @@ export function useFleetMap(
       if (focusTimerRef.current !== null) {
         window.clearTimeout(focusTimerRef.current);
       }
+      if (options?.popup === false) return;
       focusTimerRef.current = window.setTimeout(() => {
         const current =
           unitsRef.current.find((item) => item.idUnidad === unit.idUnidad) ??

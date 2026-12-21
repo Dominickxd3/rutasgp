@@ -35,7 +35,10 @@ export function useHistoryPanel({
     fetchHistoryVehicles(controller.signal)
       .then((items) => {
         setVehicles(items);
-        setVehicleId((current) => current || String(items[0]?.id ?? ''));
+        // Desde la ficha del vehículo llega ?placa=: se elige ese vehículo
+        const plate = new URLSearchParams(window.location.search).get('placa')?.trim().toUpperCase();
+        const wanted = plate ? items.find((item) => item.plate.trim().toUpperCase() === plate) : undefined;
+        setVehicleId((current) => current || String((wanted ?? items[0])?.id ?? ''));
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted)

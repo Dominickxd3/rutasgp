@@ -88,7 +88,7 @@ function phoneIconImage(): ImageData | null {
   return ctx.getImageData(0, 0, w, h);
 }
 
-function collections(data: MobileLiveResult | null): { trails: Collection; points: Collection } {
+export function mobileCollections(data: MobileLiveResult | null): { trails: Collection; points: Collection } {
   const trails: GeoJSON.Feature[] = [];
   const points: GeoJSON.Feature[] = [];
   // Solo el recorrido ajustado a calles (o depurado por el servidor). Nunca las
@@ -131,7 +131,7 @@ function collections(data: MobileLiveResult | null): { trails: Collection; point
 
 /** Capas del recorrido de los celulares y de su camión (debajo de los íconos de flota). */
 export function addMobileLayers(map: MapLibreMap): void {
-  const empty = collections(null);
+  const empty = mobileCollections(null);
   map.addSource(TRAIL_SOURCE_ID, { type: 'geojson', data: empty.trails });
   map.addSource(POINT_SOURCE_ID, { type: 'geojson', data: empty.points });
   map.addLayer({
@@ -203,7 +203,7 @@ export function addMobileLayers(map: MapLibreMap): void {
 }
 
 export function setMobileSources(map: MapLibreMap, data: MobileLiveResult | null): void {
-  const { trails, points } = collections(data);
+  const { trails, points } = mobileCollections(data);
   (map.getSource(TRAIL_SOURCE_ID) as GeoJSONSource | undefined)?.setData(trails);
   (map.getSource(POINT_SOURCE_ID) as GeoJSONSource | undefined)?.setData(points);
 }

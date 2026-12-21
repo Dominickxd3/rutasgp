@@ -8,6 +8,7 @@ import { buildTruckDays, countByPlace, filterTruckDays, type PlaceFilter } from 
 import { TripsSummaryCards } from './TripsSummaryCards';
 import { TruckDayCard } from './TruckDayCard';
 import './recorridos.scss';
+import './recorridos-panel.scss';
 
 /** «hoy» o «el 19/12», para los textos de las tarjetas. */
 function dayLabel(date: string, today: string): string {
@@ -29,7 +30,8 @@ export function DailyTripsPanel({
   } = useDailyTrips({ onVisualization, onActiveCountChange, onTripSelected, selectedTrip, liveEnabled });
   const plant = usePlantStatus(date);
 
-  const [search, setSearch] = useState('');
+  // Desde la ficha del vehículo llega ?placa=: la lista ya viene filtrada por esa placa
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('placa') ?? '');
   const [placeFilter, setPlaceFilter] = useState<PlaceFilter>('all');
   // Recorridos de camiones (GPS del proveedor) o rutas de los celulares GPSCamiones
   const [source, setSource] = useState<'trucks' | 'phones'>('trucks');

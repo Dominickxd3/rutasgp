@@ -15,7 +15,7 @@ export function useLocationDetail(location: LocationRow | null, date: string) {
   const [error, setError] = useState<string | null>(null);
   // Solo las guardadas en el servidor tienen actividad y auditoría
   const id = location?.storage === 'servidor' ? location.id : null;
-  const auditable = location?.storage === 'servidor' && location.kind !== 'sede';
+  const auditable = location?.storage === 'servidor';
 
   useEffect(() => {
     setVisits(null);

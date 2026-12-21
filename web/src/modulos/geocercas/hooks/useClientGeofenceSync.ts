@@ -18,13 +18,15 @@ export type ClientGeofenceSyncStatus = 'loading' | 'saved' | 'saving' | 'error';
 
 /**
  * Las geocercas de clientes viven en el servidor (las ven todos los usuarios y
- * los celulares). Al abrir la web se cargan; cada cambio se guarda solo, un
- * segundo después de dejar de editar. Las que existían solo en este navegador
+ * los celulares). Al abrir la web se cargan; los cambios se guardan al pulsar
+ * «Guardar cambios» (mientras se editan, `heldId` las retiene). Las que existían solo en este navegador
  * se suben la primera vez.
  */
 export function useClientGeofenceSync(
   geofences: GeofenceRecord[],
   setGeofences: Dispatch<SetStateAction<GeofenceRecord[]>>,
+  /** Geocerca abierta en el editor (borrador): no se guarda hasta «Guardar cambios». */
+  heldId: string | null = null,
 ) {
   const [status, setStatus] = useState<ClientGeofenceSyncStatus>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +47,9 @@ export function useClientGeofenceSync(
     Promise.all([fetchClientGeofences(), fetchLocationsDirectory().catch(() => null)])
       .then(([list, nextDirectory]) => {
         if (cancelled) return;
-        zonesOnServer.current = nextDirectory?.zones ?? false;
-        setDirectory(nextDirectory);
+        // Si el directorio no responde en una recarga, se conserva el anterior (la ficha abierta no se pierde)
+        zonesOnServer.current = nextDirectory?.zones ?? zonesOnServer.current;
+        if (nextDirectory) setDirectory(nextDirectory);
         const isServer = (record: GeofenceRecord) => isClientRecord(record, zonesOnServer.current);
         const server = list.map(toClientRecord);
         const serverIds = new Set(server.map((record) => record.id));
@@ -76,6 +79,7 @@ export function useClientGeofenceSync(
       .map((record) => [record.id, record]));
 
     for (const [id, record] of current) {
+      if (id === heldId) { cancelTimer(id); continue; }
       const key = clientRecordKey(record);
       if (synced.current.get(id) === key) continue;
       window.clearTimeout(timers.current.get(id));
@@ -96,7 +100,7 @@ export function useClientGeofenceSync(
     }
 
     for (const id of [...synced.current.keys()]) {
-      if (current.has(id)) continue;
+      if (current.has(id) || id === heldId) continue;
       // Borrada o cambiada a otro tipo de zona: se desactiva en el servidor
       synced.current.delete(id);
       window.clearTimeout(timers.current.get(id));
@@ -106,7 +110,16 @@ export function useClientGeofenceSync(
         setStatus('error');
       });
     }
-  }, [geofences]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geofences, heldId]);
+
+  /** Un guardado pendiente de la geocerca que se empezó a editar se cancela. */
+  function cancelTimer(id: string) {
+    if (!timers.current.has(id)) return;
+    window.clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    if (timers.current.size === 0) setStatus('saved');
+  }
 
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
 

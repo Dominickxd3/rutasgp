@@ -2,9 +2,9 @@
 // Colores de la web: negro para la acción principal, verde «Activa», gris «Inactiva»,
 // morado de clientes, azul de sedes y verde azulado de zonas (los mismos del mapa).
 
-$ink: #000000;
+$ink: #18181b;
 $muted: #5e5e5e;
-$line: #e2e2e2;
+$line: #e4e4e7;
 $soft: #f5f5f5;
 $green: #16a34a;
 $amber: #b45309;
@@ -140,39 +140,70 @@ $red-soft: #fee2e2;
   border-bottom: 1px solid $line;
 }
 
-.ubicaciones__tabs {
+// Filtros en listas desplegables (tipo, clasificación, estado) y, a la derecha, Lista / Mapa
+.ubicaciones__tabs-tools {
   display: flex;
-  gap: 2px;
-  min-width: 0;
-  overflow-x: auto;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  .ubicaciones__view { margin-left: auto; }
+}
+
+.ubicaciones__status-filter select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+  color: $ink;
+  font: inherit;
+  cursor: pointer;
+  &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
+}
+
+// Selector Lista / Mapa
+.ubicaciones__segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: $soft;
   button {
-    padding: 8px 10px;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 28px;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-radius: 6px;
     background: none;
     color: $muted;
-    font: inherit;
-    white-space: nowrap;
     cursor: pointer;
-    span { font-variant-numeric: tabular-nums; }
-    &[aria-selected='true'] { border-bottom-color: $ink; color: $ink; font-weight: 600; }
+    &[aria-pressed='true'] { background: #ffffff; color: $ink; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
   }
 }
 
-.ubicaciones__map-toggle { min-height: 32px; margin-bottom: 4px; }
+.ubicaciones__more { position: relative; }
+.ubicaciones__more .ubicaciones__menu-list { top: 42px; min-width: 220px; }
 
 .ubicaciones__table {
   display: grid;
   grid-auto-rows: max-content;
+  align-self: stretch;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #ffffff;
+  > :last-child { border-bottom: 0; }
 }
 
 .ubicaciones__row {
   display: grid;
-  grid-template-columns: minmax(200px, 3fr) 90px 110px 80px 90px 44px;
+  grid-template-columns: minmax(220px, 3fr) minmax(80px, 0.8fr) minmax(90px, 0.8fr) 84px;
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding: 0 4px;
+  padding: 0 12px;
   border-bottom: 1px solid $line;
   &.is-inactive .ubicaciones__name-text strong { color: $muted; }
 }
@@ -182,6 +213,7 @@ $red-soft: #fee2e2;
   top: -16px;
   z-index: 1;
   min-height: 36px;
+  border-radius: 12px 12px 0 0;
   background: #ffffff;
   color: $muted;
   font-size: 0.72rem;
@@ -224,8 +256,9 @@ $red-soft: #fee2e2;
 }
 
 .ubicaciones__num { text-align: right; font-variant-numeric: tabular-nums; }
-.ubicaciones__row--head > :nth-child(3),
-.ubicaciones__row--head > :nth-child(4) { text-align: right; }
+.ubicaciones__row--head > :nth-child(2),
+.ubicaciones__row--head > :nth-child(3) { text-align: right; }
+.ubicaciones__row--head > :nth-child(5) { text-align: right; }
 
 .ubicaciones__status {
   display: inline-flex;
@@ -237,11 +270,26 @@ $red-soft: #fee2e2;
   &.is-off { color: $muted; }
 }
 
-.ubicaciones__menu {
+.ubicaciones__actions {
   position: relative;
+  display: inline-flex;
   justify-self: end;
-  > button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
-  > button:hover { background: $soft; }
+  gap: 2px;
+}
+
+.ubicaciones__icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: $ink;
+  cursor: pointer;
+  &:hover:not(:disabled) { background: $soft; }
+  &:disabled { color: #b5b5b5; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
 }
 
 .ubicaciones__menu-list {
@@ -257,15 +305,37 @@ $red-soft: #fee2e2;
   border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  button { padding: 8px 10px; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
-  button:hover { background: $soft; }
+  min-width: 200px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: $ink;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    i { width: 16px; color: $muted; }
+    &:hover:not(:disabled) { background: $soft; }
+    &:disabled { color: #b5b5b5; cursor: not-allowed; i { color: inherit; } }
+    &.is-danger, &.is-danger i { color: $red; }
+    &.is-success, &.is-success i { color: $green; }
+  }
 }
+
+.ubicaciones__menu-separator { height: 1px; margin: 4px 2px; background: $line; }
 
 .ubicaciones__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   color: $muted;
+  font-variant-numeric: tabular-nums;
 }
 
 .ubicaciones__pager {
@@ -287,17 +357,15 @@ $red-soft: #fee2e2;
   .ubicaciones__tool-text { display: none; }
   .ubicaciones__row--head { display: none; }
   .ubicaciones__row {
-    grid-template-columns: minmax(0, 1fr) auto 36px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: 'name status menu' 'name meta menu';
     gap: 0 8px;
-    padding: 6px 0;
+    padding: 6px 10px;
   }
   .ubicaciones__name { grid-area: name; }
   .ubicaciones__status { grid-area: status; justify-self: end; }
-  .ubicaciones__menu { grid-area: menu; }
-  .ubicaciones__kind { display: none; }
-  .ubicaciones__row > .ubicaciones__num:nth-child(3) { display: none; }
-  .ubicaciones__row > .ubicaciones__num:nth-child(4) {
+  .ubicaciones__actions { grid-area: menu; }
+  .ubicaciones__vehicles {
     grid-area: meta;
     color: $muted;
     font-size: 0.75rem;
@@ -325,31 +393,7 @@ $red-soft: #fee2e2;
   &:disabled { opacity: 0.4; }
 }
 
-.ubicacion-ficha__head {
-  display: flex;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid $line;
-  h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-  p { margin: 2px 0 6px; color: $muted; overflow-wrap: anywhere; }
-}
-
-.ubicacion-ficha__stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 16px;
-  margin: 0;
-  dt { color: $muted; font-size: 0.75rem; }
-  dd { margin: 2px 0 0; font-weight: 600; }
-}
-
-.ubicacion-ficha__occupancy {
-  grid-column: 1 / -1;
-  strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-}
-
-.ubicacion-ficha__plates { color: $muted; font-weight: 400 !important; font-size: 0.78rem; }
-
+// La ficha con pestañas tiene sus estilos en ubicacion-ficha.scss
 .ubicacion-ficha__warning {
   display: flex;
   gap: 8px;
@@ -362,56 +406,6 @@ $red-soft: #fee2e2;
 
 .ubicacion-ficha__note { margin: 0; padding: 8px 12px; border-radius: 8px; background: $soft; color: $muted; }
 .ubicacion-ficha__muted { margin: 0; color: $muted; font-size: 0.8rem; }
-
-.ubicacion-ficha__section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid $line;
-  h3 { margin: 0; font-size: 0.95rem; }
-}
-
-.ubicacion-ficha__section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  input { height: 32px; padding: 0 8px; border: 1px solid $line; border-radius: 8px; font: inherit; }
-}
-
-.ubicacion-ficha__visits,
-.ubicacion-ficha__audit {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ubicacion-ficha__visits li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 0;
-  border-bottom: 1px solid $soft;
-  i { color: $green; }
-  span { display: flex; flex-direction: column; min-width: 0; }
-  small { color: $muted; font-size: 0.75rem; }
-}
-
-.ubicacion-ficha__visit-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.ubicacion-ficha__audit li {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid $soft;
-  span { overflow: hidden; color: $muted; white-space: nowrap; text-overflow: ellipsis; }
-  time { color: $muted; font-variant-numeric: tabular-nums; }
-}
 
 .ubicacion-ficha__actions {
   display: flex;
@@ -578,9 +572,11 @@ $red-soft: #fee2e2;
   .ubicaciones__toolbar { flex-wrap: wrap; }
   .ubicaciones__search { flex-basis: 100%; }
   .ubicaciones__toolbar .ubicaciones__tool:first-of-type { flex: 1 1 auto; }
-  .ubicaciones__tabs button { padding: 8px 7px; }
+
+  .ubicaciones__tabs-row { flex-wrap: wrap; }
 }
 
+// En celular el mapa se abre con el botón «Mapa» de la barra superior
 @media (max-width: 900px) {
-  .ubicaciones__map-toggle { display: none; }
+  .ubicaciones__view { display: none; }
 }

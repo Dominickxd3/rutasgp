@@ -39,3 +39,24 @@ test('exporta con separador ; y coma decimal, y lee el CSV de vuelta', () => {
   assert.equal(parseLocationsCsv('name,lat,lng\nA,-12.1,-77.1\n', 50).rows[0].radius, 50);
   assert.match(parseLocationsCsv('a;b\n1;2', 50).errors[0], /Faltan columnas/);
 });
+
+test('cada fila toma el color de su clasificación, salvo que tenga uno propio', async () => {
+  const { DEFAULT_MAP_STYLES } = await import('../configuracion/map-styles.config');
+  const { categoryCounts } = await import('./locations.utils');
+  const styled: DirectoryResponse = { ...directory, locations: [
+    { ...client, erpClassification: 'principal' },
+    { ...client, id: 'c3', clienteId: null, classification: 'tercero', color: '#123456' },
+  ] };
+  const rows = buildLocations([plant], styled, units, null, { ...DEFAULT_MAP_STYLES, principal: '#AA00AA' });
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.equal(byId.g1.category, 'sede');
+  assert.equal(byId.g1.color, DEFAULT_MAP_STYLES.sede);
+  assert.equal(byId.c1.category, 'principal');
+  assert.equal(byId.c1.color, '#AA00AA');
+  assert.equal(byId.c1.colorOverride, null);
+  assert.equal(byId.c3.category, 'tercero');
+  assert.equal(byId.c3.color, '#123456');
+  assert.deepEqual(filterLocations(rows, { tab: 'todas', query: '', status: 'todas', shape: 'todas', category: 'tercero' })
+    .map((r) => r.id), ['c3']);
+  assert.equal(categoryCounts(rows).principal, 1);
+});

@@ -1,0 +1,104 @@
+import { mapConfig } from '../../../../configuracion/map';
+import type { LatLng } from '../../../../utilidades/geo';
+import type { FleetUnit } from '../../../flota/tipos/fleet.types';
+import type { Geofence } from '../../../geocercas/tipos/geofence.types';
+import { GeofenceLayer } from './google-geofences';
+import { HistoryLayer } from './google-history';
+import { loadMapsLibraries } from '../../../../compartido/mapas/google-loader';
+import { MobileLayer } from './google-mobile';
+import { GeofenceLabelLayer } from './google-geofence-labels';
+import { UnitLayer } from './google-units';
+
+/** Lo que el mapa le avisa a React; se reemplaza en cada render sin tocar el mapa. */
+export interface MapHandlers {
+  onSelect?: (unit: FleetUnit) => void;
+  onPickPoint?: (point: LatLng) => void;
+  onDraftVertexMove?: (index: number, point: LatLng) => void;
+  onGeofenceChange?: (geofence: Geofence) => void;
+}
+
+export interface GoogleMapInstance {
+  element: HTMLDivElement;
+  map: google.maps.Map;
+  units: UnitLayer;
+  geofences: GeofenceLayer;
+  history: HistoryLayer;
+  mobile: MobileLayer;
+  /** Nombres de las geocercas (pantalla de ubicaciones). */
+  labels: GeofenceLabelLayer;
+  handlers: MapHandlers;
+  placing: 'circle' | 'polygon' | null;
+}
+
+let instance: Promise<GoogleMapInstance> | null = null;
+
+/**
+ * Única instancia de Google Maps de toda la aplicación. Se crea la primera vez y se
+ * reutiliza siempre: cambiar de módulo, filtrar o recibir posiciones GPS solo mueve
+ * marcadores y figuras; el mapa (y su carga facturable) no se vuelve a crear.
+ */
+export function getGoogleMap(): Promise<GoogleMapInstance> {
+  instance ??= create().catch((error: unknown) => {
+    instance = null; // permite reintentar al volver a montar (por ejemplo, sin conexión)
+    throw error;
+  });
+  return instance;
+}
+
+async function create(): Promise<GoogleMapInstance> {
+  const { maps } = await loadMapsLibraries();
+  const element = document.createElement('div');
+  element.className = 'gmap-canvas';
+  const map = new maps.Map(element, {
+    center: { lat: mapConfig.center.latitude, lng: mapConfig.center.longitude },
+    zoom: mapConfig.zoom,
+    minZoom: mapConfig.minZoom,
+    maxZoom: mapConfig.maxZoom,
+    mapTypeId: 'roadmap',
+    tilt: 0,
+    // Controles propios (Mapa/Satélite y pantalla completa) ya están en la barra superior
+    mapTypeControl: false,
+    fullscreenControl: false,
+    streetViewControl: false,
+    rotateControl: false,
+    cameraControl: false,
+    zoomControl: true,
+    zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+    scaleControl: true,
+    // Sin ventanas de lugares de Google al tocar un comercio (evita consultas de Places)
+    clickableIcons: false,
+    gestureHandling: 'greedy',
+    keyboardShortcuts: true,
+  });
+  const result: GoogleMapInstance = {
+    element,
+    map,
+    handlers: {},
+    placing: null,
+    units: new UnitLayer(map, (unit) => result.handlers.onSelect?.(unit)),
+    geofences: new GeofenceLayer(
+      map,
+      (geofence) => result.handlers.onGeofenceChange?.(geofence),
+      (index, point) => result.handlers.onDraftVertexMove?.(index, point),
+    ),
+    history: new HistoryLayer(map),
+    mobile: new MobileLayer(map),
+    labels: new GeofenceLabelLayer(map),
+  };
+  map.addListener('click', (event: google.maps.MapMouseEvent) => {
+    if (!event.latLng) return;
+    if (result.placing) {
+      result.handlers.onPickPoint?.({ latitude: event.latLng.lat(), longitude: event.latLng.lng() });
+      return;
+    }
+    result.geofences.closeInfo();
+  });
+  map.addListener('mousemove', (event: google.maps.MapMouseEvent) => {
+    if (result.placing !== 'polygon' || !event.latLng) return;
+    result.geofences.moveDraftCursor({ latitude: event.latLng.lat(), longitude: event.latLng.lng() });
+  });
+  map.getDiv().addEventListener('mouseleave', () => {
+    if (result.placing === 'polygon') result.geofences.moveDraftCursor(null);
+  });
+  return result;
+}

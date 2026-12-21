@@ -1,27 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { FAILURE_TEXT, hasGoogleMapsKey, onGoogleMapsFailure } from '../../../compartido/mapas/google-loader';
 import { fetchMapProviders } from '../servicios/map-providers.service';
 import type { MapProvider, MapProviderId } from '../tipos/map-provider.types';
 
 const STORAGE_KEY = 'rutas.mapa';
 const ONLY_OSM: MapProvider[] = [{ id: 'osm', available: true, reason: null }];
+/** Con Google Maps JavaScript API ambos modos son la misma instancia del mapa. */
+const GOOGLE_MODES: MapProvider[] = [
+  { id: 'google', available: true, reason: null },
+  { id: 'google-satellite', available: true, reason: null },
+];
+const GOOGLE = hasGoogleMapsKey();
 
 function savedProvider(): MapProviderId {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === 'google' || saved === 'google-satellite' ? saved : 'osm';
+    if (saved === 'google-satellite') return saved;
+    return saved === 'google' || GOOGLE ? 'google' : 'osm';
   } catch {
-    return 'osm';
+    return GOOGLE ? 'google' : 'osm';
   }
 }
 
-/** Mapa elegido. Vuelve a OpenStreetMap si el elegido no está disponible o falla. */
+/** Modo del mapa (Mapa o Satélite) y avisos cuando Google rechaza la clave o agota la cuota. */
 export function useMapProvider() {
-  const [providers, setProviders] = useState<MapProvider[]>(ONLY_OSM);
+  const [providers, setProviders] = useState<MapProvider[]>(GOOGLE ? GOOGLE_MODES : ONLY_OSM);
   const [wanted, setWanted] = useState<MapProviderId>(savedProvider);
   const [notice, setNotice] = useState<string | null>(null);
 
   const reload = useCallback(async (signal?: AbortSignal) => {
+    if (GOOGLE) return; // el mapa anterior consultaba a la API qué mapas había; Google no lo necesita
     try {
       setProviders(await fetchMapProviders(signal));
     } catch {
@@ -35,6 +44,8 @@ export function useMapProvider() {
     return () => controller.abort();
   }, [reload]);
 
+  useEffect(() => (GOOGLE ? onGoogleMapsFailure((failure) => setNotice(FAILURE_TEXT[failure])) : undefined), []);
+
   const select = useCallback((id: MapProviderId) => {
     setNotice(null);
     setWanted(id);
@@ -46,11 +57,16 @@ export function useMapProvider() {
   }, []);
 
   const handleFailure = useCallback(() => {
+    if (GOOGLE) {
+      setNotice(FAILURE_TEXT['sin-conexion']);
+      return;
+    }
     setWanted('osm');
     setNotice('Google Maps no respondió. Se muestra OpenStreetMap.');
     void reload();
   }, [reload]);
 
-  const provider = providers.some((item) => item.id === wanted && item.available) ? wanted : 'osm';
+  const fallback: MapProviderId = GOOGLE ? 'google' : 'osm';
+  const provider = providers.some((item) => item.id === wanted && item.available) ? wanted : fallback;
   return { provider, providers, notice, select, handleFailure, dismissNotice: () => setNotice(null) };
 }

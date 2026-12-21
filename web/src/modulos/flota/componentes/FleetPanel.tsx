@@ -1,185 +1,148 @@
 import { useMemo, useState } from 'react';
-import { Dropdown } from 'primereact/dropdown';
-import { IconField } from 'primereact/iconfield';
-import { InputIcon } from 'primereact/inputicon';
-import { InputText } from 'primereact/inputtext';
 
 import type { FleetFilter, FleetUnit } from '../tipos/fleet.types';
-import { countByStatus, getUnitStatus, unitStatusLabel } from '../utilidades/unit-status.utils';
+import type { UnitPlace } from '../utilidades/unit-location.utils';
+import { placeDetail, placeLabel } from '../utilidades/unit-location.utils';
+import {
+  communicationLabel, communicationState, countByStatus, getUnitStatus, unitStatusLabel,
+} from '../utilidades/unit-status.utils';
+import { unitSignalDate } from '../../../utilidades/format';
+import { UnitSheet } from './UnitSheet';
+import './fleet-panel.scss';
 
-const tabs: Array<{ value: FleetFilter; label: string }> = [
+type SortKey = 'placa' | 'velocidad' | 'senal';
+
+const filters: Array<{ value: FleetFilter; label: string }> = [
   { value: 'all', label: 'Todas' },
-  { value: 'moving', label: 'En ruta' },
+  { value: 'moving', label: 'En circulación' },
   { value: 'idle', label: 'Ralentí' },
   { value: 'stopped', label: 'Detenidas' },
+  { value: 'sede', label: 'En sede' },
 ];
+
+const filterLabel: Record<FleetFilter, string> = {
+  all: '', moving: 'en circulación', idle: 'en ralentí', stopped: 'detenidas', sede: 'en sede',
+};
 
 interface FleetPanelProps {
   units: FleetUnit[];
+  places: Map<string, UnitPlace>;
   loading: boolean;
   onFocus: (unit: FleetUnit) => void;
-  selectedUnitId?: string;
+  selectedUnit: FleetUnit | null;
+  onCloseUnit: () => void;
   filter: FleetFilter;
   onFilterChange: (filter: FleetFilter) => void;
 }
 
+function signalTime(unit: FleetUnit): number {
+  return unitSignalDate(unit.fecha)?.getTime() ?? 0;
+}
+
 export function FleetPanel({
-  units,
-  loading,
-  onFocus,
-  selectedUnitId,
-  filter,
-  onFilterChange,
+  units, places, loading, onFocus, selectedUnit, onCloseUnit, filter, onFilterChange,
 }: FleetPanelProps) {
   const [search, setSearch] = useState('');
-  const [selectedClient, setSelectedClient] = useState<string>('all');
-
+  const [sort, setSort] = useState<SortKey>('placa');
   const counts = useMemo(() => countByStatus(units), [units]);
+  const now = Date.now();
 
-  // Distinct clients for dropdown
-  const clientOptions = useMemo(() => {
-    const clients = Array.from(
-      new Set(
-        units
-          .map((u) => u.cliente?.trim())
-          .filter((c): c is string => Boolean(c && c.length > 0)),
-      ),
-    ).sort();
-
-    return [
-      { label: 'Todos los clientes', value: 'all' },
-      ...clients.map((c) => ({ label: c, value: c })),
-    ];
-  }, [units]);
-
-  // Filtered units
-  const filteredUnits = useMemo(() => {
+  const visibleUnits = useMemo(() => {
     const term = search.trim().toLowerCase();
+    return units
+      .filter((unit) => {
+        const place = places.get(unit.idUnidad);
+        const matchesFilter = filter === 'all'
+          || (filter === 'sede' ? place?.kind === 'sede' : getUnitStatus(unit) === filter);
+        const matchesSearch = term.length === 0
+          || unit.placa.toLowerCase().includes(term)
+          || (unit.cliente?.toLowerCase().includes(term) ?? false)
+          || (place?.name?.toLowerCase().includes(term) ?? false)
+          || unit.idUnidad.toLowerCase().includes(term);
+        return matchesFilter && matchesSearch;
+      })
+      .sort((a, b) => {
+        if (sort === 'velocidad') return b.velocidad - a.velocidad || a.placa.localeCompare(b.placa);
+        if (sort === 'senal') return signalTime(b) - signalTime(a);
+        return a.placa.localeCompare(b.placa);
+      });
+  }, [units, places, search, filter, sort]);
 
-    return units.filter((unit) => {
-      // Status filter
-      const matchesStatus =
-        filter === 'all' || getUnitStatus(unit) === filter;
-
-      // Client filter
-      const matchesClient =
-        selectedClient === 'all' ||
-        unit.cliente?.toLowerCase() === selectedClient.toLowerCase();
-
-      // Search term
-      const matchesSearch =
-        term.length === 0 ||
-        unit.placa.toLowerCase().includes(term) ||
-        (unit.cliente?.toLowerCase().includes(term) ?? false) ||
-        unit.idUnidad.toLowerCase().includes(term);
-
-      return matchesStatus && matchesClient && matchesSearch;
-    });
-  }, [units, search, filter, selectedClient]);
+  // Ficha del vehículo elegido, con sus datos al día
+  const current = selectedUnit ? units.find((unit) => unit.idUnidad === selectedUnit.idUnidad) ?? selectedUnit : null;
+  if (current) {
+    return <UnitSheet unit={current} place={places.get(current.idUnidad)} onClose={onCloseUnit} />;
+  }
 
   return (
-    <section className="fleet-panel">
-      {/* Header */}
-      <header className="fleet-panel__head">
-        <h2 className="fleet-panel__title">Unidades</h2>
-
-        {/* Search */}
-        <div className="fleet-panel__search-row">
-          <IconField iconPosition="left" className="fleet-panel__search">
-            <InputIcon className="pi pi-search" />
-            <InputText
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar placa o cliente"
-              aria-label="Buscar placa o cliente"
-            />
-          </IconField>
-        </div>
-
-        {/* Solo en móvil: en escritorio filtran los indicadores de la cabecera */}
-        <div className="fleet-panel__tabs fleet-panel__tabs--mobile" role="group" aria-label="Filtrar unidades por estado">
-          {tabs.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              aria-pressed={filter === tab.value}
-              className={`fleet-tab ${filter === tab.value ? 'is-active' : ''}`}
-              onClick={() => onFilterChange(tab.value)}
-            >
-              {tab.label} <span className="fleet-tab__count">{counts[tab.value]}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Subheader: counts & client dropdown */}
-        <div className="fleet-panel__subbar">
-          <span className="fleet-panel__units-count">
-            {filteredUnits.length} de {counts.all} unidades
-          </span>
-          {clientOptions.length > 2 && (
-            <Dropdown
-              value={selectedClient}
-              options={clientOptions}
-              onChange={(e) => setSelectedClient(e.value as string)}
-              className="fleet-panel__client-dropdown"
-              aria-label="Filtrar por cliente"
-            />
-          )}
-        </div>
+    <section className="vehicles" aria-labelledby="vehiculos-titulo">
+      <header className="vehicles__head">
+        <h2 id="vehiculos-titulo">Vehículos <sup>{counts.all}</sup></h2>
       </header>
 
-      {/* Units List */}
-      <div className="fleet-panel__list" role="list">
-        {loading && filteredUnits.length === 0 ? (
-          <div className="fleet-panel__loading">
-            <i className="pi pi-spin pi-spinner" aria-hidden="true" />
-            <span>Cargando unidades...</span>
-          </div>
-        ) : filteredUnits.length === 0 ? (
-          <div className="fleet-panel__empty">
-            <i className="pi pi-info-circle" aria-hidden="true" />
-            <span>No se encontraron unidades que coincidan.</span>
-          </div>
-        ) : (
-          filteredUnits.map((unit) => {
-            const isSelected = unit.idUnidad === selectedUnitId;
-            const status = getUnitStatus(unit);
+      <label className="vehicles__search">
+        <i className="pi pi-search" aria-hidden="true" />
+        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+          placeholder="Buscar placa, cliente o ubicación…" aria-label="Buscar vehículo" />
+      </label>
 
-            return (
-              <div
-                key={unit.idUnidad}
-                role="listitem"
-                className={`fleet-item ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onFocus(unit)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onFocus(unit);
-                  }
-                }}
-              >
-                <div className="fleet-item__main">
-                  <span className="fleet-item__plate">{unit.placa}</span>
-                  <div
-                    className={`fleet-item__speed ${status === 'moving' ? 'is-moving' : 'is-stopped'}`}
-                  >
-                    <span>{unit.velocidad}</span>
-                    <small>km/h</small>
-                  </div>
-                </div>
-
-                <div className="fleet-item__sub">
-                  <span className="fleet-item__client" title={unit.cliente ?? undefined}>
-                    {unit.cliente ?? 'Sin cliente'}
-                  </span>
-                  <span className={`status-tag status-tag--${status}`}>{unitStatusLabel[status]}</span>
-                </div>
-              </div>
-            );
-          })
-        )}
+      {/* Solo en móvil: en escritorio filtran los indicadores de la cabecera */}
+      <div className="vehicles__filters" role="group" aria-label="Filtrar vehículos">
+        {filters.map((item) => (
+          <button key={item.value} type="button" aria-pressed={filter === item.value}
+            onClick={() => onFilterChange(item.value)}>{item.label}</button>
+        ))}
       </div>
+
+      <div className="vehicles__subbar">
+        <span>
+          {filter === 'all' && !search
+            ? `${counts.all} unidades registradas`
+            : `${visibleUnits.length} de ${counts.all} unidades${filter === 'all' ? '' : ` ${filterLabel[filter]}`}`}
+          {filter !== 'all' && (
+            <button type="button" className="vehicles__clear" onClick={() => onFilterChange('all')}>Quitar filtro</button>
+          )}
+        </span>
+        <label className="vehicles__sort">
+          <span>Ordenar por</span>
+          <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)} aria-label="Ordenar por">
+            <option value="placa">Placa</option>
+            <option value="velocidad">Velocidad</option>
+            <option value="senal">Última señal</option>
+          </select>
+        </label>
+      </div>
+
+      <ul className="vehicles__list">
+        {loading && visibleUnits.length === 0 ? (
+          <li className="vehicles__empty" role="status"><i className="pi pi-spin pi-spinner" aria-hidden="true" /> Cargando vehículos…</li>
+        ) : visibleUnits.length === 0 ? (
+          <li className="vehicles__empty">No hay vehículos que coincidan.</li>
+        ) : visibleUnits.map((unit) => {
+          const status = getUnitStatus(unit);
+          const comm = communicationState(unit.fecha, now);
+          const place = places.get(unit.idUnidad);
+          return (
+            <li key={unit.idUnidad}>
+              <button type="button" className="vehicle-row" onClick={() => onFocus(unit)}
+                title={`${unit.placa} · ${placeDetail(place)}${unit.cliente ? ` · ${unit.cliente}` : ''}`}>
+                <span className="vehicle-row__icon" aria-hidden="true"><i className="pi pi-truck" /></span>
+                <span className="vehicle-row__main">
+                  <strong>{unit.placa}</strong>
+                  {comm === 'offline'
+                    ? <span className="unit-dot unit-dot--offline">{communicationLabel.offline}</span>
+                    : <span className={`unit-dot unit-dot--${status}`}>{unitStatusLabel[status]}</span>}
+                </span>
+                <span className="vehicle-row__side">
+                  <span className="vehicle-row__speed"><strong>{unit.velocidad}</strong> km/h</span>
+                  <span className="vehicle-row__place">{placeLabel(place)}</span>
+                </span>
+                <i className="pi pi-chevron-right vehicle-row__go" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

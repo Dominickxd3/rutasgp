@@ -13,8 +13,8 @@ export function fetchLocationAudit(id: string, signal?: AbortSignal): Promise<{ 
   return request(`/client-geofences/${encodeURIComponent(id)}/audit`, { signal });
 }
 
-/** Todas o ninguna: si una fila falla, la API no guarda nada. */
-export function importLocations(rows: ImportRow[], kind: 'cliente' | 'zona', color: string): Promise<{ created: number }> {
+/** Todas o ninguna: si una fila falla, la API no guarda nada. Sin color: el de su categoría. */
+export function importLocations(rows: ImportRow[], kind: 'cliente' | 'zona', color: string | null = null): Promise<{ created: number }> {
   return request('/client-geofences/import', {
     method: 'POST',
     body: JSON.stringify({

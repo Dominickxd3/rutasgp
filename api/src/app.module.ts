@@ -19,6 +19,7 @@ import { MobileAuthModule } from './modulos/accesoMovil/mobile-auth.module';
 import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-position.module';
 import { MobileDeviceModule } from './modulos/dispositivosMoviles/mobile-device.module';
 import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofences.module';
+import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofen
     MobilePositionModule,
     MobileDeviceModule,
     ClientGeofencesModule,
+    MapStylesModule,
     MapsModule,
     PredictionsModule,
   ],

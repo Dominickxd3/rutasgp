@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
+import type { CustomerClassification } from '../configuracion/map-styles.config';
 import type { Geofence, GeofenceRecord } from '../tipos/geofence.types';
 
 const configuredApiKey = import.meta.env.VITE_API_KEY?.trim();
@@ -7,8 +8,13 @@ export interface ClientGeofenceDto {
   id: string;
   name: string;
   kind?: 'cliente' | 'zona';
+  /** null = color automático (el de su categoría). */
   color: string | null;
   clienteId: number | null;
+  /** Manual (cliente sin ERP); null sin el script 030 o sin elegir. */
+  classification?: CustomerClassification | null;
+  /** Del ERP (tipo de cliente) para el cliente vinculado. */
+  erpClassification?: CustomerClassification | null;
   geometry: Geofence;
   updatedAt: string;
 }
@@ -16,6 +22,8 @@ export interface ClientGeofenceDto {
 export interface ErpCustomer {
   id: number;
   name: string;
+  /** Clasificación del ERP (tipo de cliente); null si no tiene. */
+  classification?: CustomerClassification | null;
 }
 
 /**
@@ -75,6 +83,7 @@ export function saveClientGeofence(record: GeofenceRecord): Promise<void> {
       kind: record.purpose === 'zona' ? 'zona' : 'cliente',
       color: record.color ?? null,
       clienteId: record.clienteId ?? null,
+      classification: record.purpose === 'zona' ? null : record.classification ?? null,
       geometry: record.geometry,
     }),
   });
@@ -95,6 +104,8 @@ export function toClientRecord(dto: ClientGeofenceDto): GeofenceRecord {
     color: dto.color ?? undefined,
     purpose: dto.kind === 'zona' ? 'zona' : 'cliente',
     clienteId: dto.clienteId,
+    classification: dto.classification ?? null,
+    erpClassification: dto.erpClassification ?? null,
     geometry: dto.geometry,
   };
 }
@@ -110,5 +121,6 @@ export function isClientRecord(record: GeofenceRecord, zonesOnServer = false): b
 
 /** Lo que se envía al servidor; si cambia, hay que volver a guardarla. */
 export function clientRecordKey(record: GeofenceRecord): string {
-  return JSON.stringify([record.name, record.purpose ?? null, record.color ?? null, record.clienteId ?? null, record.geometry]);
+  return JSON.stringify([record.name, record.purpose ?? null, record.color ?? null, record.clienteId ?? null,
+    record.classification ?? null, record.geometry]);
 }

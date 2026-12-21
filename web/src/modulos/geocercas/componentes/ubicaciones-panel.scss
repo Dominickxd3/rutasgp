@@ -1,0 +1,144 @@
+// Panel lateral de Ubicaciones (Enterprise Light): resumen compacto, búsqueda con
+// panel de filtros y selector Todas / Sedes / Clientes. Bordes #E4E4E7, texto #18181B, radio 8 px.
+
+$ink: #18181b;
+$muted: #71717a;
+$line: #e4e4e7;
+$soft: #f4f4f5;
+$green: #16a34a;
+
+.ubicaciones .ubicaciones-panel__head {
+  flex-direction: row;
+  align-items: flex-start;
+  h2 { color: $ink; font-size: 1.1rem; }
+  p { color: $muted; font-size: 0.8rem; }
+}
+
+.ubicaciones .ubicaciones-panel__new {
+  width: 100%;
+  border-radius: 8px;
+  background: $ink;
+}
+
+.ubicaciones-panel__summary {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    > div + div { padding-left: 12px; border-left: 1px solid $line; }
+  }
+  dt { color: $muted; font-size: 0.74rem; }
+  dd { margin: 2px 0 0; color: $ink; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+}
+
+.ubicaciones-panel__plant {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 10px;
+  border-top: 1px solid $line;
+  color: $muted;
+  font-size: 0.78rem;
+
+  i { margin-right: 4px; font-size: 0.8rem; }
+  strong { color: $ink; font-variant-numeric: tabular-nums; }
+}
+
+.ubicaciones-panel__bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: $soft;
+  i { display: block; height: 100%; margin: 0; border-radius: inherit; background: $green; }
+}
+
+.ubicaciones-panel__search {
+  display: flex;
+  gap: 8px;
+  .ubicaciones__search { flex: 1; min-width: 0; }
+}
+
+.ubicaciones .ubicaciones-panel__filter-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  padding: 0;
+}
+
+.ubicaciones-panel__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: $ink;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.ubicaciones-panel__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #ffffff;
+
+  label { display: grid; gap: 4px; color: $muted; font-size: 0.74rem; }
+  select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    background: #ffffff;
+    color: $ink;
+    font: inherit;
+    font-size: 0.82rem;
+  }
+}
+
+.ubicaciones-panel__tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ubicaciones-panel__kinds {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+
+  button {
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: $muted;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    &[aria-checked='true'] { background: #ffffff; color: $ink; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
+  }
+}

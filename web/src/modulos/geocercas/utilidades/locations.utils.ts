@@ -1,16 +1,21 @@
 import { polygonAreaMeters } from '../../../utilidades/geo';
-import { GEOFENCE_COLORS } from '../configuracion/geofence.config';
+import { DEFAULT_MAP_STYLES, type MapStyleCategory, type MapStyles } from '../configuracion/map-styles.config';
 import type { Geofence, GeofenceRecord } from '../tipos/geofence.types';
 import type { DirectoryResponse, LocationKind, LocationRow } from '../tipos/location.types';
+import type { PlantGeofenceDto } from '../servicios/plant-geofences.service';
 import { geofenceContains } from './geofence-overlap';
+import { customColor, locationCategory } from './location-category';
 
 export type LocationTab = 'todas' | LocationKind;
 export type LocationStatusFilter = 'todas' | 'activas' | 'inactivas';
+export type LocationCategoryFilter = 'todas' | MapStyleCategory;
 
 export interface LocationFilters {
   tab: LocationTab;
   query: string;
   status: LocationStatusFilter;
+  /** Clasificación (Estilos del mapa); la comparten la tabla y la leyenda del mapa. */
+  category?: LocationCategoryFilter;
   shape: 'todas' | 'circle' | 'polygon';
 }
 
@@ -36,21 +41,43 @@ export function buildLocations(
   records: GeofenceRecord[],
   directory: DirectoryResponse | null,
   units: UnitPoint[],
+  /** Geocercas de sede del servidor (activas e inactivas); null = no se pudieron leer y no se editan. */
+  plants: PlantGeofenceDto[] | null = null,
+  /** Colores por categoría (Estilos del mapa). */
+  styles: MapStyles = DEFAULT_MAP_STYLES,
 ): LocationRow[] {
   const rows: LocationRow[] = [];
   const serverIds = new Set(directory?.locations.map((location) => location.id) ?? []);
   const current = new Map(records.map((record) => [record.id, record]));
 
-  const row = (base: Omit<LocationRow, 'areaM2' | 'vehiclesInside' | 'platesInside'>): LocationRow => {
+  type Base = Omit<LocationRow, 'areaM2' | 'vehiclesInside' | 'platesInside' | 'color' | 'colorOverride' | 'category'
+    | 'classification' | 'erpClassification'> & Partial<Pick<LocationRow, 'classification' | 'erpClassification'>>
+    & { color?: string | null };
+  const row = ({ color, ...base }: Base): LocationRow => {
     const plates = base.active ? inside(base.geometry, units) : [];
-    return { ...base, areaM2: geofenceAreaM2(base.geometry), vehiclesInside: plates.length, platesInside: plates };
+    const classification = base.classification ?? null;
+    const erpClassification = base.erpClassification ?? null;
+    const category = locationCategory({ purpose: base.kind, clienteId: base.clienteId, classification, erpClassification });
+    const colorOverride = customColor({ color: color ?? undefined, purpose: base.kind });
+    return { ...base, classification, erpClassification, category, colorOverride, color: colorOverride ?? styles[category],
+      areaM2: geofenceAreaM2(base.geometry), vehiclesInside: plates.length, platesInside: plates };
   };
 
-  for (const record of records) {
-    if (!record.sedeNombre) continue;
-    rows.push(row({ id: record.id, name: record.name, kind: 'sede', subtitle: record.sedeNombre, clienteId: null,
-      active: true, geometry: record.geometry, color: record.color ?? GEOFENCE_COLORS.sede,
-      storage: 'servidor', editable: false, updatedAt: null }));
+  if (plants) {
+    for (const plant of plants) {
+      // Lo que se está editando en la web manda (puede no estar guardado todavía)
+      const local = plant.active ? current.get(plant.id) : undefined;
+      rows.push(row({ id: plant.id, name: local?.name ?? plant.name, kind: 'sede', subtitle: plant.sedeName, clienteId: null,
+        active: plant.active, geometry: local?.geometry ?? { shape: 'polygon', vertices: plant.vertices },
+        color: local?.color, storage: 'servidor', editable: true, updatedAt: null }));
+    }
+  } else {
+    for (const record of records) {
+      if (!record.sedeNombre) continue;
+      rows.push(row({ id: record.id, name: record.name, kind: 'sede', subtitle: record.sedeNombre, clienteId: null,
+        active: true, geometry: record.geometry, color: record.color,
+        storage: 'servidor', editable: false, updatedAt: null }));
+    }
   }
 
   for (const location of directory?.locations ?? []) {
@@ -62,7 +89,12 @@ export function buildLocations(
     rows.push(row({ id: location.id, name: local?.name ?? location.name, kind,
       subtitle: kind === 'zona' ? 'Zona operativa' : customer ? `${customer} · ${clienteId}` : clienteId ? `Cliente ERP ${clienteId}` : 'Sin cliente del ERP',
       clienteId, active: local ? true : location.active, geometry: local?.geometry ?? location.geometry,
-      color: local?.color ?? location.color ?? GEOFENCE_COLORS[kind], storage: 'servidor', editable: true,
+      // Si se está editando, manda lo local (también para quitar el color propio)
+      color: local ? local.color : location.color,
+      classification: local ? local.classification ?? null : location.classification ?? null,
+      // Si se cambió el cliente y aún no se recarga, vale la del cliente elegido
+      erpClassification: local && local.clienteId !== location.clienteId ? local.erpClassification ?? null
+        : location.erpClassification ?? null, storage: 'servidor', editable: true,
       updatedAt: location.updatedAt }));
   }
 
@@ -72,7 +104,8 @@ export function buildLocations(
     rows.push(row({ id: record.id, name: record.name, kind,
       subtitle: kind === 'zona' ? 'Zona operativa' : record.clienteId ? `Cliente ERP ${record.clienteId}` : 'Sin cliente del ERP',
       clienteId: record.clienteId ?? null, active: true, geometry: record.geometry,
-      color: record.color ?? GEOFENCE_COLORS[kind], storage: 'navegador', editable: true, updatedAt: null }));
+      color: record.color, classification: record.classification ?? null, erpClassification: record.erpClassification ?? null,
+      storage: 'navegador', editable: true, updatedAt: null }));
   }
 
   const order: Record<LocationKind, number> = { sede: 0, cliente: 1, zona: 2 };
@@ -89,6 +122,7 @@ export function filterLocations(rows: LocationRow[], filters: LocationFilters): 
   return rows.filter((row) =>
     (filters.tab === 'todas' || row.kind === filters.tab)
     && (filters.status === 'todas' || (filters.status === 'activas') === row.active)
+    && (!filters.category || filters.category === 'todas' || row.category === filters.category)
     && (filters.shape === 'todas' || row.geometry.shape === filters.shape)
     && (!query || normalize(`${row.name} ${row.subtitle} ${row.clienteId ?? ''} ${row.platesInside.join(' ')}`).includes(query)));
 }
@@ -112,4 +146,11 @@ export function formatDwell(seconds: number): string {
   if (seconds < 60) return 'De paso';
   const minutes = Math.round(seconds / 60);
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/** Ubicaciones activas por categoría (leyenda del mapa y filtro de clasificación). */
+export function categoryCounts(rows: LocationRow[]): Record<MapStyleCategory, number> {
+  const counts: Record<MapStyleCategory, number> = { principal: 0, directo: 0, tercero: 0, sede: 0, zona: 0, sin_clasificar: 0 };
+  for (const row of rows) if (row.active) counts[row.category] += 1;
+  return counts;
 }

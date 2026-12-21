@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
+import { isCustomerClassification, type CustomerClassification } from '../../estilosMapa/utilidades/map-styles';
+
 export interface ClientGeofencePoint { latitude: number; longitude: number }
 
 export type ClientGeofenceGeometry =
@@ -12,13 +14,18 @@ export type LocationKind = 'cliente' | 'zona';
 export interface ClientGeofenceInput {
   name: string;
   kind: LocationKind;
+  /** null = color automático (el de su categoría en Estilos del mapa). */
   color: string | null;
   clienteId: number | null;
+  /** Clasificación manual: solo cuenta para clientes sin vínculo al ERP. */
+  classification: CustomerClassification | null;
   geometry: ClientGeofenceGeometry;
 }
 
 export interface ClientGeofence extends ClientGeofenceInput {
   id: string;
+  /** Clasificación del ERP (ERP_Clientes.tipo_cliente_codigo) del cliente vinculado. */
+  erpClassification: CustomerClassification | null;
   updatedAt: string;
 }
 
@@ -82,5 +89,6 @@ export function parseClientGeofence(value: unknown): ClientGeofenceInput {
     throw new BadRequestException('geometry.shape debe ser "circle" o "polygon".');
   }
   const kind: LocationKind = raw.kind === 'zona' ? 'zona' : 'cliente';
-  return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, geometry };
+  const classification = kind === 'cliente' && isCustomerClassification(raw.classification) ? raw.classification : null;
+  return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, classification, geometry };
 }

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AppSidebar } from './componentes/AppSidebar';
 import { KpisModal } from './componentes/KpisModal';
@@ -9,6 +9,8 @@ import { useSidebarLayout } from './hooks/useSidebarLayout';
 import { MobileNavigationBar } from './componentes/MobileNavigationBar';
 import { FleetOverview } from '../modulos/flota/componentes/FleetOverview';
 import type { FleetFilter } from '../modulos/flota/tipos/fleet.types';
+import type { LocationMapRequest, LocationsMapBridge } from '../modulos/geocercas/tipos/locations-map.types';
+import type { LocationCategoryFilter } from '../modulos/geocercas/utilidades/locations.utils';
 
 export function AppLayout() {
   const location = useLocation();
@@ -49,6 +51,19 @@ export function AppLayout() {
   // Ubicaciones: el directorio ocupa todo el ancho; la ficha y el editor van junto al mapa
   const isLocations = location.pathname.startsWith('/monitoreo/geocercas');
   const [locationsFull, setLocationsFull] = useState(true);
+  // Ubicación abierta en la ficha: su nombre se resalta en el mapa
+  const [focusedLocationId, setFocusedLocationId] = useState<string | null>(null);
+  // Filtro de clasificación (tabla y leyenda del mapa) y toques en el mapa (marcador, Estilos del mapa)
+  const [locationCategory, setLocationCategory] = useState<LocationCategoryFilter>('todas');
+  const [locationRequest, setLocationRequest] = useState<LocationMapRequest | null>(null);
+  const sendLocationRequest = useCallback((request: { kind: 'open'; id: string } | { kind: 'styles' }) => {
+    setLocationRequest({ ...request, at: Date.now() });
+  }, []);
+  const clearLocationRequest = useCallback(() => setLocationRequest(null), []);
+  const locationsBridge = useMemo<LocationsMapBridge>(() => ({
+    category: locationCategory, setCategory: setLocationCategory,
+    request: locationRequest, send: sendLocationRequest, clear: clearLocationRequest,
+  }), [locationCategory, locationRequest, sendLocationRequest, clearLocationRequest]);
   const fullLocations = isLocations && locationsFull;
   const hideMap = (isDispatch && !dispatchMap && panelOpen) || (fullLocations && panelOpen);
 
@@ -102,8 +117,8 @@ export function AppLayout() {
       {isDesktop && isFleet && (
         <FleetOverview
           units={units}
-          insideSede={unitsInsideSede}
           updatedAt={snapshot?.updatedAt ?? null}
+          stale={snapshot?.stale ?? false}
           isRefreshing={isRefreshing}
           onRefresh={refresh}
           filter={fleetFilter}
@@ -121,7 +136,7 @@ export function AppLayout() {
         >
           <Suspense fallback={<p className="panel-loading" role="status">Cargando pantalla…</p>}>
             <Outlet context={{ mapVisible: dispatchMap, toggleMap: () => setDispatchMap(value => !value),
-              fleetFilter, setFleetFilter, setLocationsFull }} />
+              fleetFilter, setFleetFilter, setLocationsFull, setFocusedLocationId, locationsBridge }} />
           </Suspense>
         </aside>
 
@@ -139,7 +154,8 @@ export function AppLayout() {
           </div>
         )}
 
-        <MonitoringMap />
+        <MonitoringMap focusedLocationId={isLocations ? focusedLocationId : null}
+          locationsBridge={isLocations ? locationsBridge : null} />
       </div>
       </main>
 

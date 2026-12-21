@@ -9,6 +9,6 @@ import { ZoneActivityService } from './servicios/zone-activity.service';
 @Module({
   controllers: [ClientGeofencesController],
   providers: [ClientGeofencesService, LocationSchemaService, LocationAuditService, ZoneActivityService],
-  exports: [ClientGeofencesService],
+  exports: [ClientGeofencesService, LocationAuditService],
 })
 export class ClientGeofencesModule {}

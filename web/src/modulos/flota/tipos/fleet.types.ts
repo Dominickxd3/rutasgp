@@ -24,4 +24,5 @@ export interface FleetSnapshot {
   warning?: string;
 }
 
-export type FleetFilter = 'all' | 'moving' | 'idle' | 'stopped';
+/** Filtros de la flota: estado de movimiento o «En sede» (ubicación). */
+export type FleetFilter = 'all' | 'moving' | 'idle' | 'stopped' | 'sede';

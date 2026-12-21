@@ -1,43 +1,60 @@
 import { useMemo, useState } from 'react';
 
-import { formatArea } from '../../../utilidades/format';
+import { CATEGORY_LABEL, CATEGORY_SHORT, type MapStyleCategory } from '../configuracion/map-styles.config';
+import { useDismiss } from '../hooks/useDismiss';
 import type { LocationRow } from '../tipos/location.types';
 import {
-  filterLocations, KIND_LABEL, locationCounts, type LocationFilters, type LocationTab,
+  filterLocations, KIND_LABEL, locationCounts, type LocationCategoryFilter, type LocationFilters, type LocationTab,
 } from '../utilidades/locations.utils';
+import { LocationRowMenu, type LocationRowActions } from './LocationRowMenu';
+import './ubicaciones-panel.scss';
 
 const PAGE_SIZE = 15;
-const KIND_ICON = { sede: 'pi pi-building', cliente: 'pi pi-map-marker', zona: 'pi pi-th-large' } as const;
+const KIND_ICON = { sede: 'pi pi-building', cliente: 'pi pi-user', zona: 'pi pi-th-large' } as const;
+const CATEGORIES: MapStyleCategory[] = ['sede', 'principal', 'directo', 'tercero', 'sin_clasificar', 'zona'];
+const STATUS: Array<{ value: LocationFilters['status']; label: string }> = [
+  { value: 'todas', label: 'Todos los estados' }, { value: 'activas', label: 'Activas' }, { value: 'inactivas', label: 'Inactivas' },
+];
 
-interface Props {
+interface Props extends LocationRowActions {
   rows: LocationRow[];
   totalUnits: number;
   loading: boolean;
   error: string | null;
   mapVisible: boolean;
-  onToggleMap: () => void;
-  onOpen: (row: LocationRow) => void;
-  onEdit: (row: LocationRow) => void;
-  onToggleActive: (row: LocationRow) => void;
+  onMapVisibleChange: (visible: boolean) => void;
   onNew: () => void;
   onImport: () => void;
   onExport: (rows: LocationRow[]) => void;
+  /** Filtro de clasificación: lo comparte con la leyenda del mapa. */
+  category: LocationCategoryFilter;
+  onCategoryChange: (category: LocationCategoryFilter) => void;
+  onStyles: () => void;
 }
 
-/** Directorio de ubicaciones: contadores, búsqueda, pestañas y tabla paginada. */
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** Directorio de ubicaciones (maestro): contadores, búsqueda, filtros y tabla. */
 export function LocationsDirectory({
-  rows, totalUnits, loading, error, mapVisible, onToggleMap, onOpen, onEdit, onToggleActive, onNew, onImport, onExport,
+  rows, totalUnits, loading, error, mapVisible, onMapVisibleChange, onNew, onImport, onExport,
+  category, onCategoryChange, onStyles, ...actions
 }: Props) {
   const [filters, setFilters] = useState<LocationFilters>({ tab: 'todas', query: '', status: 'todas', shape: 'todas' });
   const [showFilters, setShowFilters] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useDismiss<HTMLDivElement>(moreOpen, () => setMoreOpen(false));
   const [page, setPage] = useState(0);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const counts = locationCounts(rows);
-  const visible = useMemo(() => filterLocations(rows, filters), [rows, filters]);
+  const visible = useMemo(() => filterLocations(rows, { ...filters, category }), [rows, filters, category]);
+  const visibleActive = visible.filter((row) => row.active).length;
   const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const current = Math.min(page, pages - 1);
   const pageRows = visible.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const activeFilters = Number(filters.status !== 'todas') + Number(filters.shape !== 'todas');
+  // Clasificación, estado y geometría van en el panel de filtros
+  const activeFilters = Number(filters.shape !== 'todas') + Number(filters.status !== 'todas') + Number(category !== 'todas');
   const update = (next: Partial<LocationFilters>) => { setFilters((value) => ({ ...value, ...next })); setPage(0); };
 
   const tabs: Array<{ value: LocationTab; label: string; count: number }> = [
@@ -49,46 +66,77 @@ export function LocationsDirectory({
 
   return (
     <section className="ubicaciones" aria-labelledby="ubicaciones-titulo">
-      <header className="ubicaciones__head">
+      <header className="ubicaciones__head ubicaciones-panel__head">
         <div>
-          <h2 id="ubicaciones-titulo">Ubicaciones y geocercas</h2>
-          <p>Administra las ubicaciones de tu operación logística.</p>
+          <h2 id="ubicaciones-titulo">Ubicaciones</h2>
+          <p>Gestión de ubicaciones y geocercas</p>
         </div>
-        <button type="button" className="ubicaciones__primary" onClick={onNew}>
-          <i className="pi pi-plus" aria-hidden="true" /> Nueva ubicación
-        </button>
+        <div className="ubicaciones__more" ref={moreRef}>
+          <button type="button" className="ubicaciones__tool" aria-label="Configuración del módulo" title="Configuración"
+            aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)}>
+            <i className="pi pi-sliders-h" aria-hidden="true" />
+          </button>
+          {moreOpen && (
+            <span className="ubicaciones__menu-list" role="menu" aria-label="Configuración del módulo">
+              <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); onStyles(); }}>
+                <i className="pi pi-palette" aria-hidden="true" /> Estilos del mapa
+              </button>
+              <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); onImport(); }}>
+                <i className="pi pi-upload" aria-hidden="true" /> Importar desde CSV
+              </button>
+              <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); onExport(visible); }}>
+                <i className="pi pi-download" aria-hidden="true" /> Exportar {plural(visible.length, 'ubicación', 'ubicaciones')}
+              </button>
+            </span>
+          )}
+        </div>
       </header>
 
-      <div className="ubicaciones__kpis">
-        <div><i className="pi pi-map-marker" aria-hidden="true" /><strong>{counts.total}</strong><span>Ubicaciones</span></div>
-        <div><i className="pi pi-building" aria-hidden="true" /><strong>{counts.sede}</strong><span>Geocercas de sede</span></div>
-        <div><i className="pi pi-users" aria-hidden="true" /><strong>{counts.cliente}</strong><span>Clientes</span></div>
-        <div><i className="pi pi-truck" aria-hidden="true" /><strong>{counts.inPlant}/{totalUnits}</strong><span>En planta</span></div>
+      <button type="button" className="ubicaciones__primary ubicaciones-panel__new" onClick={onNew}>
+        <i className="pi pi-plus" aria-hidden="true" /> Nueva ubicación
+      </button>
+
+      {/* Resumen compacto: ubicaciones, sedes, clientes y ocupación de planta */}
+      <div className="ubicaciones-panel__summary">
+        <dl>
+          <div><dt>Ubicaciones</dt><dd>{counts.total}</dd></div>
+          <div><dt>Sedes</dt><dd>{counts.sede}</dd></div>
+          <div><dt>Clientes</dt><dd>{counts.cliente}</dd></div>
+        </dl>
+        <div className="ubicaciones-panel__plant">
+          <span><i className="pi pi-truck" aria-hidden="true" /> Vehículos en planta</span>
+          <strong>{counts.inPlant}/{totalUnits}</strong>
+          <span className="ubicaciones-panel__bar" aria-hidden="true">
+            <i style={{ width: `${totalUnits ? Math.min(100, (counts.inPlant / totalUnits) * 100) : 0}%` }} />
+          </span>
+        </div>
       </div>
 
-      <div className="ubicaciones__toolbar">
+      <div className="ubicaciones-panel__search">
         <label className="ubicaciones__search">
           <i className="pi pi-search" aria-hidden="true" />
           <input type="search" value={filters.query} placeholder="Buscar ubicación, cliente, código o placa…"
             aria-label="Buscar ubicación" onChange={(event) => update({ query: event.target.value })} />
         </label>
-        <button type="button" className="ubicaciones__tool" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
-          <i className="pi pi-filter" aria-hidden="true" /> Filtros{activeFilters ? ` (${activeFilters})` : ''}
-        </button>
-        <button type="button" className="ubicaciones__tool" onClick={onImport} title="Importar desde CSV">
-          <i className="pi pi-upload" aria-hidden="true" /><span className="ubicaciones__tool-text">Importar</span>
-        </button>
-        <button type="button" className="ubicaciones__tool" onClick={() => onExport(visible)} title="Exportar a Excel"
-          aria-label="Exportar a Excel">
-          <i className="pi pi-download" aria-hidden="true" />
+        <button type="button" className="ubicaciones__tool ubicaciones-panel__filter-btn" aria-expanded={showFilters}
+          aria-controls="ubicaciones-filtros" aria-label="Filtros" title="Filtros" onClick={() => setShowFilters((value) => !value)}>
+          <i className="pi pi-filter" aria-hidden="true" />
+          {activeFilters > 0 && <span className="ubicaciones-panel__badge">{activeFilters}</span>}
         </button>
       </div>
 
       {showFilters && (
-        <div className="ubicaciones__filters">
+        <div className="ubicaciones-panel__filters" id="ubicaciones-filtros">
+          <label>Clasificación
+            <select value={category}
+              onChange={(event) => { onCategoryChange(event.target.value as LocationCategoryFilter); setPage(0); }}>
+              <option value="todas">Todas</option>
+              {CATEGORIES.map((item) => <option key={item} value={item}>{CATEGORY_SHORT[item]}</option>)}
+            </select>
+          </label>
           <label>Estado
             <select value={filters.status} onChange={(event) => update({ status: event.target.value as LocationFilters['status'] })}>
-              <option value="todas">Todas</option><option value="activas">Activas</option><option value="inactivas">Inactivas</option>
+              {STATUS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
           <label>Geometría
@@ -96,82 +144,81 @@ export function LocationsDirectory({
               <option value="todas">Todas</option><option value="polygon">Polígono</option><option value="circle">Círculo</option>
             </select>
           </label>
+          {activeFilters > 0 && (
+            <button type="button" className="ubicaciones__link" onClick={() => {
+              onCategoryChange('todas');
+              update({ status: 'todas', shape: 'todas' });
+            }}>Quitar filtros</button>
+          )}
         </div>
       )}
 
-      <div className="ubicaciones__tabs-row">
-        <div className="ubicaciones__tabs" role="tablist" aria-label="Tipo de ubicación">
-          {tabs.map((tab) => (
-            <button key={tab.value} type="button" role="tab" aria-selected={filters.tab === tab.value}
-              onClick={() => update({ tab: tab.value })}>{tab.label} <span>({tab.count})</span></button>
+      <div className="ubicaciones-panel__tabs-row">
+        <div className="ubicaciones-panel__kinds" role="radiogroup" aria-label="Tipo de ubicación">
+          {tabs.filter((tab) => tab.value !== 'zona' || tab.count > 0).map((tab) => (
+            <button key={tab.value} type="button" role="radio" aria-checked={filters.tab === tab.value}
+              onClick={() => update({ tab: tab.value })}>{tab.label}</button>
           ))}
         </div>
-        <button type="button" className="ubicaciones__tool ubicaciones__map-toggle" aria-pressed={mapVisible} onClick={onToggleMap}>
-          <i className={mapVisible ? 'pi pi-list' : 'pi pi-map'} aria-hidden="true" /> {mapVisible ? 'Solo lista' : 'Ver mapa'}
-        </button>
+        <div className="ubicaciones__segmented ubicaciones__view" role="group" aria-label="Vista">
+          <button type="button" aria-pressed={!mapVisible} aria-label="Lista" title="Lista" onClick={() => onMapVisibleChange(false)}>
+            <i className="pi pi-list" aria-hidden="true" />
+          </button>
+          <button type="button" aria-pressed={mapVisible} aria-label="Mapa" title="Lista junto al mapa" onClick={() => onMapVisibleChange(true)}>
+            <i className="pi pi-map" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {error && <p className="ubicaciones__error" role="alert">{error}</p>}
 
       <div className="ubicaciones__table" role="table" aria-label="Ubicaciones">
         <div className="ubicaciones__row ubicaciones__row--head" role="row">
-          <span role="columnheader">Ubicación</span><span role="columnheader">Tipo</span>
-          <span role="columnheader">Superficie</span><span role="columnheader">Vehículos</span>
-          <span role="columnheader">Estado</span><span role="columnheader"><span className="sr-only">Acciones</span></span>
+          <span role="columnheader">Ubicación</span>
+          <span role="columnheader">Vehículos</span>
+          <span role="columnheader">Estado</span><span role="columnheader">Acciones</span>
         </div>
         {loading && !rows.length && <p className="ubicaciones__empty" role="status">Cargando ubicaciones…</p>}
         {!loading && !visible.length && <p className="ubicaciones__empty">No hay ubicaciones con esos filtros.</p>}
         {pageRows.map((row) => (
           <div key={row.id} className={`ubicaciones__row ${row.active ? '' : 'is-inactive'}`} role="row">
-            <button type="button" role="cell" className="ubicaciones__name" onClick={() => onOpen(row)}>
+            <button type="button" role="cell" className="ubicaciones__name" onClick={() => actions.onOpen(row)}>
               <span className={`ubicaciones__icon ubicaciones__icon--${row.kind}`} style={{ color: row.color }}>
                 <i className={KIND_ICON[row.kind]} aria-hidden="true" />
               </span>
               <span className="ubicaciones__name-text">
                 <strong title={row.name}>{row.name}</strong>
-                <small title={row.subtitle}>{row.subtitle}{row.storage === 'navegador' ? ' · solo en este navegador' : ''}</small>
+                <small title={`${KIND_LABEL[row.kind]} · ${row.subtitle}`}>
+                  {row.kind === 'cliente' ? CATEGORY_LABEL[row.category] : KIND_LABEL[row.kind]} · {row.subtitle}{row.storage === 'navegador' ? ' · solo en este navegador' : ''}
+                </small>
               </span>
             </button>
-            <span role="cell" className="ubicaciones__kind">{KIND_LABEL[row.kind]}</span>
-            <span role="cell" className="ubicaciones__num">{formatArea(row.areaM2)}</span>
-            <span role="cell" className="ubicaciones__num" title={row.platesInside.join(', ')}>{row.vehiclesInside}</span>
+            <span role="cell" className="ubicaciones__num ubicaciones__vehicles" title={row.platesInside.join(', ')}>
+              {row.vehiclesInside}
+            </span>
             <span role="cell" className={`ubicaciones__status ${row.active ? 'is-on' : 'is-off'}`}>
               {row.active ? 'Activa' : 'Inactiva'}
             </span>
-            <span role="cell" className="ubicaciones__menu">
-              <button type="button" aria-label={`Acciones de ${row.name}`} aria-expanded={menuFor === row.id}
-                onClick={() => setMenuFor((id) => (id === row.id ? null : row.id))}>
-                <i className="pi pi-ellipsis-h" aria-hidden="true" />
-              </button>
-              {menuFor === row.id && (
-                <span className="ubicaciones__menu-list" role="menu" onMouseLeave={() => setMenuFor(null)}>
-                  <button type="button" role="menuitem" onClick={() => { setMenuFor(null); onOpen(row); }}>Ver ficha</button>
-                  {row.editable && row.active && (
-                    <button type="button" role="menuitem" onClick={() => { setMenuFor(null); onEdit(row); }}>Editar</button>
-                  )}
-                  {row.editable && (
-                    <button type="button" role="menuitem" onClick={() => { setMenuFor(null); onToggleActive(row); }}>
-                      {row.active ? 'Desactivar' : 'Activar'}
-                    </button>
-                  )}
-                </span>
-              )}
-            </span>
+            <LocationRowMenu row={row} open={menuFor === row.id}
+              onOpenChange={(open) => setMenuFor(open ? row.id : null)} {...actions} />
           </div>
         ))}
       </div>
 
       <footer className="ubicaciones__foot">
-        <span>Mostrando {visible.length} {visible.length === 1 ? 'ubicación' : 'ubicaciones'}</span>
-        <span className="ubicaciones__pager">
-          <button type="button" aria-label="Página anterior" disabled={current === 0} onClick={() => setPage(current - 1)}>
-            <i className="pi pi-chevron-left" aria-hidden="true" />
-          </button>
-          <span>{current + 1} / {pages}</span>
-          <button type="button" aria-label="Página siguiente" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
-            <i className="pi pi-chevron-right" aria-hidden="true" />
-          </button>
-        </span>
+        <span>{plural(visible.length, 'ubicación registrada', 'ubicaciones registradas')}</span>
+        {pages > 1 && (
+          <span className="ubicaciones__pager">
+            <button type="button" aria-label="Página anterior" disabled={current === 0} onClick={() => setPage(current - 1)}>
+              <i className="pi pi-chevron-left" aria-hidden="true" />
+            </button>
+            <span>{current + 1} / {pages}</span>
+            <button type="button" aria-label="Página siguiente" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
+              <i className="pi pi-chevron-right" aria-hidden="true" />
+            </button>
+          </span>
+        )}
+        <span>{plural(visibleActive, 'activa', 'activas')}</span>
       </footer>
     </section>
   );

@@ -1,11 +1,20 @@
+import { DEFAULT_MAP_STYLES, type MapStyles } from '../configuracion/map-styles.config';
 import type { GeofenceAppearance, GeofenceRecord } from '../tipos/geofence.types';
-import { GEOFENCE_COLORS } from '../configuracion/geofence.config';
+import { isHexColor, resolveColor } from './location-category';
+
 export function validGeofenceColor(value: unknown): value is string {
-  return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
+  return isHexColor(value);
 }
-export function geofenceAppearance(record?: GeofenceRecord | null): GeofenceAppearance {
+
+/**
+ * Nombre, tipo y color con que se dibuja una geocerca. El color es el propio si
+ * se personalizó; si no, el de su categoría en Estilos del mapa.
+ */
+export function geofenceAppearance(record?: GeofenceRecord | null, styles: MapStyles = DEFAULT_MAP_STYLES,
+): GeofenceAppearance & { color: string } {
   const purpose = record?.sedeNombre ? 'sede' : record?.purpose ?? 'zona';
-  return { name: record?.name ?? '', purpose,
-    color: validGeofenceColor(record?.color) ? record.color : record?.purpose ? GEOFENCE_COLORS[purpose] : GEOFENCE_COLORS.sede,
-    ...(purpose === 'cliente' ? { clienteId: record?.clienteId ?? null } : {}) };
+  // Las geocercas antiguas sin tipo eran de planta: conservan el color de sede
+  const source = record?.purpose || record?.sedeNombre ? record : { ...record, purpose: 'sede' as const };
+  return { name: record?.name ?? '', purpose, color: resolveColor(source ?? {}, styles),
+    ...(purpose === 'cliente' ? { clienteId: record?.clienteId ?? null, classification: record?.classification ?? null } : {}) };
 }

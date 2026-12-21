@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 
 import { MAX_GEOFENCE_RADIUS, MIN_GEOFENCE_RADIUS } from '../../../utilidades/geo';
-import { GEOFENCE_COLORS } from '../configuracion/geofence.config';
+import type { MapStyles } from '../configuracion/map-styles.config';
 import { searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
 import type { GeofenceAppearance, GeofenceShape } from '../tipos/geofence.types';
 import type { LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
+import type { PlaceResult } from '../servicios/place-search.service';
+import { LocationStyleFields } from './LocationStyleFields';
+import { PlaceSearch } from './PlaceSearch';
 
 type Tool = 'box' | 'circle' | 'polygon';
 
@@ -18,31 +21,52 @@ interface Props {
   /** Las zonas operativas solo se guardan en el servidor con el script 029. */
   zonesOnServer: boolean;
   syncText: string;
+  /** Colores por categoría (Estilos del mapa). */
+  styles: MapStyles;
+  /** Recién dibujada: aún no existe en el servidor. */
+  isNew: boolean;
+  /** La forma se movió y aún no se guarda. */
+  geometryDirty: boolean;
   onStart: (shape: GeofenceShape, appearance: GeofenceAppearance, asBox: boolean) => void;
   onCancelPlacement: () => void;
   onSave: (appearance: GeofenceAppearance) => void;
   onRadiusChange: (radius: number) => void;
   onBack: () => void;
+  /** Lleva el mapa a una ubicación registrada o a un lugar encontrado en Google. */
+  onGoToLocation: (row: LocationRow) => void;
+  onGoToPlace: (place: PlaceResult) => void;
 }
 
 /** Alta y edición: datos de la ubicación y forma (caja, círculo o dibujo libre) sobre el mapa. */
 export function LocationEditor({
-  row, rows, placing, zonesOnServer, syncText, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
+  row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
+  onGoToLocation, onGoToPlace,
 }: Props) {
-  const [value, setValue] = useState<GeofenceAppearance>(() => ({
+  const [initial] = useState<GeofenceAppearance>(() => ({
     name: row?.name ?? '', purpose: row?.kind === 'zona' ? 'zona' : 'cliente',
-    color: row?.color ?? GEOFENCE_COLORS.cliente, clienteId: row?.clienteId ?? null,
+    color: row?.colorOverride ?? null, clienteId: row?.clienteId ?? null,
+    classification: row?.classification ?? null, erpClassification: row?.erpClassification ?? null,
   }));
+  const [value, setValue] = useState<GeofenceAppearance>(initial);
   const [suggestions, setSuggestions] = useState<ErpCustomer[]>([]);
   const [customerText, setCustomerText] = useState<string | ErpCustomer>(row?.clienteId ? row.subtitle : '');
-  const [saved, setSaved] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
-  const isClient = value.purpose === 'cliente';
+  // Sede: solo nombre y forma (dbo.GPS_Geocercas); no tiene cliente ni tipo que elegir
+  const isSede = row?.kind === 'sede';
+  const isClient = !isSede && value.purpose === 'cliente';
   const valid = value.name.trim().length > 0;
   const overlaps = row ? findOverlaps(row, rows) : [];
-  const update = (change: Partial<GeofenceAppearance>) => { setValue((current) => ({ ...current, ...change })); setSaved(false); };
+  const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
+  // Nada se guarda solo: hay cambios pendientes si se movió la forma o se tocó algún dato
+  const dirty = geometryDirty || isNew || JSON.stringify(value) !== JSON.stringify(initial);
+  const back = () => {
+    if (row && dirty && !window.confirm(isNew
+      ? '¿Descartar la ubicación nueva? Todavía no se guardó.'
+      : 'Hay cambios sin guardar. ¿Salir y descartarlos? La geocerca vuelve a como estaba.')) return;
+    onBack();
+  };
   const start = (tool: Tool) => onStart(tool === 'polygon' ? 'polygon' : 'circle', { ...value, name: value.name.trim() }, tool === 'box');
 
   const search = (query: string) => {
@@ -55,20 +79,43 @@ export function LocationEditor({
 
   return (
     <section className="ubicacion-ficha ubicacion-editor" aria-labelledby="editor-titulo">
-      <button type="button" className="ubicacion-ficha__back" onClick={onBack} disabled={placing !== null}>
-        <i className="pi pi-arrow-left" aria-hidden="true" /> {row ? 'Volver a la ficha' : 'Ubicaciones'}
+      <button type="button" className="ubicacion-ficha__back" onClick={back} disabled={placing !== null}>
+        <i className="pi pi-arrow-left" aria-hidden="true" /> {row && !isNew ? 'Volver a la ficha' : 'Ubicaciones'}
       </button>
-      <h2 id="editor-titulo">{row ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
+      <h2 id="editor-titulo">{row && !isNew ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
 
-      <fieldset className="ubicacion-editor__kind" disabled={placing !== null}>
+      <div className="ubicacion-editor__field">
+        <span>Buscar el lugar</span>
+        <PlaceSearch rows={rows} disabled={placing === 'polygon'} includeCustomers={isClient}
+          onGoToLocation={onGoToLocation}
+          onGoToPlace={(place) => {
+            if (!value.name.trim()) update({ name: place.name.slice(0, 120) });
+            onGoToPlace(place);
+          }}
+          onPickCustomer={(customer) => {
+            setCustomerText(customer);
+            update({ clienteId: customer.id, erpClassification: customer.classification ?? null,
+              name: value.name.trim() ? value.name : customer.name });
+          }} />
+      </div>
+
+      {isSede && (
+        <p className="ubicacion-ficha__warning" role="note">
+          <i className="pi pi-info-circle" aria-hidden="true" />
+          Geocerca de {row.subtitle}: cambiar su forma afecta la detección de las próximas salidas y retornos de los camiones.
+          Lo ya registrado no cambia.
+        </p>
+      )}
+
+      {!isSede && <fieldset className="ubicacion-editor__kind" disabled={placing !== null}>
         <legend>Tipo de ubicación</legend>
         <label><input type="radio" name="kind" checked={isClient}
-          onChange={() => update({ purpose: 'cliente', color: GEOFENCE_COLORS.cliente })} /> Cliente
+          onChange={() => update({ purpose: 'cliente' })} /> Cliente
           <small>Lugar de entrega; se vincula con el ERP</small></label>
         <label><input type="radio" name="kind" checked={!isClient}
-          onChange={() => update({ purpose: 'zona', color: GEOFENCE_COLORS.zona, clienteId: null })} /> Zona operativa
+          onChange={() => update({ purpose: 'zona', clienteId: null, classification: null })} /> Zona operativa
           <small>{zonesOnServer ? 'Cochera, zona de carga, taller…' : 'Se guarda solo en este navegador hasta aplicar el script 029'}</small></label>
-      </fieldset>
+      </fieldset>}
 
       {isClient && (
         <label className="ubicacion-editor__field" htmlFor="editor-cliente">Cliente del ERP
@@ -79,7 +126,8 @@ export function LocationEditor({
             onChange={(event) => setCustomerText(event.value as string | ErpCustomer)}
             onSelect={(event) => {
               const customer = event.value as ErpCustomer;
-              update({ clienteId: customer.id, name: value.name.trim() ? value.name : customer.name });
+              update({ clienteId: customer.id, erpClassification: customer.classification ?? null,
+                name: value.name.trim() ? value.name : customer.name });
             }} />
           <small>{value.clienteId ? `Vinculado al cliente ERP ${value.clienteId}` : 'Sin vincular: elige el cliente para cruzarlo con sus guías.'}</small>
         </label>
@@ -91,10 +139,10 @@ export function LocationEditor({
           onChange={(event) => update({ name: event.target.value })} />
       </label>
 
-      <label className="ubicacion-editor__field ubicacion-editor__color" htmlFor="editor-color">Color en el mapa
-        <input id="editor-color" type="color" value={value.color} disabled={placing !== null}
-          onChange={(event) => update({ color: event.target.value })} />
-      </label>
+      <LocationStyleFields kind={isSede ? 'sede' : isClient ? 'cliente' : 'zona'} linked={Boolean(value.clienteId)}
+        erpClassification={value.erpClassification ?? null} classification={value.classification ?? null}
+        color={value.color} styles={styles} disabled={placing !== null}
+        onChange={(change) => update(change)} />
 
       {row && row.geometry.shape === 'circle' && (
         <label className="ubicacion-editor__field" htmlFor="editor-radio">Radio (m)
@@ -146,13 +194,18 @@ export function LocationEditor({
 
       {row && (
         <div className="ubicacion-ficha__actions">
-          <button type="button" className="ubicaciones__primary" disabled={!valid}
-            onClick={() => { onSave({ ...value, name: value.name.trim() }); setSaved(true); }}>
+          <button type="button" className="ubicaciones__primary" disabled={!valid || !dirty || placing !== null}
+            onClick={() => onSave({ ...value, name: value.name.trim() })}>
             <i className="pi pi-check" aria-hidden="true" /> Guardar cambios
+          </button>
+          <button type="button" className="ubicaciones__secondary" onClick={back} disabled={placing !== null}>
+            {dirty ? 'Descartar' : 'Cerrar'}
           </button>
         </div>
       )}
-      <small className="ubicacion-ficha__muted" role="status">{saved ? 'Cambios aplicados. ' : ''}{syncText}</small>
+      <small className="ubicacion-ficha__muted" role="status">
+        {row && dirty ? 'Cambios sin guardar: no se aplican hasta pulsar «Guardar cambios». ' : ''}{syncText}
+      </small>
     </section>
   );
 }

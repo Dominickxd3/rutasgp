@@ -10,26 +10,34 @@ import { MIN_POLYGON_VERTICES } from '../../../utilidades/geo';
 import { useMobileLive } from '../../celulares/hooks/useMobileLive';
 import { PhoneComparisonCard } from '../../celulares/componentes/PhoneComparisonCard';
 import { comparisonPoints, filterTracks, type VisibleTracks } from '../../celulares/utilidades/phone-comparison.utils';
-import { noSignalKilometers, tripStatusLabel } from '../../recorridos/utilidades/trip-status.utils';
-import { formatDuration } from '../../recorridos/utilidades/trips-format.utils';
+import { TripPlayer } from '../../recorridos/componentes/TripPlayer';
+import { tripFocus, useTripFocus } from '../../recorridos/hooks/tripFocus.store';
+import { buildTimeline, positionAt } from '../../recorridos/utilidades/trip-playback';
+import { buildGeofenceLabels } from '../../geocercas/utilidades/geofence-labels';
+import { LocationsMapLegend } from '../../geocercas/componentes/LocationsMapLegend';
+import { locationCategory, resolveColor } from '../../geocercas/utilidades/location-category';
+import type { MapStyleCategory } from '../../geocercas/configuracion/map-styles.config';
+import type { LocationsMapBridge } from '../../geocercas/tipos/locations-map.types';
+import { geofenceContains, outline } from '../../geocercas/utilidades/geofence-overlap';
+import { useMapLayers } from '../hooks/useMapLayers';
+import { mapModuleFromPath } from '../utilidades/map-layers';
+import { MapLayersMenu } from './MapLayersMenu';
+import { LegendRow, MapLegend } from './MapLegend';
 
 interface MonitoringMapProps {
   onToggleMobileNav?: () => void;
+  /** Ubicación abierta en la pantalla de geocercas (se resalta su nombre). */
+  focusedLocationId?: string | null;
+  /** Pantalla de ubicaciones: filtro de clasificación y toques en marcadores y leyenda. */
+  locationsBridge?: LocationsMapBridge | null;
 }
 
-function formatTripTime(isoString: string): string {
-  try {
-    return new Date(isoString).toLocaleTimeString('es-PE', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-  } catch {
-    return '--:--';
-  }
+/** Categoría en el mapa; las geocercas antiguas sin tipo eran de planta. */
+function mapCategory(record: Parameters<typeof locationCategory>[0]): MapStyleCategory {
+  return record.purpose || record.sedeNombre ? locationCategory(record) : 'sede';
 }
 
-export function MonitoringMap(_props: MonitoringMapProps = {}) {
+export function MonitoringMap({ focusedLocationId = null, locationsBridge = null }: MonitoringMapProps = {}) {
   const {
     units,
     selectedTrip,
@@ -56,28 +64,72 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
     handleFinishPolygon,
     phoneOverlay,
     setPhoneOverlay,
+    mapStyles,
   } = useAppState();
 
   const location = useLocation();
   const isTripsRoute = location.pathname.startsWith('/monitoreo/recorridos');
+  const isFleetRoute = location.pathname.startsWith('/monitoreo/flota');
   // Los puntos para mover una geocerca solo aparecen en su pantalla, para no moverla sin querer
   const canEditGeofence = location.pathname.startsWith('/monitoreo/geocercas');
+  // Capas del menú «Capas»: cada módulo (En vivo, Recorridos, Historial, Geocercas) guarda las suyas
+  const mapLayers = useMapLayers(mapModuleFromPath(location.pathname));
+  const layers = mapLayers.layers;
+  // Mientras se edita un perímetro se ocultan camiones y marcadores para no estorbar
+  const editingPerimeter = canEditGeofence && geofence !== null;
 
-  const [filterSelectedTrip, setFilterSelectedTrip] = useState(true);
-  const [filterOtherTrips, setFilterOtherTrips] = useState(false);
+  // Cada geocerca con el color de su categoría (Estilos del mapa) o el propio. Cambiar un
+  // color solo cambia el estilo de las figuras: el mapa no se vuelve a crear
+  const styles = mapStyles.styles;
+  const categoryFilter = canEditGeofence ? locationsBridge?.category ?? 'todas' : 'todas';
+  const styledGeofences = useMemo(() => geofences
+    .map((record) => ({ ...record, color: resolveColor(record, styles) }))
+    // Capas (sedes, clientes, zonas) y filtro de clasificación; la que se edita nunca se oculta
+    .filter((record) => {
+      if (record.geometry === geofence) return true;
+      const category = mapCategory(record);
+      const layerOn = category === 'sede' ? layers.sedes : category === 'zona' ? layers.zonas : layers.clientes;
+      return layerOn && (categoryFilter === 'todas' || category === categoryFilter);
+    }),
+  [geofences, styles, categoryFilter, geofence, layers.sedes, layers.zonas, layers.clientes]);
+  // Perímetros apagados: quedan solo los marcadores (y el que se está editando)
+  const drawnGeofences = useMemo(
+    () => (layers.perimetros ? styledGeofences : styledGeofences.filter((record) => record.geometry === geofence)),
+    [layers.perimetros, styledGeofences, geofence],
+  );
+  // Ocupación de cada sede: camiones dentro ahora (los celulares CEL- no cuentan)
+  const sedeCounts = useMemo(() => {
+    const trucks = units.filter((unit) => !unit.placa.toUpperCase().startsWith('CEL-'));
+    return new Map(geofences.filter((record) => mapCategory(record) === 'sede').map((record) => [record.id,
+      trucks.filter((unit) => geofenceContains(record.geometry, { latitude: unit.latitud, longitude: unit.longitud })).length]));
+  }, [geofences, units]);
+  const categoryCount = useMemo(() => {
+    const counts: Record<MapStyleCategory, number> = { principal: 0, directo: 0, tercero: 0, sede: 0, zona: 0, sin_clasificar: 0 };
+    for (const record of geofences) counts[mapCategory(record)] += 1;
+    return counts;
+  }, [geofences]);
+  // Módulo de ubicaciones: marcador por geocerca (edificio o persona), nombre solo en la elegida
+  const geofenceLabels = useMemo(
+    () => (canEditGeofence && !editingPerimeter
+      ? buildGeofenceLabels(styledGeofences, focusedLocationId, styles, { counts: sedeCounts, named: layers.nombres })
+      : null),
+    [canEditGeofence, editingPerimeter, styledGeofences, focusedLocationId, styles, sedeCounts, layers.nombres],
+  );
+
+  const filterSelectedTrip = layers.recorridos;
+  const filterOtherTrips = layers.otrosVehiculos;
   const [followTruck, setFollowTruck] = useState(false);
   const baseMap = useMapProvider();
   // Celulares GPSCamiones: recorrido en naranja junto al del camión en azul.
   // En vivo es opcional (apagado por defecto); en Rutas y recorridos se dibuja
   // el celular elegido en la lista.
-  const [showPhones, setShowPhones] = useState(false);
-  const phonesEnabled = showPhones && !isTripsRoute;
+  const phonesEnabled = layers.celulares && !isTripsRoute;
   const mobileLive = useMobileLive(phonesEnabled);
   const [visibleTracks, setVisibleTracks] = useState<VisibleTracks>({ phone: true, truck: true });
   const comparedDevice = isTripsRoute ? phoneOverlay?.devices[0] ?? null : null;
   const tripsOverlay = useMemo(() => filterTracks(phoneOverlay, visibleTracks), [phoneOverlay, visibleTracks]);
   useEffect(() => setVisibleTracks({ phone: true, truck: true }), [comparedDevice?.deviceId]);
-  const mobileOverlay = isTripsRoute ? tripsOverlay : phonesEnabled ? mobileLive.data : null;
+  const mobileOverlay = isTripsRoute ? (layers.celulares ? tripsOverlay : null) : phonesEnabled ? mobileLive.data : null;
 
   const showLoadingOverlay = !hasLoaded;
   const showErrorOverlay = hasLoaded && units.length === 0 && error !== null;
@@ -120,58 +172,38 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
   }, [followTruck, matchingUnit?.latitud, matchingUnit?.longitud, mapRef]);
 
   const phoneCoverage = history?.result.coverage?.coveredCuts ? history.result.coverage : null;
+  // Parada elegida y posición del reproductor, compartidas con el panel de Recorridos
+  const tripFocusState = useTripFocus();
+  const playbackTimeline = useMemo(() => (history ? buildTimeline(history.result) : null), [history]);
+  const playback = useMemo(
+    () => (playbackTimeline && tripFocusState.playTime !== null ? positionAt(playbackTimeline, tripFocusState.playTime) : null),
+    [playbackTimeline, tripFocusState.playTime],
+  );
+  // Leyenda: encendida/detenida solo con la capa de vehículos; paradas solo con un recorrido a la vista
+  const showLocationsLegend = canEditGeofence && locationsBridge !== null;
+  const showVehicleLegend = layers.vehiculos && !editingPerimeter && !history && displayedUnits.length > 0;
+  const showRouteLegend = Boolean(history && filterSelectedTrip);
+
+  /** Encuadra todas las ubicaciones visibles. */
+  const fitLocations = () => {
+    const points = styledGeofences.flatMap((record) => outline(record.geometry))
+      .map((point) => [point.longitude, point.latitude] as [number, number]);
+    if (points.length) mapRef.current?.fitPoints?.(points);
+  };
 
   return (
-    <section className="app-map" aria-label="Mapa de la flota">
+    <section className={`app-map ${selectedTrip ? 'has-trip-player' : ''}`} aria-label="Mapa de la flota">
       {/* Top Floating Toolbar (Screenshot style) */}
       <div className="map-top-bar map-top-bar--recorridos">
-        {/* Filters and legend pills */}
-        <div className="map-filters-legend-pill">
-          <label className="map-legend-check">
-            <input
-              type="checkbox"
-              checked={filterSelectedTrip}
-              onChange={(e) => setFilterSelectedTrip(e.target.checked)}
-            />
-            <span>Recorrido seleccionado</span>
-          </label>
-
-          <label className="map-legend-check">
-            <input
-              type="checkbox"
-              checked={filterOtherTrips}
-              onChange={(e) => setFilterOtherTrips(e.target.checked)}
-            />
-            <span>Otros recorridos</span>
-          </label>
-
-          {!isTripsRoute && (
-            <label className="map-legend-check">
-              <input
-                type="checkbox"
-                checked={showPhones}
-                onChange={(e) => setShowPhones(e.target.checked)}
-              />
-              <span>Celulares</span>
-            </label>
-          )}
-
-          <span className="map-legend-tag map-legend-tag--parada">
-            <span className="dot-amber" /> Parada
-          </span>
-
-          {phoneCoverage && (
-            <span className="map-legend-tag" title="Tramo sin GPS del camión, con posiciones reales de su celular">
-              <span className="line-phone" /> Cubierto por celular
-            </span>
-          )}
-          <span className="map-legend-tag map-legend-tag--sede">
-            <i className="pi pi-building" /> Sede
-          </span>
-
-          <span className="map-legend-tag map-legend-tag--geocerca">
-            <span className="box-green" /> Geocerca
-          </span>
+        {/* Capas y encuadrar ubicaciones (izquierda); Mapa/Satélite y pantalla completa (derecha) */}
+        <div className="map-controls-left">
+          <MapLayersMenu layers={layers} available={mapLayers.available} visible={mapLayers.visible}
+            onToggle={mapLayers.toggle} onReset={mapLayers.reset} />
+          <button type="button" className="map-control-btn map-control-btn--icon" onClick={fitLocations}
+            title="Encuadrar todas las ubicaciones" aria-label="Encuadrar todas las ubicaciones"
+            disabled={!styledGeofences.length}>
+            <i className="pi pi-compass" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Map / Satellite switch & Fullscreen */}
@@ -192,19 +224,32 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
 
       <FleetMap
         ref={mapRef}
-        units={displayedUnits}
-        onSelect={focusUnit}
-        geofences={geofences.map((item) => item.geometry)}
-        geofenceRecords={geofences}
+        units={layers.vehiculos && !editingPerimeter ? displayedUnits : []}
+        // En vivo (escritorio) la ficha del vehículo va en el panel; en el resto, el globo del mapa
+        onSelect={(unit) => focusUnit(unit, { popup: !(isFleetRoute && window.matchMedia('(min-width: 901px)').matches) })}
+        geofences={drawnGeofences.map((item) => item.geometry)}
+        geofenceRecords={drawnGeofences}
         geofence={canEditGeofence ? geofence : null}
         draftVertices={draftVertices}
         placingShape={placingShape}
         onPickPoint={handlePickPoint}
         onDraftVertexMove={handleDraftVertexMove}
         onGeofenceChange={handleGeofenceChange}
-        history={filterSelectedTrip ? history : null}
+        history={filterSelectedTrip && history
+          ? (layers.paradas ? history : { ...history, result: { ...history.result, stops: [] } })
+          : null}
         showGpsGaps={showGpsGaps}
+        selectedStop={tripFocusState.stop}
+        revealStop={tripFocusState.stopFrom === 'panel'}
+        onStopSelect={(stop) => {
+          tripFocus.selectStop(stop, 'map');
+          const from = stop ? playbackTimeline?.stops[stop - 1]?.from : undefined;
+          if (from !== undefined) tripFocus.setPlayTime(from);
+        }}
+        playback={playback}
         mobileLive={mobileOverlay}
+        geofenceLabels={geofenceLabels}
+        onGeofenceLabelSelect={locationsBridge ? (id) => locationsBridge.send({ kind: 'open', id }) : undefined}
         mapProvider={baseMap.provider}
         onMapProviderFailure={baseMap.handleFailure}
       />
@@ -217,18 +262,34 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
         </div>
       )}
 
-      {/* Standard bottom legend when not in trips view */}
-      {!isTripsRoute && !history && (
-        <div className="map-legend">
-          <span>
-            <i className="legend-dot legend-dot--on" aria-hidden="true" />
-            Encendida
-          </span>
-          <span>
-            <i className="legend-dot legend-dot--off" aria-hidden="true" />
-            Detenida
-          </span>
-        </div>
+      {/* Una sola leyenda, compacta y plegable */}
+      {(showLocationsLegend || showVehicleLegend || showRouteLegend) && (
+        <MapLegend title={showLocationsLegend ? 'Ubicaciones' : 'Leyenda'}>
+          {showLocationsLegend && locationsBridge && (
+            <LocationsMapLegend styles={styles} counts={categoryCount} category={locationsBridge.category}
+              onCategoryChange={locationsBridge.setCategory} />
+          )}
+          {showVehicleLegend && (
+            <div className={showLocationsLegend ? 'map-legend-box__section' : undefined}>
+              {showLocationsLegend && <small>Vehículos</small>}
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--on" />} label="En circulación" />
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--off" />} label="Detenida" />
+            </div>
+          )}
+          {showRouteLegend && (
+            <div className={showVehicleLegend || showLocationsLegend ? 'map-legend-box__section' : undefined}>
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--route" />} label="Recorrido GPS" />
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--estimated" />} label="Tramo estimado" />
+              {showGpsGaps && <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--nosignal" />} label="Sin señal GPS" />}
+              {layers.paradas && <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--stop" />} label="Parada" />}
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--departure" />} label="Salida de planta" />
+              <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--arrival" />} label="Retorno a planta" />
+              {phoneCoverage && (
+                <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--phone" />} label="Cubierto por celular" />
+              )}
+            </div>
+          )}
+        </MapLegend>
       )}
 
       {comparedDevice && !selectedTrip && (
@@ -241,147 +302,29 @@ export function MonitoringMap(_props: MonitoringMapProps = {}) {
         />
       )}
 
-      {/* Floating Bottom Trip Status Bar (When a Trip is Selected) */}
+      {/* Reproductor del recorrido elegido (reemplaza la tarjeta flotante) */}
       {selectedTrip && (
-        <div className="map-floating-trip-card">
-          <div className="trip-card-main-info">
-            <div className="trip-card-icon-box">
-              <i className="pi pi-truck trip-card-truck-img" aria-hidden="true" />
-            </div>
-            <div className="trip-card-texts">
-              <div className="trip-card-title-line">
-                <strong className="trip-card-plate">{selectedTrip.placa}</strong>
-                <span className="trip-card-status-badge">
-                  {tripStatusLabel(selectedTrip.estado)}
-                </span>
-              </div>
-              <span className="trip-card-subline">
-                Recorrido: RD-{selectedTrip.fechaInicioUtc.slice(0, 10).replace(/-/g, '')}-
-                {String(selectedTrip.idRecorrido).padStart(4, '0')} | Inicio:{' '}
-                {formatTripTime(selectedTrip.fechaInicioUtc)}
-                {selectedTrip.fechaFinUtc && ` | Retorno: ${formatTripTime(selectedTrip.fechaFinUtc)}`}
-              </span>
-            </div>
-          </div>
-
-          <div className="trip-card-stats-row">
-            <div className="trip-stat-item">
-              <i className="pi pi-directions" />
-              <div>
-                <strong>
-                  {selectedTrip.distanciaObservadaM
-                    ? (selectedTrip.distanciaObservadaM / 1000).toFixed(1)
-                    : '0.0'}{' '}
-                  km
-                </strong>
-                <span
-                  title={noSignalKilometers(selectedTrip)
-                    ? `Incluye ${noSignalKilometers(selectedTrip)} km sin señal GPS, en línea recta`
-                    : undefined}
-                >
-                  Recorrido
-                </span>
-              </div>
-            </div>
-
-            <div className="trip-stat-item">
-              <i className="pi pi-map-marker" />
-              <div>
-                <strong>{selectedTrip.cantidadParadas}</strong>
-                <span>Paradas</span>
-              </div>
-            </div>
-
-            <div className="trip-stat-item">
-              <i className={`pi ${selectedTrip.fechaFinUtc ? 'pi-clock' : 'pi-gauge'}`} />
-              <div>
-                {selectedTrip.fechaFinUtc ? (
-                  <>
-                    <strong>{formatDuration(selectedTrip.duracionSegundos)}</strong>
-                    <span>Duración</span>
-                  </>
-                ) : (
-                  <>
-                    <strong>{matchingUnit ? `${matchingUnit.velocidad} km/h` : '—'}</strong>
-                    <span>Velocidad</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="trip-stat-item trip-stat-item--gps">
-              <i className="pi pi-wifi" />
-              <div>
-                <strong>{(selectedTrip.coberturaGpsPct ?? 0).toFixed(0)} %</strong>
-                <span>Cobertura GPS</span>
-              </div>
-            </div>
-            {phoneCoverage && (
-              <div
-                className="trip-stat-item"
-                title={`El celular cubrió ${phoneCoverage.coveredCuts} de ${phoneCoverage.cuts} cortes: ${(phoneCoverage.phoneMeters / 1000).toFixed(1)} km reales`}
-              >
-                <i className="pi pi-mobile" />
-                <div>
-                  <strong>{phoneCoverage.withPhonePct.toFixed(0)} %</strong>
-                  <span>Con celular</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="trip-card-actions">
-            {!selectedTrip.fechaFinUtc && <button
-              type="button"
-              className={`trip-card-follow-btn ${followTruck ? 'is-active' : ''}`}
-              onClick={() => {
-                setFollowTruck((prev) => !prev);
-                if (matchingUnit) {
-                  mapRef.current?.panTo?.([matchingUnit.longitud, matchingUnit.latitud]);
-                }
-              }}
-              title={
-                followTruck
-                  ? 'Siguiendo camión en tiempo real (clic para pausar)'
-                  : 'Centrar y seguir camión en vivo'
-              }
-            >
-              <i className={`pi ${followTruck ? 'pi-compass' : 'pi-map-marker'}`} />
-              <span>{followTruck ? 'Siguiendo' : 'Seguir'}</span>
-            </button>}
-
-            <button
-              type="button"
-              className="trip-card-detail-btn"
-              disabled={!history}
-              onClick={() => {
-                setFollowTruck(false); // si no, el mapa vuelve al camión
-                mapRef.current?.fitPoints?.(
-                  (history?.result.points ?? []).map((point) => [point.longitude, point.latitude]),
-                );
-              }}
-              title="Ver recorrido completo"
-            >
-              <span>Ver ruta</span>
-              <i className="pi pi-arrow-up-right" />
-            </button>
-
-            <button
-              type="button"
-              className="trip-card-close-btn"
-              onClick={() => {
-                setSelectedTrip(null);
-                setHistory(null);
-                setSelectedUnit(null);
-                fitAll();
-              }}
-              title="Deseleccionar recorrido y ver todos los camiones"
-              aria-label="Cerrar recorrido"
-            >
-              <i className="pi pi-times" />
-            </button>
-          </div>
-        </div>
+        <TripPlayer
+          trip={selectedTrip}
+          history={history}
+          liveSpeed={matchingUnit ? matchingUnit.velocidad : null}
+          phoneCoverage={phoneCoverage}
+          following={followTruck}
+          onToggleFollow={() => {
+            setFollowTruck((prev) => !prev);
+            if (matchingUnit) mapRef.current?.panTo?.([matchingUnit.longitud, matchingUnit.latitud]);
+          }}
+          onFitRoute={() => {
+            setFollowTruck(false); // si no, el mapa vuelve al camión
+            mapRef.current?.fitPoints?.((history?.result.points ?? []).map((point) => [point.longitude, point.latitude]));
+          }}
+          onClose={() => {
+            setSelectedTrip(null);
+            setHistory(null);
+            setSelectedUnit(null);
+            fitAll();
+          }}
+        />
       )}
 
       {/* Geofence Placement Hints */}

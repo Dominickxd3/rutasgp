@@ -36,6 +36,9 @@ import type { HistoryVisualization } from '../modulos/historial/tipos/history.ty
 import type { TripRecord } from '../modulos/recorridos/tipos/trip.types';
 import type { MobileLiveResult } from '../modulos/celulares/servicios/mobile-devices.service';
 import { useClientGeofenceSync } from '../modulos/geocercas/hooks/useClientGeofenceSync';
+import { usePlantGeofenceSync } from '../modulos/geocercas/hooks/usePlantGeofenceSync';
+import { useMapStyles } from '../modulos/geocercas/hooks/useMapStyles';
+import { useGeofenceDraft } from '../modulos/geocercas/hooks/useGeofenceDraft';
 
 interface AppStateValue {
   snapshot: FleetSnapshot | null;
@@ -65,6 +68,11 @@ interface AppStateValue {
   setSelectedTrip: (trip: TripRecord | null) => void;
   /** Estado del guardado de geocercas de clientes en el servidor. */
   clientGeofenceSync: ReturnType<typeof useClientGeofenceSync>;
+  plantGeofenceSync: ReturnType<typeof usePlantGeofenceSync>;
+  /** Estilos del mapa: color por categoría de ubicación (compartido por todos). */
+  mapStyles: ReturnType<typeof useMapStyles>;
+  /** Geocerca en edición: sus cambios solo se guardan con «Guardar cambios». */
+  geofenceDraft: ReturnType<typeof useGeofenceDraft>;
   /** Ruta de un celular (y su camión) elegida en Rutas y recorridos. */
   phoneOverlay: MobileLiveResult | null;
   setPhoneOverlay: (value: MobileLiveResult | null) => void;
@@ -72,7 +80,7 @@ interface AppStateValue {
   mapRef: RefObject<FleetMapHandle>;
   selectedUnit: FleetUnit | null;
   setSelectedUnit: (unit: FleetUnit | null) => void;
-  focusUnit: (unit: FleetUnit) => void;
+  focusUnit: (unit: FleetUnit, options?: { popup?: boolean }) => void;
   fitAll: () => void;
 
   setSelectedGeofenceId: (id: string | null) => void;
@@ -96,6 +104,13 @@ const AppStateContext = createContext<AppStateValue | null>(null);
 const BOX_SIDE_CLIENT_M = 60;
 const BOX_SIDE_ZONE_M = 100;
 
+/** Datos de la geocerca nueva; sin color propio (null) toma el de su categoría. */
+function placementRecord(appearance: GeofenceAppearance | null): Partial<GeofenceRecord> {
+  if (!appearance) return {};
+  const { color, ...rest } = appearance;
+  return { ...rest, ...(color ? { color } : {}) };
+}
+
 function createGeofenceId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `geofence-${Date.now()}`;
 }
@@ -109,6 +124,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [selectedGeofenceId, setSelectedGeofenceId] = useState<string | null>(
     null,
   );
+  // Borrador de la geocerca en edición (no se guarda hasta «Guardar cambios»)
+  const geofenceDraft = useGeofenceDraft(geofences, setGeofences);
+  const beginDraft = geofenceDraft.begin;
   const [placingShape, setPlacingShape] = useState<GeofenceShape | null>(null);
   const placementAppearanceRef = useRef<GeofenceAppearance | null>(null);
   const placementBoxRef = useRef(false);
@@ -131,9 +149,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [selectedGeofenceRecord],
   );
 
-  const focusUnit = useCallback((unit: FleetUnit): void => {
+  const focusUnit = useCallback((unit: FleetUnit, options?: { popup?: boolean }): void => {
     setSelectedUnit(unit);
-    mapRef.current?.focusUnit(unit);
+    mapRef.current?.focusUnit(unit, options);
   }, []);
 
   const fitAll = useCallback((): void => {
@@ -166,10 +184,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           {
             id,
             name: `Geocerca ${current.length + 1}`,
-            ...placementAppearanceRef.current,
+            ...placementRecord(placementAppearanceRef.current),
             geometry,
           },
         ]);
+        beginDraft(id, true);
         setSelectedGeofenceId(id);
         setDraftVertices([]);
         setPlacingShape(null);
@@ -180,7 +199,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setDraftVertices((current) => [...current, point]);
       }
     },
-    [placingShape],
+    [placingShape, beginDraft],
   );
 
   const handleDraftVertexMove = useCallback(
@@ -206,14 +225,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       {
         id,
         name: `Geocerca ${current.length + 1}`,
-        ...placementAppearanceRef.current,
+        ...placementRecord(placementAppearanceRef.current),
         geometry: { shape: 'polygon', vertices: draftVertices },
       },
     ]);
+    beginDraft(id, true);
     setSelectedGeofenceId(id);
     setDraftVertices([]);
     setPlacingShape(null);
-  }, [draftVertices]);
+  }, [draftVertices, beginDraft]);
 
   const handleCancelPlacement = useCallback((): void => {
     setPlacingShape(null);
@@ -272,7 +292,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const handleStartGeofencePlacement = useCallback(
     (shape: GeofenceShape, appearance?: GeofenceAppearance, asBox = false): void => {
-      if (appearance && (!appearance.name.trim() || !validGeofenceColor(appearance.color))) return;
+      // color null = automático (el de su categoría)
+      if (appearance && (!appearance.name.trim() || (appearance.color !== null && !validGeofenceColor(appearance.color)))) return;
       placementBoxRef.current = asBox && shape === 'circle';
       placementAppearanceRef.current = appearance ? { ...appearance, name: appearance.name.trim() } : null;
       setDraftVertices([]);
@@ -282,11 +303,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const handleGeofenceAppearanceChange = useCallback((appearance: GeofenceAppearance): void => {
-    if (!appearance.name.trim() || !validGeofenceColor(appearance.color)) return;
+    if (!appearance.name.trim() || (appearance.color !== null && !validGeofenceColor(appearance.color))) return;
     setGeofences(current => current.map(item => item.id === selectedGeofenceId ? {
-      ...item, name: appearance.name.trim(), color: appearance.color,
+      ...item, name: appearance.name.trim(), color: appearance.color ?? undefined,
       purpose: item.sedeNombre ? 'sede' : appearance.purpose,
       clienteId: appearance.purpose === 'cliente' ? appearance.clienteId ?? null : null,
+      classification: appearance.purpose === 'cliente' ? appearance.classification ?? null : null,
+      erpClassification: appearance.purpose === 'cliente' ? appearance.erpClassification ?? null : null,
     } : item));
   }, [selectedGeofenceId]);
 
@@ -309,7 +332,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [geofences]);
 
   // Geocercas de clientes: se guardan en el servidor para los demás usuarios y los celulares
-  const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences);
+  const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences, geofenceDraft.id);
+  // Geocercas de sede: se leen y guardan en dbo.GPS_Geocercas (salidas y retornos)
+  const plantGeofenceSync = usePlantGeofenceSync(geofences, setGeofences, geofenceDraft.id);
+  const mapStyles = useMapStyles();
 
   useEffect(() => {
     if (
@@ -443,6 +469,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       phoneOverlay,
       setPhoneOverlay,
       clientGeofenceSync,
+      plantGeofenceSync,
+      mapStyles,
+      geofenceDraft,
       mapRef,
       selectedUnit,
       setSelectedUnit,
@@ -483,6 +512,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       selectedTrip,
       phoneOverlay,
       clientGeofenceSync,
+      plantGeofenceSync,
+      mapStyles,
+      geofenceDraft,
       selectedUnit,
       focusUnit,
       fitAll,

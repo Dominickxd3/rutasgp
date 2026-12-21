@@ -1,8 +1,9 @@
-import type { HistoryStop } from '../../historial/tipos/history.types';
+import { useState } from 'react';
+
 import type { TripRecord } from '../tipos/trip.types';
 import { formatDuration, formatTime } from '../utilidades/trips-format.utils';
-import { formatClockOffset, noSignalKilometers, tripStatusLabel } from '../utilidades/trip-status.utils';
-import { formatCoordinates, formatDate, tripDurationSeconds } from '../utilidades/truck-day.utils';
+import { tripStatusLabel } from '../utilidades/trip-status.utils';
+import { tripDurationSeconds } from '../utilidades/truck-day.utils';
 
 interface Props {
   trip: TripRecord;
@@ -11,135 +12,82 @@ interface Props {
   loading: boolean;
   /** Ya dibujado con el trazado rápido; falta el ajuste a calles. */
   adjusting?: boolean;
-  /** Paradas del recorrido seleccionado; null mientras se cargan o si no está seleccionado. */
-  stops: HistoryStop[] | null;
+  /** Abierto al inicio (único recorrido del día o el que está en el mapa). */
+  defaultOpen: boolean;
   onSelect: () => void;
 }
 
-const PLACE: Record<NonNullable<HistoryStop['locationType']>, string> = {
-  SEDE: 'En sede',
-  CLIENTE: 'Cliente',
-  OTRA: 'Otro lugar',
-  DESCONOCIDA: 'Lugar sin identificar',
-};
-
-function statusTone(trip: TripRecord): string {
-  if (trip.estado === 'EN_CURSO') return 'trip-activity__status--active';
-  if (trip.estado === 'INCOMPLETO' || trip.estado === 'PARCIAL') return 'trip-activity__status--warn';
-  return '';
+export function tripNumber(number: number): string {
+  return `Recorrido ${String(number).padStart(2, '0')}`;
 }
 
-function MapLink({ latitude, longitude }: { latitude: number | null | undefined; longitude: number | null | undefined }) {
-  const text = formatCoordinates(latitude, longitude);
-  if (!text) return <span className="trip-activity__muted">Sin coordenadas</span>;
-  return (
-    <a href={`https://www.google.com/maps?q=${latitude},${longitude}`} target="_blank" rel="noopener noreferrer"
-      title="Abrir en Google Maps" onClick={(event) => event.stopPropagation()}>
-      {text}
-    </a>
-  );
+/** Estado corto del recorrido para su etiqueta. */
+export function tripChip(trip: TripRecord): { label: string; tone: string } {
+  if (trip.estado === 'EN_CURSO') return { label: 'En curso', tone: 'is-active' };
+  if (trip.cantidadGaps > 0 || trip.estado === 'PARCIAL') return { label: 'Con cortes GPS', tone: 'is-warn' };
+  if (trip.estado === 'INCOMPLETO') return { label: tripStatusLabel(trip.estado), tone: 'is-warn' };
+  return { label: 'Completado', tone: '' };
 }
 
-/** Un recorrido dentro de la tarjeta del camión. Al seleccionarlo muestra sus cinco eventos. */
-export function TripActivityItem({ trip, number, selected, loading, adjusting = false, stops, onSelect }: Props) {
+/** Un recorrido del día: salida, distribución y retorno en una línea de tiempo vertical. */
+export function TripActivityItem({ trip, number, selected, loading, adjusting = false, defaultOpen, onSelect }: Props) {
+  const [open, setOpen] = useState(defaultOpen);
   const km = ((trip.distanciaObservadaM ?? 0) / 1000).toFixed(1);
-  const gps = trip.coberturaGpsPct ?? 100;
   const active = trip.estado === 'EN_CURSO';
-  const duration = formatDuration(tripDurationSeconds(trip, Date.now()));
-  const noSignalKm = noSignalKilometers(trip);
+  const chip = tripChip(trip);
+  const stops = `${trip.cantidadParadas} ${trip.cantidadParadas === 1 ? 'parada' : 'paradas'}`;
+  const panelId = `trip-${trip.idRecorrido}`;
 
   return (
-    <li className={`trip-activity ${selected ? 'is-selected' : ''}`}>
-      <button type="button" className="trip-activity__main" onClick={onSelect} aria-pressed={selected}
-        title={selected ? 'Quitar del mapa' : 'Ver este recorrido en el mapa'}>
-        <span className="trip-activity__head">
-          <strong>Recorrido {number}</strong>
-          <span className={`trip-activity__status ${statusTone(trip)}`}>{tripStatusLabel(trip.estado)}</span>
-        </span>
-        <span className="trip-activity__row">
-          <span><i className="pi pi-sign-out" aria-hidden="true" /> Salida de planta</span>
-          <strong>{formatTime(trip.fechaInicioUtc)}</strong>
-        </span>
-        <span className="trip-activity__row">
-          {active
-            ? <><span><i className="pi pi-send" aria-hidden="true" /> Estado</span><strong>En curso</strong></>
-            : <><span><i className="pi pi-sign-in" aria-hidden="true" /> Retorno a planta</span>
-              <strong>{trip.fechaFinUtc ? formatTime(trip.fechaFinUtc) : 'Sin retorno'}</strong></>}
-        </span>
-        <span className="trip-activity__metrics">
-          <span>{km} km</span>
-          <span>{trip.cantidadParadas} {trip.cantidadParadas === 1 ? 'parada' : 'paradas'}</span>
-          <span className={gps >= 95 ? 'trip-activity__gps--ok' : 'trip-activity__gps--low'}>GPS {Number(gps.toFixed(1))} %</span>
-        </span>
-        <span className="trip-activity__select">
-          {loading
-            ? <><i className="pi pi-spin pi-spinner" aria-hidden="true" /> Cargando en el mapa…</>
-            : adjusting
-              ? <span role="status"><i className="pi pi-spin pi-spinner" aria-hidden="true" /> Ajustando a calles…</span>
-            : selected
-              ? <><i className="pi pi-map" aria-hidden="true" /> Recorrido seleccionado <i className="pi pi-check-circle" aria-hidden="true" /></>
-              : <><i className="pi pi-map" aria-hidden="true" /> Ver en mapa</>}
-        </span>
+    <li className={`trip-item ${selected ? 'is-selected' : ''}`}>
+      <button type="button" className="trip-item__head" onClick={() => setOpen((value) => !value)}
+        aria-expanded={open || selected} aria-controls={panelId}>
+        <strong>{tripNumber(number)}</strong>
+        <span className={`trip-item__chip ${chip.tone}`}>{chip.label}</span>
+        <i className={`pi ${open || selected ? 'pi-chevron-up' : 'pi-chevron-down'}`} aria-hidden="true" />
       </button>
 
-      {selected && (
-        <dl className="trip-events">
-          <div className="trip-events__item">
-            <dt><i className="pi pi-sign-out" aria-hidden="true" /> Salida de geocerca</dt>
-            <dd>
-              {formatDate(trip.fechaInicioUtc)} · {formatTime(trip.fechaInicioUtc)}
-              <br /><MapLink latitude={trip.salidaLatitud} longitude={trip.salidaLongitud} />
-            </dd>
-          </div>
-          {active && (
-            <div className="trip-events__item">
-              <dt><i className="pi pi-send" aria-hidden="true" /> Recorrido activo</dt>
-              <dd>{km} km · {duration} · {trip.cantidadPuntos} posiciones GPS</dd>
-            </div>
-          )}
-          <div className="trip-events__item">
-            <dt><i className="pi pi-map-marker" aria-hidden="true" /> Paradas</dt>
-            <dd>
-              {stops === null
-                ? <span className="trip-activity__muted">{trip.cantidadParadas} · {formatDuration(trip.duracionParadasSeg)} en total</span>
-                : stops.length === 0
-                  ? <span className="trip-activity__muted">Sin paradas</span>
-                  : (
-                    <ol className="trip-events__stops">
-                      {stops.map((stop) => (
-                        <li key={stop.start}>
-                          <span>{formatTime(stop.start)} · {formatDuration(stop.seconds)}</span>
-                          <span>{PLACE[stop.locationType ?? 'DESCONOCIDA']}</span>
-                          <MapLink latitude={stop.latitude} longitude={stop.longitude} />
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-            </dd>
-          </div>
-          {!active && (
-            <>
-              <div className="trip-events__item">
-                <dt><i className="pi pi-sign-in" aria-hidden="true" /> Entrada a geocerca</dt>
-                <dd>{trip.fechaFinUtc ? `${formatDate(trip.fechaFinUtc)} · ${formatTime(trip.fechaFinUtc)}` : 'No se registró el retorno'}</dd>
+      {(open || selected) && (
+        <div id={panelId}>
+          <ol className="trip-timeline">
+            <li className="trip-timeline__step trip-timeline__step--out">
+              <i className="pi pi-sign-out" aria-hidden="true" />
+              <div>
+                <span className="trip-timeline__row"><strong>Salida de planta</strong><time>{formatTime(trip.fechaInicioUtc)}</time></span>
+                <small>{trip.sedeNombre ?? 'Planta'}</small>
               </div>
-              <div className="trip-events__item">
-                <dt><i className="pi pi-flag" aria-hidden="true" /> Cierre del recorrido</dt>
-                <dd>{km} km · {duration} · {trip.cantidadPuntos} posiciones GPS</dd>
+            </li>
+            <li className="trip-timeline__step trip-timeline__step--route">
+              <i className="pi pi-truck" aria-hidden="true" />
+              <div>
+                <span className="trip-timeline__row">
+                  <strong>{active ? 'En distribución' : 'Recorrido en distribución'}</strong>
+                  <time>{formatDuration(tripDurationSeconds(trip, Date.now()))}</time>
+                </span>
+                <small>{km} km · {stops}</small>
               </div>
-            </>
-          )}
-          {trip.desfaseRelojMin && (
-            <p className="trip-events__note">
-              <i className="pi pi-info-circle" aria-hidden="true" /> Hora corregida: el GPS de este camión marca {formatClockOffset(trip.desfaseRelojMin)} de más.
-            </p>
-          )}
-          {noSignalKm && (
-            <p className="trip-events__note">
-              <i className="pi pi-info-circle" aria-hidden="true" /> {noSignalKm} de los {km} km están sin GPS del camión y se suman en línea recta.
-            </p>
-          )}
-        </dl>
+            </li>
+            <li className={`trip-timeline__step trip-timeline__step--in ${active ? 'is-pending' : ''}`}>
+              <i className="pi pi-sign-in" aria-hidden="true" />
+              <div>
+                <span className="trip-timeline__row">
+                  <strong>Retorno a planta</strong>
+                  <time>{trip.fechaFinUtc ? formatTime(trip.fechaFinUtc) : '—'}</time>
+                </span>
+                <small>{active ? 'Aún en ruta' : trip.fechaFinUtc ? 'Recorrido finalizado' : 'No se registró el retorno'}</small>
+              </div>
+            </li>
+          </ol>
+          <button type="button" className={`trip-item__map ${selected ? 'is-on' : ''}`} onClick={onSelect} aria-pressed={selected}>
+            {loading
+              ? <><i className="pi pi-spin pi-spinner" aria-hidden="true" /> Cargando en el mapa…</>
+              : adjusting
+                ? <span role="status"><i className="pi pi-spin pi-spinner" aria-hidden="true" /> Ajustando a calles…</span>
+                : selected
+                  ? <><i className="pi pi-eye-slash" aria-hidden="true" /> Quitar del mapa</>
+                  : <><i className="pi pi-map" aria-hidden="true" /> Ver en el mapa</>}
+          </button>
+        </div>
       )}
     </li>
   );

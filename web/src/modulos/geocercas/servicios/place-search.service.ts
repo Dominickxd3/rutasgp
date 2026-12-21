@@ -1,0 +1,44 @@
+import { loadPlacesLibrary } from '../../../compartido/mapas/google-loader';
+
+export { placeErrorText } from '../utilidades/place-errors';
+
+export interface PlaceResult {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** Centro de Lima: los resultados se priorizan cerca de la operación (no se excluye el resto). */
+const LIMA_BIAS = { center: { lat: -12.0464, lng: -77.0428 }, radius: 50_000 };
+const MAX_RESULTS = 5;
+
+/**
+ * Búsqueda de texto en Google Places (API nueva). Se llama solo al pulsar Enter o
+ * «Buscar», nunca mientras se escribe, y pide solo nombre, dirección y coordenadas.
+ */
+export async function searchPlaces(query: string): Promise<PlaceResult[]> {
+  const text = query.trim();
+  if (text.length < 3) return [];
+  const { Place } = await loadPlacesLibrary();
+  const { places } = await Place.searchByText({
+    textQuery: text,
+    fields: ['id', 'displayName', 'formattedAddress', 'location'],
+    locationBias: LIMA_BIAS,
+    maxResultCount: MAX_RESULTS,
+    language: 'es',
+    region: 'pe',
+  });
+  return places.flatMap((place) => {
+    const location = place.location;
+    if (!location) return [];
+    return [{
+      id: place.id,
+      name: place.displayName ?? 'Lugar sin nombre',
+      address: place.formattedAddress ?? '',
+      latitude: location.lat(),
+      longitude: location.lng(),
+    }];
+  });
+}

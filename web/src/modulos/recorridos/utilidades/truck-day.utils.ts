@@ -134,3 +134,34 @@ export function formatDate(iso: string | null): string {
   if (!iso) return '--/--/----';
   return new Date(iso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
+export interface TruckDayMetrics {
+  km: number;
+  /** Suma de la duración de sus recorridos (los abiertos, hasta ahora). */
+  outsideSeconds: number;
+  stops: number;
+  /** Cobertura GPS ponderada por la duración de cada recorrido; null sin recorridos. */
+  coveragePct: number | null;
+}
+
+/** Métricas del día de un camión para su ficha. */
+export function truckDayMetrics(day: Pick<TruckDay, 'trips' | 'totalKm' | 'totalStops'>, now: number): TruckDayMetrics {
+  let outsideSeconds = 0;
+  let weighted = 0;
+  let weight = 0;
+  for (const { trip } of day.trips) {
+    const seconds = tripDurationSeconds(trip, now) ?? 0;
+    outsideSeconds += seconds;
+    if (trip.coberturaGpsPct !== null) {
+      const w = Math.max(seconds, 1);
+      weighted += trip.coberturaGpsPct * w;
+      weight += w;
+    }
+  }
+  return {
+    km: day.totalKm,
+    outsideSeconds,
+    stops: day.totalStops,
+    coveragePct: weight > 0 ? weighted / weight : null,
+  };
+}

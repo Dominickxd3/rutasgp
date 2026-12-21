@@ -4,7 +4,8 @@ import test from 'node:test';
 import type { PlantMovement } from '../../geocercas/tipos/plant-movement.types';
 import type { TripRecord } from '../tipos/trip.types';
 import {
-  buildTruckDays, countByPlace, filterTruckDays, tripDurationSeconds, truckSubtitle,
+  buildTruckDays, countByPlace, filterTruckDays, tripDurationSeconds, truckDayMetrics, truckSubtitle,
+  type TruckTrip,
 } from './truck-day.utils';
 
 function trip(overrides: Partial<TripRecord>): TripRecord {
@@ -73,4 +74,15 @@ test('la duración de un recorrido en curso se cuenta hasta ahora', () => {
   const now = Date.parse('2026-12-19T20:37:00.000Z');
   assert.equal(tripDurationSeconds(bxv[2], now), 1_800);
   assert.equal(tripDurationSeconds(bxv[0], now), 10_920);
+});
+
+test('métricas del día: tiempo fuera de planta y cobertura ponderada', () => {
+  const trip = (seconds: number, coberturaGpsPct: number) => ({
+    trip: { duracionSegundos: seconds, fechaFinUtc: '2026-12-19T15:00:00Z', fechaInicioUtc: '2026-12-19T08:00:00Z', coberturaGpsPct },
+    number: 1,
+  }) as unknown as TruckTrip;
+  const metrics = truckDayMetrics({ trips: [trip(3_600, 100), trip(10_800, 90)], totalKm: 64.4, totalStops: 14 }, Date.now());
+  assert.equal(metrics.outsideSeconds, 14_400);
+  assert.equal(metrics.coveragePct, 92.5);
+  assert.equal(truckDayMetrics({ trips: [], totalKm: 0, totalStops: 0 }, Date.now()).coveragePct, null);
 });

@@ -1,0 +1,132 @@
+@use '../../../estilos/tokens' as *;
+
+// Buscador de ubicaciones del editor: primero lo propio (ubicaciones y ERP), luego Google.
+.place-search {
+  display: grid;
+  gap: 8px;
+}
+
+.place-search__form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #fff;
+
+  > .pi { color: $muted; font-size: 0.85rem; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    font: inherit;
+    font-size: 0.86rem;
+    background: transparent;
+  }
+
+  button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: $ink;
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled { opacity: 0.4; cursor: default; }
+  }
+
+  &:focus-within { border-color: $ink; }
+}
+
+.place-search__results {
+  display: grid;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.place-search__group {
+  display: grid;
+  gap: 2px;
+
+  h3 {
+    margin: 0 0 2px;
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  button {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background: #f3f3f3; }
+
+    .pi { margin-top: 2px; color: $muted; font-size: 0.85rem; }
+  }
+
+  span { display: grid; min-width: 0; }
+
+  strong, small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong { color: $ink; font-size: 0.84rem; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.place-search__google {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &:hover { border-color: $ink; }
+}
+
+.place-search__empty { margin: 0; color: $muted; font-size: 0.8rem; }
+
+.place-search__error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8rem;
+}
+
+.place-search .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

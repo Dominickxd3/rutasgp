@@ -15,7 +15,12 @@ interface MapProviderSelectorProps {
 }
 
 export function MapProviderSelector({ value, providers, onChange }: MapProviderSelectorProps) {
-  const options = OPTIONS.map((option) => {
+  // Con Google Maps solo hay dos modos de la misma instancia: «Mapa» y «Satélite»
+  const googleOnly = !providers.some((provider) => provider.id === 'osm');
+  const visible = googleOnly
+    ? OPTIONS.filter((option) => option.id !== 'osm').map((option) => (option.id === 'google' ? { ...option, label: 'Mapa' } : option))
+    : OPTIONS;
+  const options = visible.map((option) => {
     const provider = providers.find((item) => item.id === option.id);
     return {
       ...option,

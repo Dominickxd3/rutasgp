@@ -9,6 +9,9 @@ import type {
 } from '../validaciones/client-geofences.validation';
 import { LocationAuditService } from './location-audit.service';
 import { LocationSchemaService } from './location-schema.service';
+import {
+  erpClassification, isCustomerClassification, toDbCategory, type CustomerClassification,
+} from '../../estilosMapa/utilidades/map-styles';
 
 interface Row {
   id_geocerca: string;
@@ -18,6 +21,8 @@ interface Row {
   geometria_json: string;
   activo: boolean;
   tipo: string;
+  clasificacion: string | null;
+  tipo_cliente_codigo: string | null;
   fecha_creacion_utc: Date;
   fecha_modificacion_utc: Date;
 }
@@ -30,7 +35,8 @@ export interface DirectoryLocation extends ClientGeofence {
 
 /** Lo que se guarda en la auditoría (sin fechas, para comparar versiones). */
 function snapshot(input: ClientGeofenceInput, active: boolean) {
-  return { name: input.name, kind: input.kind, color: input.color, clienteId: input.clienteId, geometry: input.geometry, active };
+  return { name: input.name, kind: input.kind, color: input.color, clienteId: input.clienteId,
+    classification: input.classification, geometry: input.geometry, active };
 }
 
 @Injectable()
@@ -53,7 +59,7 @@ export class ClientGeofencesService {
   }
 
   /** Todas las ubicaciones, también las desactivadas, para el directorio. */
-  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean }> {
+  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean; classification: boolean }> {
     const [locations, schema] = await Promise.all([this.rows(false), this.schema.get()]);
     return { locations, ...schema };
   }
@@ -106,20 +112,22 @@ export class ClientGeofencesService {
   }
 
   /** Busca clientes en la copia local del ERP (dbo.ERP_Clientes, solo lectura). */
-  async searchCustomers(query: string): Promise<Array<{ id: number; name: string }>> {
+  async searchCustomers(query: string): Promise<Array<{ id: number; name: string; classification: CustomerClassification | null }>> {
     const term = query.trim();
     const pool = await this.database.pool;
     const numeric = /^\d{1,9}$/.test(term) ? Number(term) : null;
     const rows = (await pool.request()
       .input('like', sql.NVarChar(160), `%${term.replace(/[%_[]/g, (c) => `[${c}]`)}%`)
       .input('id', sql.Int, numeric)
-      .query<{ id_cliente_erp: number; nombre: string }>(`
-        SELECT TOP (25) id_cliente_erp, RTRIM(nombre) AS nombre
+      .query<{ id_cliente_erp: number; nombre: string; tipo_cliente_codigo: string | null }>(`
+        SELECT TOP (25) id_cliente_erp, RTRIM(nombre) AS nombre, tipo_cliente_codigo
         FROM dbo.ERP_Clientes
         WHERE nombre IS NOT NULL AND (nombre LIKE @like OR id_cliente_erp = @id)
         ORDER BY nombre;
       `)).recordset;
-    return rows.map((row) => ({ id: Number(row.id_cliente_erp), name: row.nombre }));
+    return rows.map((row) => ({
+      id: Number(row.id_cliente_erp), name: row.nombre, classification: erpClassification(row.tipo_cliente_codigo),
+    }));
   }
 
   /** Nombres de clientes del ERP por id, para mostrarlos en el directorio. */
@@ -136,7 +144,7 @@ export class ClientGeofencesService {
   }
 
   private async write(request: sql.Request, id: string, input: ClientGeofenceInput): Promise<void> {
-    const { zones } = await this.schema.get();
+    const { zones, classification } = await this.schema.get();
     // Sin el script 029 solo se guardan clientes (las zonas quedan en el navegador)
     request
       .input('id', sql.VarChar(64), id)
@@ -145,34 +153,43 @@ export class ClientGeofencesService {
       .input('color', sql.VarChar(9), input.color)
       .input('forma', sql.VarChar(10), input.geometry.shape === 'circle' ? 'CIRCULO' : 'POLIGONO')
       .input('geometria', sql.NVarChar(sql.MAX), JSON.stringify(input.geometry))
-      .input('tipo', sql.VarChar(10), input.kind === 'zona' ? 'ZONA' : 'CLIENTE');
+      .input('tipo', sql.VarChar(10), input.kind === 'zona' ? 'ZONA' : 'CLIENTE')
+      .input('clasificacion', sql.VarChar(10), input.classification ? toDbCategory(input.classification) : null);
+    // Con el script 030 se guarda la clasificación manual (clientes sin ERP)
+    const extraSet = `${zones ? ', tipo_ubicacion = @tipo' : ''}${classification ? ', clasificacion = @clasificacion' : ''}`;
+    const extraCols = `${zones ? ', tipo_ubicacion' : ''}${classification ? ', clasificacion' : ''}`;
+    const extraValues = `${zones ? ', @tipo' : ''}${classification ? ', @clasificacion' : ''}`;
     await request.query(`
       MERGE dbo.GPS_GeocercasCliente WITH (HOLDLOCK) AS g
       USING (SELECT @id AS id_geocerca) AS s ON g.id_geocerca = s.id_geocerca
       WHEN MATCHED THEN UPDATE SET
         id_cliente_erp = @clienteId, nombre = @nombre, color = @color, tipo_forma = @forma,
-        geometria_json = @geometria, activo = 1, fecha_modificacion_utc = sysutcdatetime()
-        ${zones ? ', tipo_ubicacion = @tipo' : ''}
-      WHEN NOT MATCHED THEN INSERT (id_geocerca, id_cliente_erp, nombre, color, tipo_forma, geometria_json${zones ? ', tipo_ubicacion' : ''})
-        VALUES (@id, @clienteId, @nombre, @color, @forma, @geometria${zones ? ', @tipo' : ''});
+        geometria_json = @geometria, activo = 1, fecha_modificacion_utc = sysutcdatetime()${extraSet}
+      WHEN NOT MATCHED THEN INSERT (id_geocerca, id_cliente_erp, nombre, color, tipo_forma, geometria_json${extraCols})
+        VALUES (@id, @clienteId, @nombre, @color, @forma, @geometria${extraValues});
     `);
   }
 
   private async rows(onlyActive: boolean): Promise<DirectoryLocation[]> {
-    return this.query(onlyActive ? 'WHERE activo = 1' : '', (request) => request);
+    return this.query(onlyActive ? 'WHERE g.activo = 1' : '', (request) => request);
   }
 
   private async rowsById(ids: string[]): Promise<DirectoryLocation[]> {
-    return this.query('WHERE id_geocerca = @id', (request) => request.input('id', sql.VarChar(64), ids[0]));
+    return this.query('WHERE g.id_geocerca = @id', (request) => request.input('id', sql.VarChar(64), ids[0]));
   }
 
   private async query(where: string, bind: (request: sql.Request) => sql.Request): Promise<DirectoryLocation[]> {
-    const { zones } = await this.schema.get();
+    const { zones, classification } = await this.schema.get();
     const pool = await this.database.pool;
+    // La clasificación de los clientes vinculados se lee del ERP (copia local, solo lectura)
     const rows = (await bind(pool.request()).query<Row>(`
-      SELECT id_geocerca, id_cliente_erp, nombre, color, geometria_json, activo,
-             ${zones ? 'tipo_ubicacion' : "'CLIENTE'"} AS tipo, fecha_creacion_utc, fecha_modificacion_utc
-      FROM dbo.GPS_GeocercasCliente ${where} ORDER BY nombre;
+      SELECT g.id_geocerca, g.id_cliente_erp, g.nombre, g.color, g.geometria_json, g.activo,
+             ${zones ? 'g.tipo_ubicacion' : "'CLIENTE'"} AS tipo,
+             ${classification ? 'g.clasificacion' : 'CAST(NULL AS varchar(10))'} AS clasificacion,
+             c.tipo_cliente_codigo, g.fecha_creacion_utc, g.fecha_modificacion_utc
+      FROM dbo.GPS_GeocercasCliente g
+      LEFT JOIN dbo.ERP_Clientes c ON c.id_cliente_erp = g.id_cliente_erp
+      ${where} ORDER BY g.nombre;
     `)).recordset;
     return rows.flatMap((row) => {
       try {
@@ -182,6 +199,8 @@ export class ClientGeofencesService {
           kind: row.tipo === 'ZONA' ? 'zona' as const : 'cliente' as const,
           color: row.color,
           clienteId: row.id_cliente_erp === null ? null : Number(row.id_cliente_erp),
+          classification: ((value) => (isCustomerClassification(value) ? value : null))(row.clasificacion?.trim().toLowerCase()),
+          erpClassification: erpClassification(row.tipo_cliente_codigo),
           geometry: JSON.parse(row.geometria_json) as ClientGeofenceGeometry,
           active: Boolean(row.activo),
           createdAt: new Date(row.fecha_creacion_utc).toISOString(),

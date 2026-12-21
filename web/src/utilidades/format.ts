@@ -45,6 +45,12 @@ export function correctFutureClock(date: Date, now = Date.now()): Date {
   return ahead > 300_000 ? new Date(date.getTime() - zone) : date;
 }
 
+/** Fecha del último reporte GPS ya corregida (zona horaria mal puesta en el equipo). */
+export function unitSignalDate(value: string | null, now = Date.now()): Date | null {
+  const parsed = parseProviderDate(value);
+  return parsed && correctFutureClock(parsed, now);
+}
+
 export function formatUnitDate(value: string | null): string {
   const parsed = parseProviderDate(value);
   const date = parsed && correctFutureClock(parsed);

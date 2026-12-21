@@ -1,3 +1,4 @@
+import type { CustomerClassification, MapStyleCategory } from '../configuracion/map-styles.config';
 import type { Geofence } from './geofence.types';
 
 /** Tipo de ubicación del directorio. */
@@ -10,6 +11,8 @@ export interface DirectoryLocationDto {
   kind: 'cliente' | 'zona';
   color: string | null;
   clienteId: number | null;
+  classification?: CustomerClassification | null;
+  erpClassification?: CustomerClassification | null;
   geometry: Geofence;
   active: boolean;
   createdAt: string;
@@ -36,14 +39,22 @@ export interface LocationRow {
   clienteId: number | null;
   active: boolean;
   geometry: Geofence;
+  /** Color en el mapa: el propio o el de su categoría. */
   color: string;
+  /** Color propio; null = automático (el de su categoría). */
+  colorOverride: string | null;
+  /** Categoría de Estilos del mapa (sede, zona o clasificación del cliente). */
+  category: MapStyleCategory;
+  /** Clasificación manual (cliente sin ERP) y la del ERP (cliente vinculado). */
+  classification: CustomerClassification | null;
+  erpClassification: CustomerClassification | null;
   areaM2: number;
   /** Camiones dentro ahora (posición actual de la flota). */
   vehiclesInside: number;
   platesInside: string[];
   /** Dónde está guardada: el servidor la comparten todos; el navegador, solo este equipo. */
   storage: 'servidor' | 'navegador';
-  /** Las geocercas de planta definen salidas y retornos: no se editan desde aquí. */
+  /** Se puede editar desde la web (las de sede, solo si se leyeron del servidor). */
   editable: boolean;
   updatedAt: string | null;
 }

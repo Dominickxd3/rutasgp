@@ -2,59 +2,87 @@ import { useMemo } from 'react';
 
 import { formatIsoTime } from '../../../utilidades/format';
 import type { FleetFilter, FleetUnit } from '../tipos/fleet.types';
+import { useUnitPlaces } from '../hooks/useUnitPlaces';
 import { countByStatus } from '../utilidades/unit-status.utils';
 
 interface FleetOverviewProps {
   units: FleetUnit[];
-  insideSede: number;
   updatedAt: string | null;
+  stale: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
   filter: FleetFilter;
   onFilterChange: (filter: FleetFilter) => void;
 }
 
-const cards: Array<{ filter: FleetFilter; label: string }> = [
-  { filter: 'all', label: 'Toda la flota' },
-  { filter: 'moving', label: 'En ruta' },
-  { filter: 'idle', label: 'En ralentí' },
-  { filter: 'stopped', label: 'Detenidas' },
+const cards: Array<{ filter: FleetFilter; label: string; icon: string }> = [
+  { filter: 'all', label: 'Total flota', icon: 'pi-truck' },
+  { filter: 'moving', label: 'En circulación', icon: 'pi-send' },
+  { filter: 'idle', label: 'En ralentí', icon: 'pi-stopwatch' },
+  { filter: 'stopped', label: 'Detenidas', icon: 'pi-stop-circle' },
+  { filter: 'sede', label: 'En sede', icon: 'pi-building' },
 ];
 
-/** Cabecera de Monitoreo en vivo: los indicadores filtran la lista de unidades. */
+function percent(value: number, total: number): string {
+  return `${total ? ((value / total) * 100).toFixed(1) : '0.0'}%`;
+}
+
+/** Cabecera de Monitoreo en vivo: cada indicador filtra la lista (otro clic lo quita). */
 export function FleetOverview({
-  units, insideSede, updatedAt, isRefreshing, onRefresh, filter, onFilterChange,
+  units, updatedAt, stale, isRefreshing, onRefresh, filter, onFilterChange,
 }: FleetOverviewProps) {
-  const counts = useMemo(() => countByStatus(units), [units]);
+  const places = useUnitPlaces();
+  const counts = useMemo(() => {
+    const byStatus = countByStatus(units);
+    const sede = units.filter((unit) => places.get(unit.idUnidad)?.kind === 'sede').length;
+    return { ...byStatus, sede };
+  }, [units, places]);
+  const live = Boolean(updatedAt) && !stale;
 
   return (
     <header className="fleet-overview">
       <div className="fleet-overview__bar">
-        <h1>Monitoreo en vivo</h1>
-        <span className="fleet-overview__updated">
-          {updatedAt ? `Actualizado ${formatIsoTime(updatedAt)}` : 'Conectando con el GPS…'}
-        </span>
-        <button type="button" className="fleet-overview__refresh" onClick={onRefresh} disabled={isRefreshing}>
-          <i className="pi pi-refresh" aria-hidden="true" /> Actualizar
+        <div className="fleet-overview__title">
+          <h1>Monitoreo en vivo</h1>
+          <p>Seguimiento de la flota vehicular</p>
+        </div>
+        <div className="fleet-overview__sync" role="status">
+          <span className={`fleet-overview__live ${live ? 'is-live' : 'is-late'}`}>
+            <i aria-hidden="true" /> {updatedAt ? (live ? 'En tiempo real' : 'Datos con retraso') : 'Conectando con el GPS…'}
+          </span>
+          {updatedAt && <small>Última actualización: {formatIsoTime(updatedAt)}</small>}
+        </div>
+        <button type="button" className="fleet-overview__refresh" onClick={onRefresh} disabled={isRefreshing}
+          aria-label="Actualizar posiciones" title="Actualizar posiciones">
+          <i className={`pi pi-refresh ${isRefreshing ? 'pi-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="fleet-overview__cards" role="group" aria-label="Filtrar unidades por estado">
+      <div className="fleet-overview__cards" role="group" aria-label="Filtrar vehículos">
         {cards.map((card) => (
           <button
             key={card.filter}
             type="button"
-            className={`fleet-stat ${filter === card.filter ? 'is-active' : ''}`}
+            className={`fleet-stat fleet-stat--${card.filter} ${filter === card.filter ? 'is-active' : ''}`}
             aria-pressed={filter === card.filter}
-            onClick={() => onFilterChange(card.filter)}
+            onClick={() => onFilterChange(filter === card.filter ? 'all' : card.filter)}
           >
-            <strong>{counts[card.filter]}</strong>
-            <span className={`status-tag status-tag--${card.filter}`}>{card.label}</span>
+            <i className={`pi ${card.icon}`} aria-hidden="true" />
+            <strong>{counts[card.filter === 'all' ? 'all' : card.filter]}</strong>
+            <span>{card.label}</span>
           </button>
         ))}
-        <div className="fleet-stat">
-          <strong>{insideSede}</strong>
-          <span className="status-tag">En la sede</span>
+      </div>
+
+      <div className="fleet-overview__share" aria-hidden={counts.all === 0}>
+        <div className="fleet-overview__track">
+          <i className="is-moving" style={{ width: percent(counts.moving, counts.all) }} />
+          <i className="is-idle" style={{ width: percent(counts.idle, counts.all) }} />
+          <i className="is-stopped" style={{ width: percent(counts.stopped, counts.all) }} />
+        </div>
+        <div className="fleet-overview__share-text">
+          <span>{percent(counts.moving, counts.all)} en circulación</span>
+          <span>{percent(counts.stopped, counts.all)} detenidas</span>
         </div>
       </div>
     </header>
