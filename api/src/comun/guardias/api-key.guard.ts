@@ -93,6 +93,9 @@ export class ApiKeyGuard implements CanActivate {
       || mobileRoute === 'POST /api/mobile/device/location-states'
       || mobileRoute === 'POST /api/mobile/device/diagnostics'
       || mobileRoute === 'POST /api/mobile/events/batch'
+      || mobileRoute === 'POST /api/mobile/checklist/personal'
+      || mobileRoute === 'POST /api/mobile/checklist/inspecciones'
+      || mobileRoute === 'POST /api/mobile/checklist/fotos'
       || mobileRoute === 'GET /api/mobile/device/config')
       && bearer && authSecret && verifyMobileToken(bearer, authSecret)) {
       return true;
