@@ -6,7 +6,8 @@
 
 export interface LngLat { lng: number; lat: number }
 /** Posición dibujada y tamaño del grupo al que pertenece. */
-export interface SpreadPosition extends LngLat { group: number }
+/** `group`: cuántos se separaron juntos; `leader`: id que identifica a ese grupo. */
+export interface SpreadPosition extends LngLat { group: number; leader: string }
 interface Pixel { x: number; y: number }
 
 const TILE = 256;
@@ -120,7 +121,9 @@ export function spreadOverlapping<T extends string>(
     // Orden estable (por id) para que un camión no salte de lugar en cada actualización
     const ordered = [...group].sort((a, b) => a.id.localeCompare(b.id));
     spreadOffsets(ordered.length, spacing).forEach((offset, index) => {
-      result.set(ordered[index].id, { ...unproject({ x: center.x + offset.x, y: center.y + offset.y }, zoom), group: ordered.length });
+      result.set(ordered[index].id, {
+        ...unproject({ x: center.x + offset.x, y: center.y + offset.y }, zoom), group: ordered.length, leader: ordered[0].id,
+      });
     });
   }
   return result;

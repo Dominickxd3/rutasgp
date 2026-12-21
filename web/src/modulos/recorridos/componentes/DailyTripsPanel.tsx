@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { PhoneRoutesList } from '../../celulares/componentes/PhoneRoutesList';
 import { useDailyTrips } from '../hooks/useDailyTrips';
 import { usePlantStatus } from '../hooks/usePlantStatus';
+import { useTruckSelection } from '../hooks/useTruckSelection';
 import type { DailyTripsPanelProps } from '../tipos/daily-trips-panel.types';
 import { buildTruckDays, countByPlace, filterTruckDays, type PlaceFilter } from '../utilidades/truck-day.utils';
 import { TripsSummaryCards } from './TripsSummaryCards';
@@ -35,25 +36,19 @@ export function DailyTripsPanel({
   const [placeFilter, setPlaceFilter] = useState<PlaceFilter>('all');
   // Recorridos de camiones (GPS del proveedor) o rutas de los celulares GPSCamiones
   const [source, setSource] = useState<'trucks' | 'phones'>('trucks');
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const today = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
 
   const days = useMemo(() => buildTruckDays(trips, plant.movements), [trips, plant.movements]);
   const counts = useMemo(() => countByPlace(days), [days]);
   const visibleDays = useMemo(() => filterTruckDays(days, placeFilter, search), [days, placeFilter, search]);
 
-  // El camión del recorrido dibujado en el mapa queda abierto
-  const selectedPlate = trips.find((trip) => trip.idRecorrido === selectedTripId)?.placa.trim();
-  useEffect(() => {
-    if (selectedPlate) setExpanded((current) => (current.has(selectedPlate) ? current : new Set(current).add(selectedPlate)));
-  }, [selectedPlate]);
-
-  const toggle = (plate: string) => setExpanded((current) => {
-    const next = new Set(current);
-    if (next.has(plate)) next.delete(plate);
-    else next.add(plate);
-    return next;
-  });
+  const tripPlate = trips.find((trip) => trip.idRecorrido === selectedTripId)?.placa;
+  const clearTrip = useCallback(() => {
+    onVisualization(null);
+    onTripSelected?.(null);
+  }, [onVisualization, onTripSelected]);
+  // Una sola selección de vehículo, compartida con el mapa
+  const selection = useTruckSelection({ days, visibleDays, tripPlate, clearTrip });
 
   const summaryLoading = (loading && trips.length === 0) || (plant.loading && plant.movements.length === 0);
 
@@ -125,20 +120,23 @@ export function DailyTripsPanel({
               <i className="pi pi-spin pi-spinner" aria-hidden="true" /> <span>Cargando camiones…</span>
             </div>
           )}
-          {!summaryLoading && visibleDays.length === 0 && (
+          {!summaryLoading && selection.listed.length === 0 && (
             <div className="trips-empty-message">
               <i className="pi pi-info-circle" aria-hidden="true" />
               <span>No hay camiones que coincidan con la búsqueda.</span>
             </div>
           )}
           <div className="truck-day-list">
-            {visibleDays.map((day) => (
+            {selection.listed.map((day) => (
               <TruckDayCard
                 key={day.plate}
                 day={day}
                 dayLabel={dayLabel(date, today)}
-                expanded={expanded.has(day.plate)}
-                onToggle={() => toggle(day.plate)}
+                expanded={selection.isOpen(day.plate)}
+                onToggle={() => selection.toggle(day.plate)}
+                unit={selection.unitOf(day.plate)}
+                placeUnknown={selection.isUnknownDay(day.plate)}
+                onCenter={selection.center}
                 selectedTripId={selectedTripId}
                 loadingTripId={loadingTripId}
                 roadsTripId={roadsTripId}

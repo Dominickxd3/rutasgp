@@ -296,3 +296,46 @@ $green: #16a34a;
   dt { color: $muted; }
   dd { margin: 0; overflow-wrap: anywhere; text-align: right; }
 }
+
+// ---- Último reporte del GPS y estado sin recorridos ----
+.truck-live {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+
+  dt { color: $muted; font-size: 0.72rem; }
+  dd { margin: 2px 0 0; font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+
+.truck-day__none {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 18px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #fafafa;
+  text-align: center;
+
+  i { margin-bottom: 4px; color: #a1a1aa; font-size: 1.1rem; }
+  strong { font-size: 0.84rem; }
+  span { color: $muted; font-size: 0.76rem; }
+}
+
+.truck-day__center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: $ink;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background: $soft; }
+}

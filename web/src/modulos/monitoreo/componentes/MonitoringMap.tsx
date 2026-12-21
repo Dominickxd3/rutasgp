@@ -70,6 +70,8 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   const location = useLocation();
   const isTripsRoute = location.pathname.startsWith('/monitoreo/recorridos');
   const isFleetRoute = location.pathname.startsWith('/monitoreo/flota');
+  // En vivo y Recorridos muestran la ficha del vehículo en el panel: sin globo en escritorio
+  const hasVehiclePanel = isFleetRoute || location.pathname.startsWith('/monitoreo/recorridos');
   // Los puntos para mover una geocerca solo aparecen en su pantalla, para no moverla sin querer
   const canEditGeofence = location.pathname.startsWith('/monitoreo/geocercas');
   // Capas del menú «Capas»: cada módulo (En vivo, Recorridos, Historial, Geocercas) guarda las suyas
@@ -226,7 +228,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
         ref={mapRef}
         units={layers.vehiculos && !editingPerimeter ? displayedUnits : []}
         // En vivo (escritorio) la ficha del vehículo va en el panel; en el resto, el globo del mapa
-        onSelect={(unit) => focusUnit(unit, { popup: !(isFleetRoute && window.matchMedia('(min-width: 901px)').matches) })}
+        onSelect={(unit) => focusUnit(unit, { popup: !(hasVehiclePanel && window.matchMedia('(min-width: 901px)').matches) })}
         geofences={drawnGeofences.map((item) => item.geometry)}
         geofenceRecords={drawnGeofences}
         geofence={canEditGeofence ? geofence : null}

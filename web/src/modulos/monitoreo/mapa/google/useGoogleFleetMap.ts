@@ -80,6 +80,8 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
 
   useEffect(() => {
     gmap?.geofences.sync(geofences, geofenceRecords, geofence);
+    // Los camiones separados no deben salirse de la geocerca donde están
+    gmap?.units.setBoundaries([...geofences, ...(geofenceRecords ?? []).map((record) => record.geometry)]);
   }, [gmap, geofences, geofenceRecords, geofence]);
 
   useEffect(() => {

@@ -3612,9 +3612,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/componentes/MonitoringMap.tsx": {
-    "mtime": 1797826294.3025608,
-    "seen": 1797826358.7546358,
-    "ast_hash": "1e2da67202d6c88e678700740ab1f07d",
+    "mtime": 1797826697.3261702,
+    "seen": 1797826953.221099,
+    "ast_hash": "81c9198575929917fc77c08eaebea3cf",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/hooks/useMapProvider.ts": {
@@ -3810,9 +3810,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/componentes/DailyTripsPanel.tsx": {
-    "mtime": 1797825833.9403632,
-    "seen": 1797826037.2500346,
-    "ast_hash": "a64e6669f4e3d8ca4c7441bc8aece077",
+    "mtime": 1797826697.194906,
+    "seen": 1797826953.2285411,
+    "ast_hash": "3c4391938236afb5d8f724ba70d26c1a",
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/configuracion/trips.config.ts": {
@@ -4236,9 +4236,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/componentes/TruckDayCard.tsx": {
-    "mtime": 1797825899.2416952,
-    "seen": 1797826037.2502022,
-    "ast_hash": "f07f1ab76f493c6a25f5a3d76234a8a6",
+    "mtime": 1797826697.2402172,
+    "seen": 1797826953.229222,
+    "ast_hash": "becc84159e07b9413d6521e16f2ab36e",
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/hooks/usePlantStatus.ts": {
@@ -4476,15 +4476,15 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/google-units.ts": {
-    "mtime": 1797826278.1696932,
-    "seen": 1797826358.757382,
-    "ast_hash": "5b804e1a7bb95add96028ef2f7fb7e0e",
+    "mtime": 1797826860.4036534,
+    "seen": 1797826953.2233856,
+    "ast_hash": "8140342dde638fb6e5c6d159fbdacb35",
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/mapa/google/useGoogleFleetMap.ts": {
-    "mtime": 1797825745.9931386,
-    "seen": 1797826037.245426,
-    "ast_hash": "164aeb127405bf11a38415924c979212",
+    "mtime": 1797826860.467408,
+    "seen": 1797826953.2233882,
+    "ast_hash": "60e5781615593154eec1b4fe7f1be8c1",
     "semantic_hash": ""
   },
   "api/src/modulos/geocercas/servicios/plant-geofence-admin.service.ts": {
@@ -4722,9 +4722,9 @@
     "semantic_hash": ""
   },
   "web/src/modulos/monitoreo/utilidades/spread-markers.ts": {
-    "mtime": 1797825561.7756083,
-    "seen": 1797826037.2473645,
-    "ast_hash": "f377375de76fe74dd44ae81cf5ca1646",
+    "mtime": 1797826860.5396998,
+    "seen": 1797826953.2256505,
+    "ast_hash": "32aa30fece276436660d73a666b7e92e",
     "semantic_hash": ""
   },
   "web/src/modulos/recorridos/componentes/TripDayTabs.tsx": {
@@ -4755,6 +4755,12 @@
     "mtime": 1797825899.4139104,
     "seen": 1797826037.251278,
     "ast_hash": "7bbf63f8bae0e5a7ffadfc3d9b178e98",
+    "semantic_hash": ""
+  },
+  "web/src/modulos/recorridos/hooks/useTruckSelection.ts": {
+    "mtime": 1797826697.156485,
+    "seen": 1797826953.2298527,
+    "ast_hash": "b5505d1519f268b15553283826472b6d",
     "semantic_hash": ""
   },
   "distribucion_rutas/package-lock.json": {
