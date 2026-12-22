@@ -11,6 +11,8 @@ export type ClientGeofenceGeometry =
 /** cliente = lugar de un cliente (siempre vinculado al ERP); zona = área operativa propia. */
 export type LocationKind = 'cliente' | 'zona';
 
+export interface GeofencePlace { departamento: string | null; provincia: string | null; distrito: string | null }
+
 export interface ClientGeofenceInput {
   name: string;
   kind: LocationKind;
@@ -22,6 +24,10 @@ export interface ClientGeofenceInput {
   /** Clasificación manual: solo cuenta para clientes sin vínculo al ERP. */
   classification: CustomerClassification | null;
   geometry: ClientGeofenceGeometry;
+  /** Dirección escrita del lugar. Sin valor = no se cambia. */
+  address?: string | null;
+  /** Dónde queda. Sin valor = no se cambia. */
+  place?: GeofencePlace | null;
 }
 
 export interface ClientGeofence extends ClientGeofenceInput {
@@ -36,6 +42,8 @@ export const MIN_RADIUS_M = 10;
 export const MAX_RADIUS_M = 20_000;
 export const MAX_VERTICES = 200;
 export const MAX_OTHER_CUSTOMERS = 100;
+export const MAX_ADDRESS = 250;
+export const MAX_PLACE = 60;
 
 function otherCustomers(value: unknown, clienteId: number | null): number[] | undefined {
   if (value === undefined) return undefined;
@@ -46,10 +54,34 @@ function otherCustomers(value: unknown, clienteId: number | null): number[] | un
   return [...new Set(value as number[])].filter((id) => id !== clienteId);
 }
 
+function shortText(value: unknown, name: string, max: number): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : null;
+  if (text === null || text.length > max) throw new BadRequestException(`${name}: debe ser un texto de hasta ${max} caracteres.`);
+  return text || null;
+}
+
+function place(value: unknown): GeofencePlace | null | undefined {
+  if (value === undefined || value === null) return value;
+  if (typeof value !== 'object') throw new BadRequestException('El lugar no es válido.');
+  const raw = value as Record<string, unknown>;
+  const result = {
+    departamento: shortText(raw.departamento, 'Departamento', MAX_PLACE) ?? null,
+    provincia: shortText(raw.provincia, 'Provincia', MAX_PLACE) ?? null,
+    distrito: shortText(raw.distrito, 'Distrito', MAX_PLACE) ?? null,
+  };
+  return Object.values(result).some(Boolean) ? result : null;
+}
+
 /** Ids generados por la web (UUID) o similares: letras, números y guiones. */
 export function parseGeofenceId(value: unknown): string {
   const id = typeof value === 'string' ? value.trim() : '';
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new BadRequestException('Id de geocerca no válido.');
+  return id;
+}
+
+export function parseCustomerId(id: number): number {
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw new BadRequestException('Cliente no válido.');
   return id;
 }
 
@@ -106,6 +138,8 @@ export function parseClientGeofence(value: unknown): ClientGeofenceInput {
   }
   const classification = kind === 'cliente' && isCustomerClassification(raw.classification) ? raw.classification : null;
   const others = kind === 'zona' ? [] : otherCustomers(raw.otherCustomerIds, clienteId);
+  const written = shortText(raw.address, 'Dirección', MAX_ADDRESS);
+  const located = place(raw.place);
   return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, classification, geometry,
-    ...(others ? { otherCustomerIds: others } : {}) };
+    ...(others ? { otherCustomerIds: others } : {}), ...(written === undefined ? {} : { address: written }), ...(located === undefined ? {} : { place: located }) };
 }

@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom';
 
 import { AlertsHost } from './compartido/alertas/AlertsHost';
+import { PantallaReconexion } from './compartido/conexion/PantallaReconexion';
 import { AppStateProvider, useAppState } from './contexto/AppStateContext';
 import { LoadingScreen } from './modulos/acceso/componentes/LoadingScreen';
 import { SessionProvider, useSession } from './modulos/acceso/contexto/SessionContext';
@@ -59,6 +60,7 @@ export default function App() {
     <SessionProvider>
       <SessionGate />
       <AlertsHost />
+      <PantallaReconexion />
     </SessionProvider>
   );
 }

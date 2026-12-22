@@ -1,9 +1,20 @@
 export type AccionAcceso =
-  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO'
+  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO' | 'SALIDA'
   | 'CELULAR_RETIRADO' | 'CELULAR_REACTIVADO';
 
 /** Quién hace un cambio desde la web y desde qué IP. */
 export interface AutorCambio { usuario: string | null; ip: string | null }
+
+/** Punto desde el que se ingresó. */
+export interface UbicacionAcceso {
+  latitude: number;
+  longitude: number;
+  /** Margen de error; null si la fuente no lo informa. */
+  accuracyM: number | null;
+  source: 'NAVEGADOR' | 'GPS_CELULAR';
+  /** Cuándo se tomó: el GPS del celular puede ser de unos minutos antes o después. */
+  at: string;
+}
 
 export interface EventoAcceso {
   id: number;
@@ -21,6 +32,8 @@ export interface EventoAcceso {
   /** Administrador que decidió; null si fue la propia persona o no quedó registrado. */
   by: string | null;
   ip: string | null;
+  /** null = no se compartió o no consta. */
+  location: UbicacionAcceso | null;
 }
 
 export interface AuditoriaAccesos {

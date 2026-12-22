@@ -1,5 +1,5 @@
 import type { CustomerClassification, MapStyleCategory } from '../configuracion/map-styles.config';
-import type { Geofence, PlaceCustomer } from './geofence.types';
+import type { Geofence, Lugar, PlaceCustomer } from './geofence.types';
 
 /** Tipo de ubicación del directorio. */
 export type LocationKind = 'sede' | 'cliente' | 'zona';
@@ -15,6 +15,8 @@ export interface DirectoryLocationDto {
   erpClassification?: CustomerClassification | null;
   otherCustomers?: PlaceCustomer[];
   customerAnnulled?: boolean;
+  address?: string | null;
+  place?: Lugar | null;
   geometry: Geofence;
   active: boolean;
   createdAt: string;
@@ -29,6 +31,10 @@ export interface DirectoryResponse {
   zones: boolean;
   /** Una geocerca puede tener varios clientes (script 038). */
   shared?: boolean;
+  /** Se puede guardar la dirección de cada geocerca (script 040). */
+  address?: boolean;
+  /** También departamento, provincia y distrito (script 041). */
+  place?: boolean;
   /** Nombre en el ERP de cada cliente vinculado. */
   customers: Record<string, string>;
 }
@@ -46,6 +52,9 @@ export interface LocationRow {
   customerAnnulled: boolean;
   /** Los demás clientes del mismo lugar. */
   otros: PlaceCustomer[];
+  /** Dirección escrita del lugar. */
+  address: string | null;
+  place: Lugar | null;
   active: boolean;
   geometry: Geofence;
   /** Color en el mapa: el propio o el de su categoría. */

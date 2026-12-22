@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
 import { CambiosService, leerPestana } from '../../tiempoReal/tiempo-real.module';
@@ -6,7 +6,7 @@ import { ClientGeofencesService } from '../servicios/client-geofences.service';
 import { ErpCustomersService } from '../servicios/erp-customers.service';
 import { LocationAuditService } from '../servicios/location-audit.service';
 import { ZoneActivityService } from '../servicios/zone-activity.service';
-import { parseClientGeofence, parseGeofenceId } from '../validaciones/client-geofences.validation';
+import { parseClientGeofence, parseCustomerId, parseGeofenceId } from '../validaciones/client-geofences.validation';
 import { parseImport, parseLimaDay, parseUserHeader } from '../validaciones/locations.validation';
 
 @ApiTags('geofences')
@@ -43,6 +43,13 @@ export class ClientGeofencesController {
   @ApiOperation({ summary: 'Buscar clientes en el maestro de analíticas del ERP (solo lectura)' })
   customers(@Query('q') query = '') {
     return this.erp.search(query.slice(0, 80));
+  }
+
+  @Get('customers/:id/addresses')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Direcciones de un cliente en el ERP (solo lectura)' })
+  customerAddresses(@Param('id', ParseIntPipe) id: number) {
+    return this.erp.direcciones(parseCustomerId(id));
   }
 
   @Post('import')

@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import type { CustomerClassification } from '../configuracion/map-styles.config';
-import type { Geofence, GeofenceRecord, PlaceCustomer } from '../tipos/geofence.types';
+import type { Geofence, GeofenceRecord, Lugar, PlaceCustomer } from '../tipos/geofence.types';
 
 export interface ClientGeofenceDto {
   id: string;
@@ -15,6 +15,8 @@ export interface ClientGeofenceDto {
   /** Del ERP (tipo de cliente) para el cliente vinculado. */
   erpClassification?: CustomerClassification | null;
   otherCustomers?: PlaceCustomer[];
+  address?: string | null;
+  place?: Lugar | null;
   geometry: Geofence;
   updatedAt: string;
 }
@@ -69,6 +71,8 @@ export function saveClientGeofence(record: GeofenceRecord): Promise<void> {
       otherCustomerIds: record.otros?.map((customer) => customer.id),
       classification: record.purpose === 'zona' ? null : record.classification ?? null,
       geometry: record.geometry,
+      address: record.address,
+      place: record.place,
     }),
   });
 }
@@ -89,6 +93,8 @@ export function toClientRecord(dto: ClientGeofenceDto): GeofenceRecord {
     purpose: dto.kind === 'zona' ? 'zona' : 'cliente',
     clienteId: dto.clienteId,
     otros: dto.otherCustomers,
+    address: dto.address ?? null,
+    place: dto.place ?? null,
     classification: dto.classification ?? null,
     erpClassification: dto.erpClassification ?? null,
     geometry: dto.geometry,
@@ -107,5 +113,13 @@ export function isClientRecord(record: GeofenceRecord, zonesOnServer = false): b
 /** Lo que se envía al servidor; si cambia, hay que volver a guardarla. */
 export function clientRecordKey(record: GeofenceRecord): string {
   return JSON.stringify([record.name, record.purpose ?? null, record.color ?? null, record.clienteId ?? null,
-    record.classification ?? null, record.geometry, (record.otros ?? []).map((customer) => customer.id)]);
+    record.classification ?? null, record.geometry, (record.otros ?? []).map((customer) => customer.id), record.address ?? null,
+    record.place ? [record.place.departamento, record.place.provincia, record.place.distrito] : null]);
+}
+
+export interface CustomerPlace extends Lugar { direccion: string | null }
+
+/** Direcciones del cliente en el ERP; la primera es la principal. */
+export function fetchCustomerPlaces(id: number, signal?: AbortSignal): Promise<CustomerPlace[]> {
+  return request<CustomerPlace[]>(`/client-geofences/customers/${id}/addresses`, { signal });
 }

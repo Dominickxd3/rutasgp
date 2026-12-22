@@ -5,6 +5,7 @@ import { limaToday, useLocationDetail } from '../hooks/useLocationDetail';
 import type { AuditEntry, LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
 import { KIND_LABEL } from '../utilidades/locations.utils';
+import { CustomerAddress } from './CustomerAddress';
 import { LocationActivity } from './LocationActivity';
 import './ubicacion-ficha.scss';
 
@@ -110,6 +111,21 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
       <div className="ubicacion-ficha__panel" role="tabpanel" id={`ficha-panel-${tab}`} aria-labelledby={`ficha-tab-${tab}`}>
         {tab === 'general' && (
           <div className="ubicacion-ficha__panel-body">
+            {row.kind !== 'sede' && (
+              <section aria-label="Dirección">
+                <h3>Dirección</h3>
+                <p className={row.address ? 'ubicacion-ficha__place' : 'ubicacion-ficha__muted'}>
+                  {row.address ?? 'Todavía no tiene dirección escrita. Agrégala con «Editar datos y forma».'}</p>
+                {row.place && (
+                  <dl className="ubicacion-ficha__details">
+                    <div><dt>Departamento</dt><dd>{row.place.departamento ?? 'Sin registrar'}</dd></div>
+                    <div><dt>Provincia</dt><dd>{row.place.provincia ?? 'Sin registrar'}</dd></div>
+                    <div><dt>Distrito</dt><dd>{row.place.distrito ?? 'Sin registrar'}</dd></div>
+                  </dl>
+                )}
+              </section>
+            )}
+            {row.kind === 'cliente' && <CustomerAddress customerId={row.clienteId ?? null} />}
             <h3>Detalles de ubicación</h3>
             <dl className="ubicacion-ficha__details">
               <div><dt>Tipo</dt><dd>{KIND_LABEL[row.kind]}</dd></div>

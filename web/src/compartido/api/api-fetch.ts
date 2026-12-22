@@ -1,3 +1,4 @@
+import { sinServidor, vigia } from '../conexion/conexion';
 import { PESTANA } from '../tiempoReal/pestana';
 
 /** La API ya no reconoce la sesión (venció o se cerró en otra pestaña). */
@@ -10,7 +11,15 @@ export const SESSION_EXPIRED_EVENT = 'rutas:sesion-vencida';
 export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   headers.set('X-Pestana', PESTANA);
-  const response = await fetch(input, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(input, { ...init, headers });
+  } catch (error) {
+    // Cancelada por la propia pantalla no es un corte
+    if (!init?.signal?.aborted) void vigia.sospechar();
+    throw error;
+  }
+  if (sinServidor(response.status)) void vigia.sospechar();
   if (response.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   return response;
 }

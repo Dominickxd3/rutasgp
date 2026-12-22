@@ -20,6 +20,10 @@ interface Row {
   nombre: string;
   color: string | null;
   geometria_json: string;
+  direccion: string | null;
+  departamento: string | null;
+  provincia: string | null;
+  distrito: string | null;
   activo: boolean;
   tipo: string;
   clasificacion: string | null;
@@ -44,7 +48,7 @@ export interface DirectoryLocation extends ClientGeofence {
 /** Lo que se guarda en la auditoría (sin fechas, para comparar versiones). */
 function snapshot(input: ClientGeofenceInput, active: boolean) {
   return { name: input.name, kind: input.kind, color: input.color, clienteId: input.clienteId, otherCustomerIds: input.otherCustomerIds ?? [],
-    classification: input.classification, geometry: input.geometry, active };
+    classification: input.classification, geometry: input.geometry, address: input.address ?? null, place: input.place ?? null, active };
 }
 
 @Injectable()
@@ -68,7 +72,7 @@ export class ClientGeofencesService {
   }
 
   /** Todas las ubicaciones, también las desactivadas, para el directorio. */
-  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean; classification: boolean; shared: boolean }> {
+  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean; classification: boolean; shared: boolean; address: boolean; place: boolean }> {
     const [locations, schema] = await Promise.all([this.rows(false), this.schema.get()]);
     return { locations, ...schema };
   }
@@ -78,7 +82,8 @@ export class ClientGeofencesService {
     const pool = await this.database.pool;
     const previous = (await this.rowsById([id]))[0];
     // Una web abierta desde antes no envía los demás clientes: se conservan los que había
-    const input = { ...received, otherCustomerIds: received.kind === 'zona' ? []
+    const input = { ...received, address: received.address === undefined ? previous?.address ?? null : received.address,
+      place: received.place === undefined ? previous?.place ?? null : received.place, otherCustomerIds: received.kind === 'zona' ? []
       : received.otherCustomerIds ?? (previous?.otherCustomerIds ?? []).filter((other) => other !== received.clienteId) };
     if (input.clienteId && (!previous?.active || previous.clienteId !== input.clienteId)) await this.exigirClienteActivo(input);
     const { shared } = await this.schema.get();
@@ -192,7 +197,7 @@ export class ClientGeofencesService {
   }
 
   private async write(request: sql.Request, id: string, input: ClientGeofenceInput): Promise<void> {
-    const { zones, classification } = await this.schema.get();
+    const { zones, classification, address, place } = await this.schema.get();
     // Sin el script 029 solo se guardan clientes (las zonas quedan en el navegador)
     request
       .input('id', sql.VarChar(64), id)
@@ -201,12 +206,17 @@ export class ClientGeofencesService {
       .input('color', sql.VarChar(9), input.color)
       .input('forma', sql.VarChar(10), input.geometry.shape === 'circle' ? 'CIRCULO' : 'POLIGONO')
       .input('geometria', sql.NVarChar(sql.MAX), JSON.stringify(input.geometry))
+      .input('direccion', sql.NVarChar(250), input.address ?? null)
+      .input('departamento', sql.NVarChar(60), input.place?.departamento ?? null)
+      .input('provincia', sql.NVarChar(60), input.place?.provincia ?? null)
+      .input('distrito', sql.NVarChar(60), input.place?.distrito ?? null)
       .input('tipo', sql.VarChar(10), input.kind === 'zona' ? 'ZONA' : 'CLIENTE')
       .input('clasificacion', sql.VarChar(10), input.classification ? toDbCategory(input.classification) : null);
     // Con el script 030 se guarda la clasificación manual (clientes sin ERP)
-    const extraSet = `${zones ? ', tipo_ubicacion = @tipo' : ''}${classification ? ', clasificacion = @clasificacion' : ''}`;
-    const extraCols = `${zones ? ', tipo_ubicacion' : ''}${classification ? ', clasificacion' : ''}`;
-    const extraValues = `${zones ? ', @tipo' : ''}${classification ? ', @clasificacion' : ''}`;
+    const extraSet = `${zones ? ', tipo_ubicacion = @tipo' : ''}${classification ? ', clasificacion = @clasificacion' : ''}${address ? ', direccion = @direccion' : ''}${
+      place ? ', departamento = @departamento, provincia = @provincia, distrito = @distrito' : ''}`;
+    const extraCols = `${zones ? ', tipo_ubicacion' : ''}${classification ? ', clasificacion' : ''}${address ? ', direccion' : ''}${place ? ', departamento, provincia, distrito' : ''}`;
+    const extraValues = `${zones ? ', @tipo' : ''}${classification ? ', @clasificacion' : ''}${address ? ', @direccion' : ''}${place ? ', @departamento, @provincia, @distrito' : ''}`;
     await request.query(`
       MERGE dbo.GPS_GeocercasCliente WITH (HOLDLOCK) AS g
       USING (SELECT @id AS id_geocerca) AS s ON g.id_geocerca = s.id_geocerca
@@ -259,13 +269,16 @@ export class ClientGeofencesService {
   }
 
   private async query(where: string, bind: (request: sql.Request) => sql.Request): Promise<DirectoryLocation[]> {
-    const { zones, classification } = await this.schema.get();
+    const { zones, classification, address, place } = await this.schema.get();
     const pool = await this.database.pool;
     // La clasificación de los clientes vinculados es la del ERP; la copia local es el respaldo
     const rows = (await bind(pool.request()).query<Row>(`
       SELECT g.id_geocerca, g.id_cliente_erp, g.nombre, g.color, g.geometria_json, g.activo,
              ${zones ? 'g.tipo_ubicacion' : "'CLIENTE'"} AS tipo,
              ${classification ? 'g.clasificacion' : 'CAST(NULL AS varchar(10))'} AS clasificacion,
+             ${address ? 'g.direccion' : 'CAST(NULL AS nvarchar(250))'} AS direccion,
+             ${place ? 'g.departamento, g.provincia, g.distrito'
+    : 'CAST(NULL AS nvarchar(60)) AS departamento, CAST(NULL AS nvarchar(60)) AS provincia, CAST(NULL AS nvarchar(60)) AS distrito'},
              c.tipo_cliente_codigo, c.estado_origen, g.fecha_creacion_utc, g.fecha_modificacion_utc
       FROM dbo.GPS_GeocercasCliente g
       LEFT JOIN dbo.ERP_Clientes c ON c.id_cliente_erp = g.id_cliente_erp
@@ -288,6 +301,9 @@ export class ClientGeofencesService {
           otherCustomerIds: (others.get(row.id_geocerca) ?? []).map((customer) => customer.id),
           customerAnnulled: current?.annulled ?? row.estado_origen?.trim() === '1',
           geometry: JSON.parse(row.geometria_json) as ClientGeofenceGeometry,
+          address: row.direccion,
+          place: row.departamento || row.provincia || row.distrito
+            ? { departamento: row.departamento, provincia: row.provincia, distrito: row.distrito } : null,
           active: Boolean(row.activo),
           createdAt: new Date(row.fecha_creacion_utc).toISOString(),
           updatedAt: new Date(row.fecha_modificacion_utc).toISOString(),

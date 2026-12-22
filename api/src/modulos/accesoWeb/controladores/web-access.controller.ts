@@ -4,7 +4,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ClientIp } from '../../../comun/http/client-ip';
 import { Public } from '../../../comun/decoradores/public.decorator';
 import { WebAccessService } from '../servicios/web-access.service';
-import { parseGoogleLogin, parseWebLogin } from '../validaciones/web-access.validation';
+import { parseGoogleLogin, parsePuntoOpcional, parseUbicacion, parseWebLogin } from '../validaciones/web-access.validation';
 
 interface CookieReply {
   header(name: string, value: string): unknown;
@@ -44,11 +44,20 @@ export class WebAccessController {
     return { user: await this.access.current(cookie), options: this.access.options() };
   }
 
+  @Post('ubicacion')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Punto desde el que la persona acaba de ingresar, si lo permitió en su navegador' })
+  async location(@Body() body: unknown, @Headers('cookie') cookie: string | undefined) {
+    return { saved: await this.access.saveLocation(cookie, parseUbicacion(body)) };
+  }
+
   @Post('salir')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Cerrar la sesión de la web' })
-  logout(@Res({ passthrough: true }) reply: CookieReply) {
+  async logout(@Body() body: unknown, @Headers('cookie') cookie: string | undefined, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
+    await this.access.recordLogout(cookie, ip, parsePuntoOpcional(body));
     reply.header('Set-Cookie', this.access.logoutCookie());
     return { success: true };
   }

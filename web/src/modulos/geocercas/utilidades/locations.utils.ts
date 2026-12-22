@@ -54,8 +54,8 @@ export function buildLocations(
   const current = new Map(records.map((record) => [record.id, record]));
 
   type Base = Omit<LocationRow, 'areaM2' | 'vehiclesInside' | 'platesInside' | 'color' | 'colorOverride' | 'category'
-    | 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros'>
-    & Partial<Pick<LocationRow, 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros'>>
+    | 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros' | 'address' | 'place'>
+    & Partial<Pick<LocationRow, 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros' | 'address' | 'place'>>
     & { color?: string | null };
   const row = ({ color, ...base }: Base): LocationRow => {
     const plates = base.active ? inside(base.geometry, units) : [];
@@ -64,7 +64,7 @@ export function buildLocations(
     const otros = base.otros ?? [];
     const category = locationCategory({ purpose: base.kind, clienteId: base.clienteId, otros, classification, erpClassification });
     const colorOverride = customColor({ color: color ?? undefined, purpose: base.kind });
-    return { ...base, customerName: base.customerName ?? null, customerAnnulled: base.customerAnnulled ?? false, otros, classification, erpClassification, category, colorOverride, color: colorOverride ?? styles[category],
+    return { ...base, customerName: base.customerName ?? null, customerAnnulled: base.customerAnnulled ?? false, otros, address: base.address ?? null, place: base.place ?? null, classification, erpClassification, category, colorOverride, color: colorOverride ?? styles[category],
       areaM2: geofenceAreaM2(base.geometry), vehiclesInside: plates.length, platesInside: plates };
   };
 
@@ -101,7 +101,8 @@ export function buildLocations(
     const customer = clienteId ? directory?.customers[String(clienteId)] : undefined;
     rows.push(row({ id: location.id, name: local?.name ?? location.name, kind,
       subtitle: kind === 'zona' ? 'Zona operativa' : otros.length ? `${otros.length + 1} clientes en este lugar` : customer ?? (clienteId ? 'Cliente del ERP' : 'Sin cliente del ERP'),
-      clienteId, customerName: customer ?? null, customerAnnulled: location.customerAnnulled, otros, active: local ? true : location.active, geometry: local?.geometry ?? location.geometry,
+      clienteId, customerName: customer ?? null, customerAnnulled: location.customerAnnulled, otros, address: (local ? local.address : location.address) ?? null,
+      place: (local ? local.place : location.place) ?? null, active: local ? true : location.active, geometry: local?.geometry ?? location.geometry,
       // Si se está editando, manda lo local (también para quitar el color propio)
       color: local ? local.color : location.color,
       classification: local ? local.classification ?? null : location.classification ?? null,
@@ -116,7 +117,7 @@ export function buildLocations(
     const kind: LocationKind = record.purpose === 'cliente' ? 'cliente' : 'zona';
     rows.push(row({ id: record.id, name: record.name, kind,
       subtitle: kind === 'zona' ? 'Zona operativa' : record.clienteId ? 'Cliente del ERP' : 'Sin cliente del ERP',
-      clienteId: record.clienteId ?? null, otros: record.otros, active: true, geometry: record.geometry,
+      clienteId: record.clienteId ?? null, otros: record.otros, address: record.address, place: record.place, active: true, geometry: record.geometry,
       color: record.color, classification: record.classification ?? null, erpClassification: record.erpClassification ?? null,
       storage: 'navegador', editable: true, updatedAt: null }));
   }

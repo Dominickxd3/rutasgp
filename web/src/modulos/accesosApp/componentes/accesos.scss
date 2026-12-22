@@ -273,3 +273,7 @@ button.accesos__event {
   strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   span { flex-shrink: 0; color: $muted; }
 }
+
+.accesos__map { height: 220px; overflow: hidden; border: 1px solid $line; border-radius: 10px; background: #f4f4f5; }
+.accesos__place { margin: 8px 0 0; color: $muted; font-size: 0.82rem; }
+.accesos__pin { margin-left: 8px; color: #dc2626; font-size: 0.85rem; }

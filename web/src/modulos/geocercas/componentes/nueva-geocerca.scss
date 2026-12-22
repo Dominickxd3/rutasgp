@@ -275,3 +275,11 @@ $red: #dc2626;
   .p-autocomplete input { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 0.86rem; }
 }
 .geo-place-customers { margin: 0; padding: 0; list-style: none; }
+
+.geo-lugar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  > :last-child { grid-column: 1 / -1; }
+  input { min-width: 0; width: 100%; }
+}

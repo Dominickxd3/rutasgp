@@ -6,7 +6,7 @@ import { detailText, displayName, eventAuthor, filterEvents, formatDate, initial
 
 const event = (change: Partial<AccessEvent>): AccessEvent => ({
   id: 1, at: '2026-12-22T02:30:00.000Z', action: 'SOLICITUD', account: 'ana@example.com', name: 'Ana Núñez',
-  origin: null, deviceId: null, deviceModel: null, role: null, detail: null, by: null, ip: null, ...change,
+  origin: null, deviceId: null, deviceModel: null, role: null, detail: null, by: null, ip: null, location: null, ...change,
 });
 
 test('una decisión sin autor se muestra como no registrada, no como hecha por la persona', () => {

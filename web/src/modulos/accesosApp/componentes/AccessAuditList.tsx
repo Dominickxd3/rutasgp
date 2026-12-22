@@ -8,7 +8,7 @@ import { AccessEventPanel } from './AccessEventPanel';
 
 const filters: Array<{ value: AuditFilter; label: string }> = [
   { value: 'todos', label: 'Todos' }, { value: 'solicitudes', label: 'Solicitudes' }, { value: 'aprobaciones', label: 'Aprobaciones' },
-  { value: 'retiros', label: 'Bloqueos' }, { value: 'ingresos', label: 'Ingresos' },
+  { value: 'retiros', label: 'Bloqueos' }, { value: 'ingresos', label: 'Ingresos y salidas' },
 ];
 
 interface Props { source: ReturnType<typeof useAccessAudit>; accounts: GoogleAccount[] }
@@ -64,7 +64,8 @@ export function AccessAuditList({ source, accounts }: Props) {
                         <small>{phone?.name ?? noDevice(event)}</small>
                         {phone?.system && <small>{phone.system}</small>}
                       </span>
-                      <span className="accesos__cell-tag"><em className={`accesos__tag is-${info.tone}`}>{info.tag}</em></span>
+                      <span className="accesos__cell-tag"><em className={`accesos__tag is-${info.tone}`}>{info.tag}</em>
+                        {event.location && <i className="pi pi-map-marker accesos__pin" role="img" aria-label="Con ubicación" title="Con ubicación en el mapa" />}</span>
                       <span className="accesos__cell-by"><span>{eventAuthor(event)}</span>{event.ip && <small>IP {event.ip}</small>}</span>
                       <i className="pi pi-chevron-right" aria-hidden="true" />
                     </button>

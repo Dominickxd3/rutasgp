@@ -3,7 +3,7 @@ import type { TemaCambio } from '../tipos/cambio.types';
 /** Geocercas y sedes no están aquí: sus controladores publican el cambio con su detalle. */
 const RUTAS: ReadonlyArray<[RegExp, TemaCambio]> = [
   [/^\/api\/map-styles\//, 'estilos'],
-  [/^\/api\/(acceso\/(login|google|salir)|mobile\/auth\/(login|google)|mobile\/(google-accounts|account-links))(\/|$)/, 'accesos'],
+  [/^\/api\/(acceso\/(login|google|salir|ubicacion)|mobile\/auth\/(login|google)|mobile\/(google-accounts|account-links))(\/|$)/, 'accesos'],
   [/^\/api\/mobile\/devices\//, 'celulares'],
   [/^\/api\/mobile\/checklist\/(inspecciones|fotos|supervision\/conformidad)$/, 'checklist'],
   [/^\/api\/orders\/(dispatch|order-links)\//, 'pedidos'],

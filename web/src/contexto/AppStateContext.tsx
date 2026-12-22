@@ -319,6 +319,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       purpose: item.sedeNombre ? 'sede' : appearance.purpose,
       clienteId: appearance.purpose === 'cliente' ? appearance.clienteId ?? null : null,
       otros: appearance.purpose === 'cliente' ? appearance.otros : [],
+      address: item.sedeNombre ? undefined : appearance.address ?? null,
+      place: item.sedeNombre ? undefined : appearance.place ?? null,
       classification: appearance.purpose === 'cliente' ? appearance.classification ?? null : null,
       erpClassification: appearance.purpose === 'cliente' ? appearance.erpClassification ?? null : null,
     } : item));

@@ -29,12 +29,13 @@ export const actionInfo: Record<AccessAction, { tag: string; title: string; icon
   ROL: { tag: 'Cambio de permisos', title: 'Cambio de permisos', icon: 'pi-user-edit', tone: 'plain' },
   LIBERADA: { tag: 'Cuenta liberada', title: 'Cuenta liberada de su celular', icon: 'pi-mobile', tone: 'plain' },
   INGRESO: { tag: 'Ingreso', title: 'Ingreso', icon: 'pi-sign-in', tone: 'ok' },
+  SALIDA: { tag: 'Salida', title: 'Salida', icon: 'pi-sign-out', tone: 'plain' },
   INGRESO_RECHAZADO: { tag: 'Ingreso rechazado', title: 'Ingreso rechazado', icon: 'pi-ban', tone: 'bad' },
   CELULAR_RETIRADO: { tag: 'Celular bloqueado', title: 'Celular bloqueado', icon: 'pi-ban', tone: 'bad' },
   CELULAR_REACTIVADO: { tag: 'Celular desbloqueado', title: 'Celular desbloqueado', icon: 'pi-mobile', tone: 'ok' },
 };
 
-const byPerson: AccessAction[] = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO'];
+const byPerson: AccessAction[] = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO', 'SALIDA'];
 /** Quién lo hizo. Las decisiones antiguas no guardaban autor: se dice, no se supone. */
 export const eventAuthor = (event: AccessEvent) =>
   event.by ?? (byPerson.includes(event.action) ? (event.origin === 'WEB' ? 'Desde la web' : 'Desde la app') : 'No quedó registrado');
@@ -48,7 +49,7 @@ const filterActions: Record<Exclude<AuditFilter, 'todos'>, AccessAction[]> = {
   solicitudes: ['SOLICITUD', 'PENDIENTE'],
   aprobaciones: ['APROBADA', 'ROL', 'CELULAR_REACTIVADO'],
   retiros: ['RECHAZADA', 'LIBERADA', 'CELULAR_RETIRADO'],
-  ingresos: ['INGRESO', 'INGRESO_RECHAZADO'],
+  ingresos: ['INGRESO', 'INGRESO_RECHAZADO', 'SALIDA'],
 };
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { LoginAttempts } from '../../../comun/autenticacion/login-attempts';
 import { readWebSession, signWebSession, webSessionCookie } from '../../../comun/autenticacion/web-session';
 import { AccessAuditService } from '../../accesoMovil/mobile-auth.module';
-import type { WebAccessOptions, WebLoginInput, WebUser } from '../tipos/web-access.types';
+import type { WebAccessOptions, WebLoginInput, WebPoint, WebUser } from '../tipos/web-access.types';
 import { WebGoogleService } from './web-google.service';
 import { WebUsersService } from './web-users.service';
 
@@ -75,6 +75,21 @@ export class WebAccessService {
     const session = readWebSession(cookieHeader, this.secret());
     if (!session) return null;
     return (session.source === 'google' ? this.google : this.users).findActive(session.username);
+  }
+
+  /** Anota la salida; si la sesión ya había vencido no hay nada que anotar. */
+  async recordLogout(cookieHeader: unknown, ip: string | null, point: WebPoint | null = null): Promise<void> {
+    const session = readWebSession(cookieHeader, this.secret());
+    if (!session) return;
+    await this.auditoria.registrarIngreso('SALIDA', session.username, null, ip, 'Cerró sesión', 'WEB');
+    // Un fallo al guardar el punto no debe impedir que la persona salga
+    if (point) await this.auditoria.guardarUbicacion('SALIDA', session.username, point).catch(() => false);
+  }
+
+  async saveLocation(cookieHeader: unknown, point: WebPoint): Promise<boolean> {
+    const user = await this.current(cookieHeader);
+    if (!user) throw new UnauthorizedException('Inicia sesión para continuar.');
+    return this.auditoria.guardarUbicacion('INGRESO', user.username, point);
   }
 
   /** Cookie vacía que cierra la sesión en el navegador. */

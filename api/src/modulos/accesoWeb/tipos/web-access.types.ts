@@ -19,3 +19,6 @@ export interface WebAccessOptions {
   /** Número de Sistemas para recuperar la contraseña; null = no se ofrece. */
   supportWhatsapp: string | null;
 }
+
+/** Punto que dio el navegador, con su margen de error si lo informó. */
+export interface WebPoint { latitude: number; longitude: number; accuracyM: number | null }

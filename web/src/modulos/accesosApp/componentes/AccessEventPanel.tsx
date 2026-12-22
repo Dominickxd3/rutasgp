@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { parseModel } from '../../celulares/utilidades/device-format';
 import { fetchEventHistory, type AccessEvent, type GoogleAccount } from '../servicios/access.service';
 import { actionInfo, detailText, displayName, eventAuthor, formatDate, initials, noDevice, roleLabel, webLabel } from '../utilidades/access-format';
+import { locationText } from '../utilidades/access-location';
+
+const AccessMap = lazy(() => import('./AccessMap').then((module) => ({ default: module.AccessMap })));
+const withPlace = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO', 'SALIDA'];
 
 interface Props { event: AccessEvent; account: GoogleAccount | null; onClose: () => void }
 
@@ -53,6 +57,18 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
           <div><dt>IP de origen</dt><dd>{event.ip ?? 'No se guardó'}</dd></div>
         </dl>
       </div>
+
+      {withPlace.includes(event.action) && (
+        <div className="accesos__panel-block">
+          <h4>Dónde fue</h4>
+          {event.location && (
+            <Suspense fallback={<div className="accesos__map" />}>
+              <AccessMap location={event.location} label={`Mapa: ${info.title.toLowerCase()} de ${name}`} />
+            </Suspense>
+          )}
+          <p className="accesos__place">{locationText(event)}</p>
+        </div>
+      )}
 
       <div className="accesos__panel-block">
         <h4>Historial de actividad</h4>

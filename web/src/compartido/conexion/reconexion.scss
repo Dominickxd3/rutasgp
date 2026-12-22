@@ -1,0 +1,54 @@
+// Misma pantalla que deployment/iis/reconexion.html (la que muestra IIS al abrir o recargar sin servidor)
+.reconexion {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px; border: 0; overflow: auto;
+  background: #0b0b0c; color: #111; line-height: 1.5;
+  &[open] { display: grid; place-items: center; }
+  &::backdrop { background: #0b0b0c; }
+}
+.reconexion__card{width:100%;max-width:960px;min-height:540px;display:grid;grid-template-columns:1.1fr 1fr;border-radius:20px;overflow:hidden;background:#fff}
+.reconexion__text{display:flex;flex-direction:column;align-items:flex-start;padding:36px 40px}
+.reconexion__brand{display:flex;align-items:center;gap:12px;line-height:1.3}
+.reconexion__brand img{width:48px;height:48px}
+.reconexion__brand b,.reconexion__brand span{display:block}
+.reconexion__brand span{color:#52525b;font-size:.85rem}
+.reconexion__badge{display:flex;align-items:center;gap:8px;margin:44px 0 20px;padding:6px 14px;border:1px solid #fcd34d;border-radius:99px;background:#fffbeb;color:#92400e;font-size:.85rem}
+.reconexion__badge::before,.reconexion__recovering::before{content:"";width:8px;height:8px;border-radius:50%;background:#f59e0b;animation:reconexion-pulso 1.6s ease-in-out infinite}
+.reconexion h1{margin:0 0 14px;font-size:2.3rem;line-height:1.12;letter-spacing:-.02em}
+.reconexion p{margin:0;color:#3f3f46}
+.reconexion__bar{position:relative;width:100%;height:3px;margin:28px 0 12px;overflow:hidden;background:#e4e4e7}
+.reconexion__bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:#111;animation:reconexion-barra 2.2s ease-in-out infinite}
+.reconexion__status{font-size:.9rem;font-variant-numeric:tabular-nums}
+.reconexion button{min-height:44px;margin:20px 0 28px;padding:0 20px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.reconexion button:disabled{opacity:.6;cursor:default}
+.reconexion button:focus-visible{outline:3px solid #dc2626;outline-offset:3px}
+.reconexion__map{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:#18181b}
+.reconexion__streets{position:absolute;inset:-30%;transform:rotate(-14deg)}
+.reconexion__streets::before{content:"";position:absolute;inset:-52px;background:repeating-linear-gradient(0deg,#2b2b2f 0 1px,transparent 1px 52px),repeating-linear-gradient(90deg,#2b2b2f 0 1px,transparent 1px 52px);animation:reconexion-calles 3s linear infinite}
+.reconexion svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#71717a;stroke-width:1.5}
+.reconexion svg path{stroke-dasharray:6 6;animation:reconexion-ruta 1.2s linear infinite}
+.reconexion svg circle{fill:#18181b;stroke:#d4d4d8}
+.reconexion__wave{position:absolute;width:300px;height:300px;border:1px solid #52525b;border-radius:50%;animation:reconexion-onda 3.6s ease-out infinite}
+.reconexion__wave+.reconexion__wave{animation-delay:1.8s}
+.reconexion__tile{position:relative;width:216px;height:216px;border:1px solid #52525b;border-radius:28px;background:#27272a;display:grid;place-items:center;overflow:hidden}
+.reconexion__truck{position:relative;width:168px;height:86px;animation:reconexion-salto .45s ease-in-out infinite alternate}
+.reconexion__box{position:absolute;left:0;top:0;width:110px;height:68px;border-radius:5px;background:#fff;display:grid;place-items:center}
+.reconexion__box img{width:54px;height:54px}
+.reconexion__cab{position:absolute;left:113px;top:18px;width:55px;height:50px;border-radius:5px 17px 5px 2px;background:#fff}
+.reconexion__cab::before{content:"";position:absolute;right:6px;top:7px;width:26px;height:18px;border-radius:2px 11px 2px 2px;background:#27272a}
+.reconexion__cab::after{content:"";position:absolute;right:0;bottom:8px;width:5px;height:8px;border-radius:2px 0 0 2px;background:#f59e0b}
+.reconexion__chassis{position:absolute;left:4px;top:68px;width:160px;height:4px;background:#d4d4d8}
+.reconexion__wheel{position:absolute;top:59px;width:27px;height:27px;border-radius:50%;border:2px solid #a1a1aa;background:radial-gradient(circle,#fff 0 3px,transparent 3.5px),conic-gradient(#000 0 21%,#52525b 0 25%,#000 0 46%,#52525b 0 50%,#000 0 71%,#52525b 0 75%,#000 0 96%,#52525b 0);animation:reconexion-rueda .7s linear infinite}
+.reconexion__wheel{left:16px}
+.reconexion__wheel+.reconexion__wheel{left:123px}
+.reconexion__road{position:absolute;left:0;right:-40px;top:151px;height:2px;background:repeating-linear-gradient(90deg,#a1a1aa 0 22px,transparent 22px 40px);animation:reconexion-pista .5s linear infinite}
+.reconexion__recovering{position:absolute;bottom:24px;display:flex;align-items:center;gap:8px;color:#d4d4d8;font-size:.85rem}
+@keyframes reconexion-calles{to{transform:translateX(-52px)}}
+@keyframes reconexion-ruta{to{stroke-dashoffset:-12}}
+@keyframes reconexion-onda{from{transform:scale(.72);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes reconexion-pista{to{transform:translateX(-40px)}}
+@keyframes reconexion-rueda{to{transform:rotate(1turn)}}
+@keyframes reconexion-salto{to{transform:translateY(-2px)}}
+@keyframes reconexion-pulso{50%{opacity:.35}}
+@keyframes reconexion-barra{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+@media (max-width:760px){.reconexion__card{grid-template-columns:1fr}.reconexion__map{order:-1}.reconexion__text{padding:28px 24px}.reconexion__badge{margin-top:28px}.reconexion h1{font-size:1.9rem}}
+@media (prefers-reduced-motion:reduce){.reconexion *,.reconexion *::before,.reconexion *::after{animation:none!important}}

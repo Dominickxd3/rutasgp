@@ -1,4 +1,6 @@
+import { sinServidor, vigia } from '../../../compartido/conexion/conexion';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
+import type { Punto } from './ubicacion.service';
 import type { AccessOptions, SessionUser } from '../tipos/session.types';
 
 // Usa fetch directo: aquí un 401 es «contraseña incorrecta», no una sesión vencida.
@@ -9,8 +11,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       ...init, cache: 'no-store', headers: { Accept: 'application/json', ...init?.headers },
     });
   } catch {
+    void vigia.sospechar();
     throw new Error('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.');
   }
+  if (sinServidor(response.status)) void vigia.sospechar();
   const body = await response.json().catch(() => null) as (T & { message?: unknown }) | null;
   if (!response.ok || !body) {
     throw new Error(response.status < 500 && typeof body?.message === 'string'
@@ -33,6 +37,7 @@ async function enter(path: string, body: object): Promise<SessionUser> {
 export const login = (username: string, password: string) => enter('login', { username, password });
 export const loginWithGoogle = (idToken: string) => enter('google', { idToken });
 
-export async function logout(): Promise<void> {
-  await call('salir', { method: 'POST' });
+/** `punto`: desde dónde se cierra la sesión, si la persona lo permite. */
+export async function logout(punto: Punto | null): Promise<void> {
+  await call('salir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(punto ?? {}) });
 }

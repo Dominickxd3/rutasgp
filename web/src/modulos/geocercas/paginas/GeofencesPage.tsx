@@ -176,7 +176,7 @@ export function GeofencesPage() {
         // Sin color propio sigue con el de su categoría
         const record: GeofenceRecord = { id: target.id, name: target.name, geometry: target.geometry,
           color: target.colorOverride ?? undefined, classification: target.classification,
-          purpose: target.kind === 'zona' ? 'zona' : 'cliente', clienteId: target.clienteId, otros: target.otros };
+          purpose: target.kind === 'zona' ? 'zona' : 'cliente', clienteId: target.clienteId, otros: target.otros, address: target.address, place: target.place };
         await saveClientGeofence(record);
         reload();
       }
@@ -281,7 +281,7 @@ export function GeofencesPage() {
   } else if (view.mode === 'new' || (view.mode === 'edit' && row)) {
     content = (
       <LocationEditor key={row?.id ?? 'nueva'} row={view.mode === 'edit' ? row : null} rows={rows} placing={placingShape}
-        zonesOnServer={directory?.zones ?? false} shared={directory?.shared ?? false} styles={mapStyles.styles}
+        zonesOnServer={directory?.zones ?? false} shared={directory?.shared ?? false} withAddress={directory?.address ?? false} withPlace={directory?.place ?? false} styles={mapStyles.styles}
         isNew={geofenceDraft.isNew} geometryDirty={geofenceDraft.dirty}
         syncText={row?.kind === 'sede'
           ? (plantGeofenceSync.status === 'error' ? plantGeofenceSync.error ?? '' : SYNC_TEXT[plantGeofenceSync.status])

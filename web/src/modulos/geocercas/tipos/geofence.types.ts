@@ -11,6 +11,9 @@ export interface PlaceCustomer {
   /** Anulado en el ERP. */
   annulled?: boolean;
 }
+/** Dónde queda la geocerca. */
+export interface Lugar { departamento: string | null; provincia: string | null; distrito: string | null }
+
 export interface GeofenceAppearance {
   /** color null = automático (el de su categoría en Estilos del mapa). */
   name: string; purpose: GeofencePurpose; color: string | null;
@@ -22,6 +25,9 @@ export interface GeofenceAppearance {
   clienteId?: number | null;
   /** Los demás clientes del mismo lugar. */
   otros?: PlaceCustomer[];
+  /** Dirección escrita del lugar. */
+  address?: string | null;
+  place?: Lugar | null;
 }
 
 export interface CircleGeofence {
@@ -52,6 +58,9 @@ export interface GeofenceRecord {
   clienteId?: number | null;
   /** Los demás clientes del mismo lugar (un mercado). */
   otros?: PlaceCustomer[];
+  /** Dirección escrita del lugar. */
+  address?: string | null;
+  place?: Lugar | null;
   /** Clasificación manual (cliente sin ERP). */
   classification?: CustomerClassification | null;
   /** Clasificación del ERP del cliente vinculado (solo lectura). */

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="gp-pagina" content="reconexion">
+<title>Reconectando | Grupo Pecuario</title>
+<noscript><meta http-equiv="refresh" content="15"></noscript>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0b0b0c;color:#111;font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+main{width:100%;max-width:960px;min-height:540px;display:grid;grid-template-columns:1.1fr 1fr;border-radius:20px;overflow:hidden;background:#fff}
+.texto{display:flex;flex-direction:column;align-items:flex-start;padding:36px 40px}
+.marca{display:flex;align-items:center;gap:12px;line-height:1.3}
+.marca img{width:48px;height:48px}
+.marca b,.marca span{display:block}
+.marca span,.pie{color:#52525b;font-size:.85rem}
+.aviso{display:flex;align-items:center;gap:8px;margin:44px 0 20px;padding:6px 14px;border:1px solid #fcd34d;border-radius:99px;background:#fffbeb;color:#92400e;font-size:.85rem}
+.aviso:before,.recupera:before{content:"";width:8px;height:8px;border-radius:50%;background:#f59e0b;animation:pulso 1.6s ease-in-out infinite}
+h1{margin:0 0 14px;font-size:2.3rem;line-height:1.12;letter-spacing:-.02em}
+p{margin:0;color:#3f3f46}
+.barra{position:relative;width:100%;height:3px;margin:28px 0 12px;overflow:hidden;background:#e4e4e7}
+.barra:after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:#111;animation:barra 2.2s ease-in-out infinite}
+#estado{font-size:.9rem;font-variant-numeric:tabular-nums}
+button{min-height:44px;margin:20px 0 28px;padding:0 20px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible{outline:3px solid #dc2626;outline-offset:3px}
+.pie{margin-top:auto}
+.mapa{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:#18181b}
+.calles{position:absolute;inset:-30%;transform:rotate(-14deg)}
+.calles:before{content:"";position:absolute;inset:-52px;background:repeating-linear-gradient(0deg,#2b2b2f 0 1px,transparent 1px 52px),repeating-linear-gradient(90deg,#2b2b2f 0 1px,transparent 1px 52px);animation:calles 3s linear infinite}
+.rutas{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#71717a;stroke-width:1.5}
+.rutas path{stroke-dasharray:6 6;animation:ruta 1.2s linear infinite}
+.rutas circle{fill:#18181b;stroke:#d4d4d8}
+.onda{position:absolute;width:300px;height:300px;border:1px solid #52525b;border-radius:50%;animation:onda 3.6s ease-out infinite}
+.onda+.onda{animation-delay:1.8s}
+.cuadro{position:relative;width:216px;height:216px;border:1px solid #52525b;border-radius:28px;background:#27272a;display:grid;place-items:center;overflow:hidden}
+.camion{position:relative;width:168px;height:86px;animation:salto .45s ease-in-out infinite alternate}
+.caja{position:absolute;left:0;top:0;width:110px;height:68px;border-radius:5px;background:#fff;display:grid;place-items:center}
+.caja img{width:54px;height:54px}
+.cabina{position:absolute;left:113px;top:18px;width:55px;height:50px;border-radius:5px 17px 5px 2px;background:#fff}
+.cabina:before{content:"";position:absolute;right:6px;top:7px;width:26px;height:18px;border-radius:2px 11px 2px 2px;background:#27272a}
+.cabina:after{content:"";position:absolute;right:0;bottom:8px;width:5px;height:8px;border-radius:2px 0 0 2px;background:#f59e0b}
+.chasis{position:absolute;left:4px;top:68px;width:160px;height:4px;background:#d4d4d8}
+.rueda{position:absolute;top:59px;width:27px;height:27px;border-radius:50%;border:2px solid #a1a1aa;background:radial-gradient(circle,#fff 0 3px,transparent 3.5px),conic-gradient(#000 0 21%,#52525b 0 25%,#000 0 46%,#52525b 0 50%,#000 0 71%,#52525b 0 75%,#000 0 96%,#52525b 0);animation:rueda .7s linear infinite}
+.r1{left:16px}.r2{left:123px}
+.pista{position:absolute;left:0;right:-40px;top:151px;height:2px;background:repeating-linear-gradient(90deg,#a1a1aa 0 22px,transparent 22px 40px);animation:pista .5s linear infinite}
+.recupera{position:absolute;bottom:24px;display:flex;align-items:center;gap:8px;color:#d4d4d8;font-size:.85rem}
+@keyframes calles{to{transform:translateX(-52px)}}
+@keyframes ruta{to{stroke-dashoffset:-12}}
+@keyframes onda{from{transform:scale(.72);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes pista{to{transform:translateX(-40px)}}
+@keyframes rueda{to{transform:rotate(1turn)}}
+@keyframes salto{to{transform:translateY(-2px)}}
+@keyframes pulso{50%{opacity:.35}}
+@keyframes barra{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+@media (max-width:760px){main{grid-template-columns:1fr}.mapa{order:-1}.texto{padding:28px 24px}.aviso{margin-top:28px}h1{font-size:1.9rem}}
+@media (prefers-reduced-motion:reduce){*,:before,:after{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="texto">
+    <div class="marca"><img src="__LOGO__" alt=""><div><b>RUTAS GP</b><span>Grupo Pecuario</span></div></div>
+    <div class="aviso">Conexi&oacute;n interrumpida</div>
+    <h1>Estaremos de vuelta en breve.</h1>
+    <p>Estamos intentando restablecer la conexi&oacute;n con el servidor. No necesitas cerrar esta p&aacute;gina: volver&aacute;s autom&aacute;ticamente a donde estabas.</p>
+    <div class="barra" aria-hidden="true"></div>
+    <p id="estado">Revisando el servidor cada 15 segundos.</p>
+    <button type="button" id="ahora">Reintentar ahora</button>
+    <div class="pie">Grupo Pecuario &middot; Distribuci&oacute;n de rutas</div>
+  </section>
+  <section class="mapa" aria-hidden="true">
+    <div class="calles"></div>
+    <svg class="rutas" viewBox="0 0 440 540" preserveAspectRatio="xMidYMid slice"><path d="M-10 170 90 130Q112 120 122 98L160-10M450 60 330 100Q300 112 306 142L330 210M450 350 270 420Q240 434 250 462L276 550"/><circle cx="82" cy="133" r="5"/><circle cx="350" cy="93" r="5"/><circle cx="366" cy="383" r="5"/></svg>
+    <div class="onda"></div><div class="onda"></div>
+    <div class="cuadro">
+      <div class="pista"></div>
+      <div class="camion"><div class="caja"><img src="__LOGO__" alt=""></div><div class="cabina"></div><div class="chasis"></div><i class="rueda r1"></i><i class="rueda r2"></i></div>
+    </div>
+    <div class="recupera">Conexi&oacute;n en recuperaci&oacute;n</div>
+  </section>
+</main>
+<script>
+(function () {
+  var CADA = 15, faltan = CADA, revisando = false;
+  var estado = document.getElementById('estado'), boton = document.getElementById('ahora');
+  function revisar() {
+    if (revisando) return;
+    revisando = true; boton.disabled = true; estado.textContent = 'Revisando el servidor\u2026';
+    var control = new AbortController(), limite = setTimeout(function () { control.abort(); }, 8000);
+    fetch('/api/health', { cache: 'no-store', signal: control.signal }).then(function (r) {
+      // Solo cuenta la respuesta de la API, no una p\u00e1gina de error
+      if (!r.ok || (r.headers.get('content-type') || '').indexOf('json') < 0) throw 0;
+      estado.textContent = 'Conexi\u00f3n restablecida. Volviendo\u2026';
+      // IIS muestra esta p\u00e1gina en la misma direcci\u00f3n que se pidi\u00f3: recargar vuelve a ella
+      location.reload();
+    }).catch(function () { revisando = false; boton.disabled = false; faltan = CADA; mostrar(); })
+      .then(function () { clearTimeout(limite); });
+  }
+  function mostrar() { estado.textContent = 'Nuevo intento en ' + faltan + (faltan === 1 ? ' segundo.' : ' segundos.'); }
+  boton.addEventListener('click', revisar);
+  setInterval(function () { if (revisando) return; faltan -= 1; if (faltan <= 0) revisar(); else mostrar(); }, 1000);
+}());
+</script>
+</body>
+</html>

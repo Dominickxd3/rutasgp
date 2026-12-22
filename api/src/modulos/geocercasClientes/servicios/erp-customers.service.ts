@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import { erpClassification, type CustomerClassification } from '../../estilosMapa/utilidades/map-styles';
+import { direccionesQuery, elegirDirecciones, type DireccionCliente, type FilaDireccion } from '../utilidades/direccion-cliente';
 import { customerCondition, customersByIdQuery, customerSearchQuery, customerStatesQuery } from '../utilidades/erp-customers.query';
 
 export interface ErpCustomer {
@@ -63,6 +64,12 @@ export class ErpCustomersService {
       const customer = this.known.get(id)?.customer;
       return customer ? [[id, customer] as const] : [];
     }));
+  }
+
+  /** Dónde está el cliente según el ERP, en vivo. La primera es la principal. */
+  async direcciones(id: number): Promise<DireccionCliente[]> {
+    const { recordset } = await sqlRequest(await this.database.pool, LOOKUP_TIMEOUT_MS).query<FilaDireccion>(direccionesQuery(id));
+    return elegirDirecciones(recordset);
   }
 
   /** Cambió en el ERP: la siguiente consulta lo vuelve a leer. */

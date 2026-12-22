@@ -45,8 +45,17 @@ export function setGoogleAccountStatus(
 }
 
 export type AccessAction =
-  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO'
+  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO' | 'SALIDA'
   | 'CELULAR_RETIRADO' | 'CELULAR_REACTIVADO';
+
+export interface AccessLocation {
+  latitude: number;
+  longitude: number;
+  /** Margen de error en metros; null si la fuente no lo informa. */
+  accuracyM: number | null;
+  source: 'NAVEGADOR' | 'GPS_CELULAR';
+  at: string;
+}
 
 export interface AccessEvent {
   id: number;
@@ -65,6 +74,8 @@ export interface AccessEvent {
   by: string | null;
   /** null en lo anterior a la auditoría: no se guardaba. */
   ip: string | null;
+  /** null = no se compartió o no consta. */
+  location: AccessLocation | null;
 }
 
 export interface AccessAudit {

@@ -5,7 +5,7 @@ import test from 'node:test';
 import type { ConfigService } from '@nestjs/config';
 
 import type { AccessAuditService } from '../../accesoMovil/mobile-auth.module';
-import { parseWebLogin } from '../validaciones/web-access.validation';
+import { parsePuntoOpcional, parseUbicacion, parseWebLogin } from '../validaciones/web-access.validation';
 import { WebAccessService } from './web-access.service';
 import type { WebGoogleService } from './web-google.service';
 import type { WebUsersService } from './web-users.service';
@@ -15,7 +15,8 @@ const user = { username: 'jperez', fullName: 'Pérez, Juan', email: '', role: 'A
 function build(secret = 'secreto') {
   const state = { active: true };
   const audited: string[] = [];
-  const audit = { registrarIngreso: async (action: string, account: string, _device: null, ip: string | null, _detail: string, origin: string) => { audited.push([action, account, ip, origin].join(' ')); } };
+  const audit = { registrarIngreso: async (action: string, account: string, _device: null, ip: string | null, _detail: string, origin: string) => { audited.push([action, account, ip, origin].join(' ')); },
+    guardarUbicacion: async (action: string, account: string, point: { latitude: number }) => { audited.push(`PUNTO ${action} ${account} ${point.latitude}`); return true; } };
   const users = {
     findByCredentials: async (name: string, password: string) => (name === 'jperez' && password === 'buena' ? user : null),
     findActive: async () => (state.active ? user : null),
@@ -72,4 +73,20 @@ test('rechaza datos vacíos o con formato raro antes de consultar la base', () =
     assert.throws(() => parseWebLogin(body), status(400));
   }
   assert.deepEqual(parseWebLogin({ username: ' jperez ', password: ' x ' }), { username: 'jperez', password: ' x ' });
+});
+
+test('la salida y el punto del ingreso se anotan solo con una sesión válida', async () => {
+  const { access, audited } = build();
+  const { cookie } = await access.login({ username: 'jperez', password: 'buena' }, '1.2.3.4');
+  const point = parseUbicacion({ latitude: -12.04, longitude: -77.03, accuracy: 35.6 });
+  assert.equal(point.accuracyM, 36);
+  await access.saveLocation(cookie, point);
+  await assert.rejects(access.saveLocation(undefined, point), status(401));
+  await access.recordLogout(cookie, '1.2.3.4', point);
+  await access.recordLogout(undefined, '1.2.3.4');
+  assert.deepEqual(audited, ['INGRESO jperez 1.2.3.4 WEB', 'PUNTO INGRESO jperez -12.04', 'SALIDA jperez 1.2.3.4 WEB', 'PUNTO SALIDA jperez -12.04']);
+  for (const bad of [null, {}, { latitude: 91, longitude: 0 }, { latitude: '-12', longitude: -77 }, { latitude: NaN, longitude: 0 }]) {
+    assert.throws(() => parseUbicacion(bad), status(400));
+    assert.equal(parsePuntoOpcional(bad), null);
+  }
 });

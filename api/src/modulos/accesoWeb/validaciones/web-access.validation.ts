@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-import type { WebLoginInput } from '../tipos/web-access.types';
+import type { WebLoginInput, WebPoint } from '../tipos/web-access.types';
 
 /** Tab_SYS_Usuarios guarda usuario y contraseña en columnas de 50 caracteres. */
 const MAX_LENGTH = 50;
@@ -22,4 +22,17 @@ export function parseGoogleLogin(value: unknown): string {
     throw new BadRequestException('Google no devolvió una respuesta válida. Intenta de nuevo.');
   }
   return token;
+}
+
+/** Coordenadas que entrega el navegador. */
+export function parseUbicacion(value: unknown): WebPoint {
+  const { latitude, longitude, accuracy } = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const within = (number: unknown, limit: number): number is number => typeof number === 'number' && Math.abs(number) <= limit;
+  if (!within(latitude, 90) || !within(longitude, 180)) throw new BadRequestException('La ubicación no es válida.');
+  return { latitude, longitude, accuracyM: within(accuracy, 20_000_000) && accuracy >= 0 ? Math.round(accuracy) : null };
+}
+
+/** Al salir el punto es opcional: si falta o no es válido se sale igual, sin ubicación. */
+export function parsePuntoOpcional(value: unknown): WebPoint | null {
+  try { return parseUbicacion(value); } catch { return null; }
 }

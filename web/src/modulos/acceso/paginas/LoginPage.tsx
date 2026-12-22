@@ -109,6 +109,8 @@ export function LoginPage() {
 
           {options.googleClientId && <GoogleButton clientId={options.googleClientId} onToken={enterWithGoogle} />}
 
+          <p className="login-request">Por seguridad se registra tu ingreso y, si lo permites en el navegador, desde dónde entras.</p>
+
           {options.supportWhatsapp && (
             <p className="login-request">
               ¿No tienes acceso?{' '}

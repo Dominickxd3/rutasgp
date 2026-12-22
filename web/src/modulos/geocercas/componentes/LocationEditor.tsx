@@ -18,6 +18,9 @@ import { PlaceSearch } from './PlaceSearch';
 import { ShapeTools, shapeHelp } from './ShapeTools';
 import './nueva-geocerca.scss';
 
+const LUGAR = [['departamento', 'Departamento'], ['provincia', 'Provincia'], ['distrito', 'Distrito']] as const;
+const SIN_LUGAR = { departamento: null, provincia: null, distrito: null };
+
 interface Props {
   /** null = nueva ubicación. */
   row: LocationRow | null;
@@ -27,6 +30,10 @@ interface Props {
   zonesOnServer: boolean;
   /** Se pueden guardar varios clientes en una geocerca (script 038). */
   shared: boolean;
+  /** Se puede guardar la dirección (script 040). */
+  withAddress: boolean;
+  /** También departamento, provincia y distrito (script 041). */
+  withPlace: boolean;
   syncText: string;
   /** Colores por categoría (Estilos del mapa). */
   styles: MapStyles;
@@ -59,12 +66,12 @@ interface Props {
 
 /** Alta y edición de una geocerca: dirección, tipo, datos y forma sobre el mapa. */
 export function LocationEditor({
-  row, rows, placing, zonesOnServer, shared, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
+  row, rows, placing, zonesOnServer, shared, withAddress, withPlace, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
   onGoToPlace, place, onClearPlace, onAdjustPlace, onResetPlace, onEditSede, onOpenRegistered,
 }: Props) {
   const [initial] = useState<GeofenceAppearance>(() => ({
     name: row?.name ?? '', purpose: row?.kind === 'zona' ? 'zona' : 'cliente',
-    color: row?.colorOverride ?? null, clienteId: row?.clienteId ?? null, otros: row?.otros ?? [],
+    color: row?.colorOverride ?? null, clienteId: row?.clienteId ?? null, otros: row?.otros ?? [], address: row?.address ?? null, place: row?.place ?? null,
     classification: row?.classification ?? null, erpClassification: row?.erpClassification ?? null,
   }));
   const [value, setValue] = useState<GeofenceAppearance>(initial);
@@ -134,6 +141,7 @@ export function LocationEditor({
           onGoToPlace={(place) => {
             // La dirección no es el cliente: solo sirve de nombre para una zona
             if (!isClient && !value.name.trim()) update({ name: place.name.slice(0, 120) });
+            if (withAddress && !isSede) update({ address: (place.address || place.name).slice(0, 250), ...(withPlace ? { place: place.lugar } : {}) });
             onGoToPlace(place);
           }} />
         {place && (
@@ -220,6 +228,26 @@ export function LocationEditor({
         </label>
       )}
 
+      {withAddress && !isSede && (
+        <label className="ubicacion-editor__field" htmlFor="editor-direccion">Dirección
+          <input id="editor-direccion" value={value.address ?? ''} maxLength={250} disabled={placing !== null}
+            placeholder="Ej. Jr. Los Pinos 123, San Juan de Lurigancho, Lima"
+            onChange={(event) => update({ address: event.target.value || null })} />
+          <small>Es el texto que se ve en la ficha. Corrígelo si Google no dio la dirección exacta.</small>
+        </label>
+      )}
+
+      {withPlace && !isSede && (
+        <div className="geo-lugar">
+          {LUGAR.map(([key, label]) => (
+            <label key={key} className="ubicacion-editor__field" htmlFor={`editor-${key}`}>{label}
+              <input id={`editor-${key}`} value={value.place?.[key] ?? ''} maxLength={60} disabled={placing !== null}
+                onChange={(event) => update({ place: { ...SIN_LUGAR, ...value.place, [key]: event.target.value || null } })} />
+            </label>
+          ))}
+        </div>
+      )}
+
       {isClient && value.clienteId && (shared || several) && (
         <PlaceCustomers mainId={value.clienteId} customers={otros} disabled={placing !== null} onChange={changeOthers} />
       )}
@@ -293,7 +321,7 @@ export function LocationEditor({
       <div className="ubicacion-ficha__actions geo-actions">
         <button type="button" className="ubicaciones__primary" disabled={!row || !valid || repeated || !dirty || placing !== null}
           title={row ? undefined : 'Primero delimita la geocerca en el mapa'}
-          onClick={() => onSave({ ...value, name: value.name.trim() })}>
+          onClick={() => onSave({ ...value, name: value.name.trim(), address: value.address?.trim() || null })}>
           {row && !isNew ? 'Guardar cambios' : 'Guardar geocerca'}
         </button>
         {row && (
