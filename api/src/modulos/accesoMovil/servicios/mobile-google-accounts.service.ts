@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import type { GoogleIdentity } from '../../../comun/autenticacion/google-id-token';
@@ -168,7 +168,10 @@ export class MobileGoogleAccountsService {
     return result.recordset.map(aCuenta);
   }
 
-  /** Cambia el estado y, si se envían, el rol de la app y el permiso de la web (lo que falta se conserva). El cambio y su auditoría se guardan juntos. */
+  /**
+   * Una persona bloqueada no pasa directo a aprobada: al desbloquearla vuelve a PENDIENTE y se aprueba de nuevo.
+   * Cambia el estado y, si se envían, el rol de la app y el permiso de la web (lo que falta se conserva). El cambio y su auditoría se guardan juntos.
+   */
   async setEstado(id: number, estado: unknown, autor: AutorCambio, rol?: unknown, accesoWeb?: unknown): Promise<CuentaGoogle> {
     if (!ESTADOS.includes(estado as EstadoCuentaGoogle)) {
       throw new BadRequestException('status debe ser PENDIENTE, APROBADA o RECHAZADA.');
@@ -201,7 +204,7 @@ export class MobileGoogleAccountsService {
         SET estado = @estado, rol = COALESCE(@rol, rol),${columnas ? ' acceso_web = COALESCE(@accesoWeb, acceso_web),' : ''} revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
         OUTPUT inserted.correo, inserted.device_id, deleted.estado, inserted.estado, deleted.rol, inserted.rol,
                ${accesoWebSql('deleted', columnas)}, ${accesoWebSql('inserted', columnas)} INTO @cambio
-        WHERE id_cuenta = @id;
+        WHERE id_cuenta = @id AND NOT (estado = 'RECHAZADA' AND @estado = 'APROBADA');
 
         IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
           INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, rol, detalle, realizado_por, ip)
@@ -218,6 +221,9 @@ export class MobileGoogleAccountsService {
     this.vigencia.olvidar();
     const row = result.recordset[0];
     if (!row) throw new NotFoundException('Cuenta de Google no encontrada.');
+    if (row.estado === 'RECHAZADA' && estado === 'APROBADA') {
+      throw new ConflictException('Esta persona está bloqueada. Desbloquéala primero: volverá a Solicitudes y ahí la apruebas.');
+    }
     return aCuenta(row);
   }
 

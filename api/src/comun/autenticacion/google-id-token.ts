@@ -10,6 +10,8 @@ const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const EMISORES = new Set(['accounts.google.com', 'https://accounts.google.com']);
 /** Tolerancia de reloj entre el servidor y Google. */
 const MARGEN_RELOJ_S = 60;
+/** El reloj del servidor puede ir atrasado: Google emite el token «en el futuro» y no es motivo para rechazarlo. */
+const MARGEN_ATRASO_S = 5 * 60;
 
 export interface GoogleIdentity {
   email: string;
@@ -86,7 +88,7 @@ export async function verificarIdTokenGoogle(
     throw new GoogleTokenError('El token de Google venció. Vuelva a intentarlo.');
   }
   const iat = Number(datos.iat);
-  if (Number.isFinite(iat) && iat - MARGEN_RELOJ_S > ahoraS) {
+  if (Number.isFinite(iat) && iat - MARGEN_ATRASO_S > ahoraS) {
     throw new GoogleTokenError('El token de Google aún no es válido.');
   }
 

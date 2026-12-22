@@ -30,7 +30,8 @@ export function AccessAccounts({ accounts, empty, onChanged }: Props) {
       const updated = await setGoogleAccountStatus(account.id, status, role, web);
       replaceAccount(updated);
       setChosen(({ [account.id]: _done, ...rest }) => rest);
-      notifySuccess('Cambio guardado', status === 'RECHAZADA' ? `${updated.email} no puede entrar a la app ni a la web.`
+      if (status === 'PENDIENTE') notifySuccess('Persona desbloqueada', `${updated.email} volvió a Solicitudes. No puede entrar hasta que la apruebes.`);
+      else notifySuccess('Cambio guardado', status === 'RECHAZADA' ? `${updated.email} no puede entrar a la app ni a la web.`
         : account.status === 'APROBADA' ? `Permisos de ${updated.email} actualizados.` : `${updated.email} ya puede entrar.`);
       onChanged();
     } catch (error) {
@@ -107,6 +108,7 @@ export function AccessAccounts({ accounts, empty, onChanged }: Props) {
                 <button type="button" className="celulares__tool" disabled={busy} onClick={() => void toggleDevice(account)}>
                   {account.deviceActive ? 'Bloquear celular' : 'Desbloquear celular'}</button>
               )}
+              {account.status !== 'RECHAZADA' && <>
               <label>App
                 <select value={permissions.role} disabled={busy} aria-label={`Rol en la app de ${account.email}`}
                   onChange={(event) => choose({ ...permissions, role: event.target.value as GoogleAccountRole })}>
@@ -119,9 +121,14 @@ export function AccessAccounts({ accounts, empty, onChanged }: Props) {
                   {webOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
-              {!approved && (
+              </>}
+              {account.status === 'RECHAZADA' && (
                 <button type="button" className="celulares__primary" disabled={busy}
-                  onClick={() => void save(account, 'APROBADA', permissions)}>{savingId === account.id ? 'Guardando…' : account.status === 'RECHAZADA' ? 'Desbloquear persona' : 'Aprobar'}</button>
+                  onClick={() => void save(account, 'PENDIENTE', current)}>{savingId === account.id ? 'Guardando…' : 'Desbloquear persona'}</button>
+              )}
+              {account.status === 'PENDIENTE' && (
+                <button type="button" className="celulares__primary" disabled={busy}
+                  onClick={() => void save(account, 'APROBADA', permissions)}>{savingId === account.id ? 'Guardando…' : 'Aprobar'}</button>
               )}
               {account.status !== 'RECHAZADA' && (
                 <button type="button" className="celulares__tool is-danger" disabled={busy}

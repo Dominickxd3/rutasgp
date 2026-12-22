@@ -25,7 +25,7 @@ export const actionInfo: Record<AccessAction, { tag: string; title: string; icon
   SOLICITUD: { tag: 'Solicitud', title: 'Solicitud de acceso', icon: 'pi-clock', tone: 'wait' },
   APROBADA: { tag: 'Aprobado', title: 'Acceso aprobado', icon: 'pi-check-circle', tone: 'ok' },
   RECHAZADA: { tag: 'Persona bloqueada', title: 'Persona rechazada o bloqueada', icon: 'pi-times-circle', tone: 'bad' },
-  PENDIENTE: { tag: 'Pendiente', title: 'Devuelto a pendiente', icon: 'pi-undo', tone: 'wait' },
+  PENDIENTE: { tag: 'Persona desbloqueada', title: 'Persona desbloqueada: volvió a Solicitudes', icon: 'pi-undo', tone: 'wait' },
   ROL: { tag: 'Cambio de permisos', title: 'Cambio de permisos', icon: 'pi-user-edit', tone: 'plain' },
   LIBERADA: { tag: 'Cuenta liberada', title: 'Cuenta liberada de su celular', icon: 'pi-mobile', tone: 'plain' },
   INGRESO: { tag: 'Ingreso', title: 'Ingreso', icon: 'pi-sign-in', tone: 'ok' },
@@ -45,9 +45,9 @@ export const noDevice = (event: Pick<AccessEvent, 'origin'>) =>
 
 export type AuditFilter = 'todos' | 'solicitudes' | 'aprobaciones' | 'retiros' | 'ingresos';
 const filterActions: Record<Exclude<AuditFilter, 'todos'>, AccessAction[]> = {
-  solicitudes: ['SOLICITUD'],
+  solicitudes: ['SOLICITUD', 'PENDIENTE'],
   aprobaciones: ['APROBADA', 'ROL', 'CELULAR_REACTIVADO'],
-  retiros: ['RECHAZADA', 'PENDIENTE', 'LIBERADA', 'CELULAR_RETIRADO'],
+  retiros: ['RECHAZADA', 'LIBERADA', 'CELULAR_RETIRADO'],
   ingresos: ['INGRESO', 'INGRESO_RECHAZADO'],
 };
 
