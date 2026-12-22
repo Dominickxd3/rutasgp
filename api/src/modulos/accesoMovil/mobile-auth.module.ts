@@ -14,6 +14,7 @@ import { MobileGoogleAccountsService } from './servicios/mobile-google-accounts.
 
 // Lo que otros módulos pueden usar de este.
 export { AdministradorGuard } from './guardias/administrador.guard';
+export { AccessAuditService } from './servicios/access-audit.service';
 export { AccessValidityService } from './servicios/access-validity.service';
 export type { AutorCambio } from './tipos/access-audit.types';
 export { type CuentaGoogle, MobileGoogleAccountsService } from './servicios/mobile-google-accounts.service';
@@ -22,6 +23,6 @@ export { type CuentaGoogle, MobileGoogleAccountsService } from './servicios/mobi
   controllers: [MobileAuthController, MobileGoogleAccountsController, AccountDeviceLinksController, AccessAuditController],
   providers: [MobileAuthService, MobileGoogleAccountsService, AccountDeviceLinkService, AccessAuditService, AccessValidityService,
     { provide: APP_GUARD, useClass: SesionVigenteGuard }],
-  exports: [AccessValidityService, AccountDeviceLinkService, MobileGoogleAccountsService],
+  exports: [AccessAuditService, AccessValidityService, AccountDeviceLinkService, MobileGoogleAccountsService],
 })
 export class MobileAuthModule {}

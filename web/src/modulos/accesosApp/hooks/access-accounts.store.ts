@@ -38,10 +38,12 @@ export function replaceAccount(account: GoogleAccount): void {
   update({ accounts: state.accounts.map((item) => (item.id === account.id ? account : item)) });
 }
 
-export function useAccessPolling(): void {
+/** Solo para administradores: a los demás el servidor les niega esta lista. */
+export function useAccessPolling(enabled: boolean): void {
   useEffect(() => {
+    if (!enabled) { update({ accounts: [], loaded: false, error: null }); return; }
     void loadAccounts();
     const timer = window.setInterval(() => { if (!document.hidden) void loadAccounts(); }, REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [enabled]);
 }

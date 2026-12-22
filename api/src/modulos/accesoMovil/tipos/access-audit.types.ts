@@ -12,6 +12,8 @@ export interface EventoAcceso {
   /** null = celular sin cuenta vinculada. */
   account: string | null;
   name: string | null;
+  /** Desde dónde pidió entrar o entró; null = decisión de un administrador o no consta. */
+  origin: 'APP' | 'WEB' | null;
   deviceId: string | null;
   deviceModel: string | null;
   role: string | null;

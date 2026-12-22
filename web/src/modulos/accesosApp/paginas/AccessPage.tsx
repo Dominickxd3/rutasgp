@@ -11,7 +11,7 @@ import '../componentes/accesos.scss';
 
 type View = GoogleAccountStatus | 'AUDITORIA';
 const tabs: Array<{ view: View; label: string; empty: string }> = [
-  { view: 'PENDIENTE', label: 'Solicitudes', empty: 'No hay solicitudes por revisar. Cuando alguien toque «Ingresar con Google» en la app, aparecerá aquí.' },
+  { view: 'PENDIENTE', label: 'Solicitudes', empty: 'No hay solicitudes por revisar. Cuando alguien quiera entrar con Google a la app o a la web, aparecerá aquí.' },
   { view: 'APROBADA', label: 'Usuarios autorizados', empty: 'Ninguna cuenta tiene acceso.' },
   { view: 'RECHAZADA', label: 'Bloqueados', empty: 'No hay personas rechazadas ni bloqueadas.' },
   { view: 'AUDITORIA', label: 'Auditoría', empty: '' },

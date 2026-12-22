@@ -7,6 +7,7 @@ import { createNavigation } from './configuracion/navigation.config';
 import { useSidebarLayout } from './hooks/useSidebarLayout';
 import { NotificationsPanel } from '../modulos/notificaciones/componentes/NotificationsPanel';
 import { useFleetAlerts } from '../modulos/notificaciones/hooks/useFleetAlerts';
+import { useSession } from '../modulos/acceso/contexto/SessionContext';
 import { pendingAccess, useAccessAccounts, useAccessPolling } from '../modulos/accesosApp/hooks/access-accounts.store';
 import { MobileNavigationBar } from './componentes/MobileNavigationBar';
 import { FleetOverview } from '../modulos/flota/componentes/FleetOverview';
@@ -17,7 +18,8 @@ import type { LocationCategoryFilter } from '../modulos/geocercas/utilidades/loc
 export function AppLayout() {
   const location = useLocation();
   useFleetAlerts();
-  useAccessPolling();
+  const isAdmin = Boolean(useSession().user?.canEdit);
+  useAccessPolling(isAdmin);
   const accessCount = pendingAccess(useAccessAccounts().accounts);
   const {
     snapshot,
@@ -83,8 +85,9 @@ export function AppLayout() {
           activeTrips: activeTripsCount,
           pendingAccess: accessCount,
         },
+        isAdmin,
       ),
-    [units.length, activeTripsCount, accessCount],
+    [units.length, activeTripsCount, accessCount, isAdmin],
   );
 
   return (

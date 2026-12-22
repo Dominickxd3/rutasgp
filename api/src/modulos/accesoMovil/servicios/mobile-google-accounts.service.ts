@@ -1,8 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import type { GoogleIdentity } from '../../../comun/autenticacion/google-id-token';
 import type { AutorCambio } from '../tipos/access-audit.types';
+import { ACCESOS_WEB, accesoWebSql, hayColumnasWeb, type AccesoWeb, type OrigenAcceso } from './acceso-web';
 import { AccessValidityService } from './access-validity.service';
 import { DatabaseService } from '../../../baseDatos/database.service';
 
@@ -17,6 +18,9 @@ export interface CuentaGoogle {
   name: string | null;
   status: EstadoCuentaGoogle;
   role: RolCuentaGoogle;
+  webAccess: AccesoWeb;
+  /** Desde dónde pidió entrar; null = no consta. */
+  origin: OrigenAcceso | null;
   deviceId: string | null;
   deviceModel: string | null;
   plate: string | null;
@@ -34,6 +38,8 @@ interface CuentaRow {
   nombre: string | null;
   estado: EstadoCuentaGoogle;
   rol: string | null;
+  acceso_web: AccesoWeb;
+  origen: OrigenAcceso | null;
   device_id: string | null;
   modelo: string | null;
   placa: string | null;
@@ -53,6 +59,8 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
     name: r.nombre,
     status: r.estado,
     role: ROLES.includes(r.rol as RolCuentaGoogle) ? (r.rol as RolCuentaGoogle) : 'CONDUCTOR',
+    webAccess: r.acceso_web,
+    origin: r.origen ?? (r.device_id ? 'APP' : null),
     deviceId: r.device_id,
     deviceModel: r.modelo,
     plate: r.placa?.trim() || null,
@@ -64,8 +72,9 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
   };
 }
 
-const SELECT_CUENTAS = `
+const seleccionar = (columnas: boolean) => `
   SELECT c.id_cuenta, c.correo, c.nombre, c.estado, c.rol, c.device_id,
+         ${accesoWebSql('c', columnas)} AS acceso_web, ${columnas ? 'c.origen' : 'CAST(NULL AS varchar(4))'} AS origen,
          COALESCE(d.modelo, c.modelo) AS modelo, v.placa, CONVERT(bit, d.activo) AS celular_activo,
          c.solicitado_utc, c.ultimo_intento_utc, c.revisado_utc, c.revisado_por
   FROM dbo.GPS_CuentasGoogleMoviles c
@@ -85,8 +94,10 @@ export class MobileGoogleAccountsService {
    * También da de alta el celular en GPS_DispositivosMoviles para que la web
    * pueda asignarle un camión antes de aprobar la cuenta.
    */
-  async registrarIntento(identidad: GoogleIdentity, deviceId: string | null, modelo: string | null, ip: string | null): Promise<CuentaGoogle> {
+  async registrarIntento(identidad: GoogleIdentity, deviceId: string | null, modelo: string | null, ip: string | null,
+    origen: OrigenAcceso = 'APP'): Promise<CuentaGoogle> {
     const pool = await this.database.pool;
+    const columnas = await hayColumnasWeb(this.database);
     const result = await pool.request()
       .input('sub', sql.VarChar(64), identidad.subject.slice(0, 64))
       .input('correo', sql.VarChar(150), identidad.email.slice(0, 150))
@@ -94,6 +105,7 @@ export class MobileGoogleAccountsService {
       .input('deviceId', sql.VarChar(128), deviceId)
       .input('modelo', sql.NVarChar(120), modelo)
       .input('ip', sql.VarChar(45), ip)
+      .input('origen', sql.VarChar(4), origen)
       .query<CuentaRow>(`
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
@@ -106,20 +118,20 @@ export class MobileGoogleAccountsService {
           device_id = COALESCE(@deviceId, c.device_id),
           modelo = COALESCE(@modelo, c.modelo),
           ultimo_intento_utc = sysutcdatetime()
-        WHEN NOT MATCHED THEN INSERT (google_sub, correo, nombre, device_id, modelo)
-          VALUES (@sub, @correo, @nombre, @deviceId, @modelo)
+        WHEN NOT MATCHED THEN INSERT (google_sub, correo, nombre, device_id, modelo${columnas ? ', origen' : ''})
+          VALUES (@sub, @correo, @nombre, @deviceId, @modelo${columnas ? ', @origen' : ''})
         OUTPUT $action INTO @cambio;
 
         IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
-          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, ip)
-          SELECT 'SOLICITUD', @correo, @deviceId, @ip FROM @cambio WHERE accion = 'INSERT';
+          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, ip${columnas ? ', origen' : ''})
+          SELECT 'SOLICITUD', @correo, @deviceId, @ip${columnas ? ', @origen' : ''} FROM @cambio WHERE accion = 'INSERT';
 
         IF @deviceId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.GPS_DispositivosMoviles WHERE device_id = @deviceId)
           INSERT INTO dbo.GPS_DispositivosMoviles (device_id, modelo, ultimo_usuario)
           VALUES (@deviceId, @modelo, LEFT(@correo, 50));
         COMMIT;
 
-        ${SELECT_CUENTAS}
+        ${seleccionar(columnas)}
         WHERE c.google_sub = @sub;
       `);
     const row = result.recordset[0];
@@ -132,38 +144,46 @@ export class MobileGoogleAccountsService {
     const pool = await this.database.pool;
     const result = await pool.request()
       .input('sub', sql.VarChar(64), sub.slice(0, 64))
-      .query<CuentaRow>(`${SELECT_CUENTAS} WHERE c.google_sub = @sub;`);
+      .query<CuentaRow>(`${seleccionar(await hayColumnasWeb(this.database))} WHERE c.google_sub = @sub;`);
     return result.recordset[0] ? aCuenta(result.recordset[0]) : null;
   }
 
-  /** Cuenta aprobada con rol de administrador, por correo. */
-  async buscarAdministrador(correo: string): Promise<CuentaGoogle | null> {
+  /** Cuenta aprobada que puede entrar a la web, por correo. */
+  async buscarConAccesoWeb(correo: string): Promise<CuentaGoogle | null> {
     const pool = await this.database.pool;
     const result = await pool.request()
       .input('correo', sql.VarChar(150), correo.slice(0, 150))
-      .query<CuentaRow>(`${SELECT_CUENTAS} WHERE c.correo = @correo AND c.estado = 'APROBADA' AND c.rol = 'ADMIN';`);
-    return result.recordset[0] ? aCuenta(result.recordset[0]) : null;
+      .query<CuentaRow>(`${seleccionar(await hayColumnasWeb(this.database))} WHERE c.correo = @correo AND c.estado = 'APROBADA';`);
+    const cuenta = result.recordset[0] ? aCuenta(result.recordset[0]) : null;
+    return cuenta && cuenta.webAccess !== 'NO' ? cuenta : null;
   }
 
   async list(): Promise<CuentaGoogle[]> {
     const pool = await this.database.pool;
     const result = await pool.request().query<CuentaRow>(`
-      ${SELECT_CUENTAS}
+      ${seleccionar(await hayColumnasWeb(this.database))}
       ORDER BY CASE c.estado WHEN 'PENDIENTE' THEN 0 WHEN 'APROBADA' THEN 1 ELSE 2 END,
                c.ultimo_intento_utc DESC;
     `);
     return result.recordset.map(aCuenta);
   }
 
-  /** Cambia el estado y, si se envía, el rol (sin rol se conserva el actual). El cambio y su auditoría se guardan juntos. */
-  async setEstado(id: number, estado: unknown, autor: AutorCambio, rol?: unknown): Promise<CuentaGoogle> {
+  /** Cambia el estado y, si se envían, el rol de la app y el permiso de la web (lo que falta se conserva). El cambio y su auditoría se guardan juntos. */
+  async setEstado(id: number, estado: unknown, autor: AutorCambio, rol?: unknown, accesoWeb?: unknown): Promise<CuentaGoogle> {
     if (!ESTADOS.includes(estado as EstadoCuentaGoogle)) {
       throw new BadRequestException('status debe ser PENDIENTE, APROBADA o RECHAZADA.');
     }
     if (rol !== undefined && rol !== null && !ROLES.includes(rol as RolCuentaGoogle)) {
       throw new BadRequestException('role debe ser CONDUCTOR, SUPERVISOR o ADMIN.');
     }
+    if (accesoWeb !== undefined && accesoWeb !== null && !ACCESOS_WEB.includes(accesoWeb as AccesoWeb)) {
+      throw new BadRequestException('webAccess debe ser NO, CONSULTA o ADMIN.');
+    }
     const pool = await this.database.pool;
+    const columnas = await hayColumnasWeb(this.database);
+    if (!columnas && accesoWeb && accesoWeb !== (rol === 'ADMIN' ? 'ADMIN' : 'NO')) {
+      throw new ServiceUnavailableException('El permiso separado para la web aún no está activado en la base de datos. Avisa a Sistemas.');
+    }
     const result = await pool.request()
       .input('id', sql.Int, id)
       .input('estado', sql.VarChar(12), estado)
@@ -171,25 +191,28 @@ export class MobileGoogleAccountsService {
       .input('autor', sql.NVarChar(150), autor.usuario)
       .input('ip', sql.VarChar(45), autor.ip)
       .input('rol', sql.VarChar(12), (rol as string | null | undefined) ?? null)
+      .input('accesoWeb', sql.VarChar(12), (accesoWeb as string | null | undefined) ?? null)
       .query<CuentaRow>(`
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
         DECLARE @cambio TABLE (correo varchar(150), device_id varchar(128), estado_antes varchar(12), estado varchar(12),
-                               rol_antes varchar(12), rol varchar(12));
+                               rol_antes varchar(12), rol varchar(12), web_antes varchar(12), web varchar(12));
         UPDATE dbo.GPS_CuentasGoogleMoviles
-        SET estado = @estado, rol = COALESCE(@rol, rol), revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
-        OUTPUT inserted.correo, inserted.device_id, deleted.estado, inserted.estado, deleted.rol, inserted.rol INTO @cambio
+        SET estado = @estado, rol = COALESCE(@rol, rol),${columnas ? ' acceso_web = COALESCE(@accesoWeb, acceso_web),' : ''} revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
+        OUTPUT inserted.correo, inserted.device_id, deleted.estado, inserted.estado, deleted.rol, inserted.rol,
+               ${accesoWebSql('deleted', columnas)}, ${accesoWebSql('inserted', columnas)} INTO @cambio
         WHERE id_cuenta = @id;
 
         IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
           INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, rol, detalle, realizado_por, ip)
           SELECT CASE WHEN estado_antes <> estado THEN estado ELSE 'ROL' END, correo, device_id, rol,
-                 CASE WHEN ISNULL(rol_antes, '') <> ISNULL(rol, '') THEN N'Rol anterior: ' + ISNULL(rol_antes, 'ninguno') END, @autor, @ip
+                 NULLIF(CONCAT(CASE WHEN ISNULL(rol_antes, '') <> ISNULL(rol, '') THEN N'Rol anterior: ' + ISNULL(rol_antes, 'ninguno') + N'. ' END,
+                               CASE WHEN web_antes <> web THEN N'Acceso a la web: ' + web + N' (antes: ' + web_antes + N').' END), N''), @autor, @ip
           FROM @cambio
-          WHERE estado_antes <> estado OR ISNULL(rol_antes, '') <> ISNULL(rol, '');
+          WHERE estado_antes <> estado OR ISNULL(rol_antes, '') <> ISNULL(rol, '') OR web_antes <> web;
         COMMIT;
 
-        ${SELECT_CUENTAS}
+        ${seleccionar(columnas)}
         WHERE c.id_cuenta = @id;
       `);
     this.vigencia.olvidar();

@@ -4,6 +4,8 @@ export interface SessionUser {
   fullName: string;
   email: string;
   role: string;
+  /** false = solo consulta: el servidor rechaza cualquier cambio. */
+  canEdit: boolean;
 }
 
 /** Lo que ofrece la pantalla de ingreso; null = no configurado en el servidor. */

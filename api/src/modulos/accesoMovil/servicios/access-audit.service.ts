@@ -3,6 +3,7 @@ import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { AccionAcceso, AuditoriaAccesos, EventoAcceso } from '../tipos/access-audit.types';
+import { hayColumnasWeb, type OrigenAcceso } from './acceso-web';
 
 interface EventoRow {
   id: number | string;
@@ -16,12 +17,15 @@ interface EventoRow {
   detalle: string | null;
   autor: string | null;
   ip: string | null;
+  origen?: OrigenAcceso | null;
 }
 
 const PAGINA = 100;
 
-const COLUMNAS = `a.id_auditoria AS id, a.fecha_utc AS fecha, a.accion, a.cuenta, c.nombre,
-                 a.device_id, d.modelo, a.rol, a.detalle, a.realizado_por AS autor, a.ip`;
+const DE_LA_PERSONA: readonly AccionAcceso[] = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO'];
+
+const columnas = (conOrigen: boolean) => `a.id_auditoria AS id, a.fecha_utc AS fecha, a.accion, a.cuenta, c.nombre,
+                 a.device_id, d.modelo, a.rol, a.detalle, a.realizado_por AS autor, a.ip${conOrigen ? ', a.origen' : ''}`;
 const ORIGEN = `dbo.GPS_AuditoriaAccesos a
           OUTER APPLY (SELECT TOP (1) nombre FROM dbo.GPS_CuentasGoogleMoviles WHERE correo = a.cuenta) c
           LEFT JOIN dbo.GPS_DispositivosMoviles d ON d.device_id = a.device_id`;
@@ -35,6 +39,8 @@ const aEvento = (r: EventoRow): EventoAcceso => ({
   action: r.accion,
   account: r.cuenta,
   name: r.nombre,
+  // Antes de guardarse el origen solo se anotaban los ingresos de la app
+  origin: DE_LA_PERSONA.includes(r.accion) ? r.origen ?? (r.device_id ? 'APP' : null) : null,
   deviceId: r.device_id,
   deviceModel: r.modelo,
   role: r.rol,
@@ -43,7 +49,7 @@ const aEvento = (r: EventoRow): EventoAcceso => ({
   ip: r.ip,
 });
 
-/** Historial de accesos a la app. Solo agrega filas: nunca las cambia ni las borra. */
+/** Historial de accesos a la app y a la web. Solo agrega filas: nunca las cambia ni las borra. */
 @Injectable()
 export class AccessAuditService {
   private readonly logger = new Logger(AccessAuditService.name);
@@ -51,8 +57,9 @@ export class AccessAuditService {
   constructor(private readonly database: DatabaseService) {}
 
   /** Anota un ingreso. Si falla, la persona entra igual: el registro no debe dejar a nadie fuera. */
-  async registrarIngreso(accion: 'INGRESO' | 'INGRESO_RECHAZADO', cuenta: string, deviceId: string | null, ip: string | null, detalle: string): Promise<void> {
+  async registrarIngreso(accion: 'INGRESO' | 'INGRESO_RECHAZADO', cuenta: string, deviceId: string | null, ip: string | null, detalle: string, origen: OrigenAcceso = 'APP'): Promise<void> {
     try {
+      const conOrigen = await hayColumnasWeb(this.database);
       const pool = await this.database.pool;
       await pool.request()
         .input('accion', sql.VarChar(20), accion)
@@ -60,8 +67,9 @@ export class AccessAuditService {
         .input('deviceId', sql.VarChar(128), deviceId)
         .input('detalle', sql.NVarChar(300), detalle)
         .input('ip', sql.VarChar(45), ip)
-        .query(`INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, detalle, ip)
-                VALUES (@accion, @cuenta, @deviceId, @detalle, @ip);`);
+        .input('origen', sql.VarChar(4), origen)
+        .query(`INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, detalle, ip${conOrigen ? ', origen' : ''})
+                VALUES (@accion, @cuenta, @deviceId, @detalle, @ip${conOrigen ? ', @origen' : ''});`);
     } catch (error) {
       if (!faltaTabla(error)) this.logger.error(`No se pudo auditar el ingreso: ${error instanceof Error ? error.message : error}`);
     }
@@ -69,11 +77,12 @@ export class AccessAuditService {
 
   async list(before: number | null): Promise<AuditoriaAccesos> {
     const pool = await this.database.pool;
+    const conOrigen = await hayColumnasWeb(this.database);
     try {
       const result = await pool.request()
         .input('before', sql.BigInt, before)
         .query<EventoRow & { total: number }>(`
-          SELECT TOP (${PAGINA + 1}) ${COLUMNAS},
+          SELECT TOP (${PAGINA + 1}) ${columnas(conOrigen)},
                  (SELECT COUNT(*) FROM dbo.GPS_AuditoriaAccesos) AS total
           FROM ${ORIGEN}
           WHERE @before IS NULL OR a.id_auditoria < @before
@@ -91,10 +100,11 @@ export class AccessAuditService {
   /** Movimientos de la misma cuenta que el indicado (o del mismo celular, si no tiene cuenta), el más reciente primero. */
   async history(id: number): Promise<EventoAcceso[]> {
     const pool = await this.database.pool;
+    const conOrigen = await hayColumnasWeb(this.database);
     let events: EventoAcceso[];
     try {
       const result = await pool.request().input('id', sql.BigInt, id).query<EventoRow>(`
-        SELECT TOP (50) ${COLUMNAS}
+        SELECT TOP (50) ${columnas(conOrigen)}
         FROM ${ORIGEN}
         INNER JOIN dbo.GPS_AuditoriaAccesos e ON e.id_auditoria = @id
           AND (a.cuenta = e.cuenta OR (e.cuenta IS NULL AND a.device_id = e.device_id))

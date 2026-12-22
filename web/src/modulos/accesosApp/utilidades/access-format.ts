@@ -1,4 +1,4 @@
-import type { AccessAction, AccessEvent, GoogleAccountRole } from '../servicios/access.service';
+import type { AccessAction, AccessEvent, GoogleAccount, GoogleAccountRole, WebAccess } from '../servicios/access.service';
 
 export const roleOptions: Array<{ label: string; value: GoogleAccountRole }> = [
   { label: 'Conductor / Auxiliar', value: 'CONDUCTOR' },
@@ -8,6 +8,17 @@ export const roleOptions: Array<{ label: string; value: GoogleAccountRole }> = [
 
 export const roleLabel = (role: string | null) => roleOptions.find((option) => option.value === role)?.label ?? role ?? '';
 
+export const webOptions: Array<{ label: string; value: WebAccess }> = [
+  { label: 'Sin acceso', value: 'NO' },
+  { label: 'Solo consulta', value: 'CONSULTA' },
+  { label: 'Administrador', value: 'ADMIN' },
+];
+export const webLabel = (access: string) => webOptions.find((option) => option.value === access)?.label ?? access;
+
+/** Lo que se propone al aprobar: quien pidió entrar a la web, empieza solo mirando. */
+export const suggestedWebAccess = (account: Pick<GoogleAccount, 'status' | 'origin' | 'webAccess'>): WebAccess =>
+  (account.status === 'PENDIENTE' && account.origin === 'WEB' && account.webAccess === 'NO' ? 'CONSULTA' : account.webAccess);
+
 export type EventTone = 'ok' | 'bad' | 'wait' | 'plain';
 /** `tag` va en la tabla y `title` en el detalle. */
 export const actionInfo: Record<AccessAction, { tag: string; title: string; icon: string; tone: EventTone }> = {
@@ -15,9 +26,9 @@ export const actionInfo: Record<AccessAction, { tag: string; title: string; icon
   APROBADA: { tag: 'Aprobado', title: 'Acceso aprobado', icon: 'pi-check-circle', tone: 'ok' },
   RECHAZADA: { tag: 'Persona bloqueada', title: 'Persona rechazada o bloqueada', icon: 'pi-times-circle', tone: 'bad' },
   PENDIENTE: { tag: 'Pendiente', title: 'Devuelto a pendiente', icon: 'pi-undo', tone: 'wait' },
-  ROL: { tag: 'Cambio de rol', title: 'Cambio de rol', icon: 'pi-user-edit', tone: 'plain' },
+  ROL: { tag: 'Cambio de permisos', title: 'Cambio de permisos', icon: 'pi-user-edit', tone: 'plain' },
   LIBERADA: { tag: 'Cuenta liberada', title: 'Cuenta liberada de su celular', icon: 'pi-mobile', tone: 'plain' },
-  INGRESO: { tag: 'Ingreso', title: 'Ingreso a la app', icon: 'pi-sign-in', tone: 'ok' },
+  INGRESO: { tag: 'Ingreso', title: 'Ingreso', icon: 'pi-sign-in', tone: 'ok' },
   INGRESO_RECHAZADO: { tag: 'Ingreso rechazado', title: 'Ingreso rechazado', icon: 'pi-ban', tone: 'bad' },
   CELULAR_RETIRADO: { tag: 'Celular bloqueado', title: 'Celular bloqueado', icon: 'pi-ban', tone: 'bad' },
   CELULAR_REACTIVADO: { tag: 'Celular desbloqueado', title: 'Celular desbloqueado', icon: 'pi-mobile', tone: 'ok' },
@@ -26,7 +37,11 @@ export const actionInfo: Record<AccessAction, { tag: string; title: string; icon
 const byPerson: AccessAction[] = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO'];
 /** Quién lo hizo. Las decisiones antiguas no guardaban autor: se dice, no se supone. */
 export const eventAuthor = (event: AccessEvent) =>
-  event.by ?? (byPerson.includes(event.action) ? 'Desde la app' : 'No quedó registrado');
+  event.by ?? (byPerson.includes(event.action) ? (event.origin === 'WEB' ? 'Desde la web' : 'Desde la app') : 'No quedó registrado');
+
+/** Equipo desde el que se hizo; en la web no hay celular que mostrar. */
+export const noDevice = (event: Pick<AccessEvent, 'origin'>) =>
+  (event.origin === 'WEB' ? 'Navegador web' : 'Dispositivo no informado');
 
 export type AuditFilter = 'todos' | 'solicitudes' | 'aprobaciones' | 'retiros' | 'ingresos';
 const filterActions: Record<Exclude<AuditFilter, 'todos'>, AccessAction[]> = {
@@ -43,7 +58,7 @@ export const matches = (query: string, ...values: Array<string | null>) =>
 export function filterEvents(events: AccessEvent[], filter: AuditFilter, query: string): AccessEvent[] {
   return events.filter((event) => (filter === 'todos' || filterActions[filter].includes(event.action))
     && (!query.trim() || matches(query, event.account, event.name, event.by, event.deviceModel, event.ip,
-      actionInfo[event.action].tag, actionInfo[event.action].title)));
+      event.origin === 'WEB' ? 'web' : event.origin === 'APP' ? 'app' : null, actionInfo[event.action].tag, actionInfo[event.action].title)));
 }
 
 /** Nombre para mostrar: Google lo entrega como lo escribió la persona («Ana núñez»). */
@@ -75,4 +90,6 @@ export function periodOf(events: AccessEvent[]): string {
 }
 
 /** El servidor anota el rol con su código («Rol anterior: CONDUCTOR»). */
-export const detailText = (detail: string) => detail.replace(/\b(CONDUCTOR|SUPERVISOR|ADMIN)\b/g, (role) => roleLabel(role));
+export const detailText = (detail: string) => detail
+  .replace(/\b(NO|CONSULTA)\b/g, (access) => webLabel(access))
+  .replace(/\b(CONDUCTOR|SUPERVISOR|ADMIN)\b/g, (role) => roleLabel(role));

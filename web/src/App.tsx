@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -63,6 +63,11 @@ export default function App() {
   );
 }
 
+/** El servidor también lo impide; aquí se evita una pantalla llena de errores. */
+function AdminOnly({ children }: { children: ReactNode }) {
+  return useSession().user?.canEdit ? children : <Navigate to="/monitoreo/flota" replace />;
+}
+
 function AppRoutes({ onReady }: { onReady: () => void }) {
   return (
     <BrowserRouter>
@@ -85,8 +90,8 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
               <Route path="historial" element={<Navigate to="/monitoreo/recorridos" replace />} />
               <Route path="geocercas" element={<GeofencesPage />} />
               <Route path="celulares" element={<MobileDevicesPage />} />
-              <Route path="accesos" element={<AccessPage />} />
-              <Route path="checklist" element={<ChecklistPage />} />
+              <Route path="accesos" element={<AdminOnly><AccessPage /></AdminOnly>} />
+              <Route path="checklist" element={<AdminOnly><ChecklistPage /></AdminOnly>} />
             </Route>
             <Route path="distribucion">
               <Route

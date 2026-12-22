@@ -8,7 +8,7 @@ export type ClientGeofenceGeometry =
   | { shape: 'circle'; latitude: number; longitude: number; radius: number }
   | { shape: 'polygon'; vertices: ClientGeofencePoint[] };
 
-/** cliente = lugar de un cliente (con o sin vínculo al ERP); zona = área operativa propia. */
+/** cliente = lugar de un cliente (siempre vinculado al ERP); zona = área operativa propia. */
 export type LocationKind = 'cliente' | 'zona';
 
 export interface ClientGeofenceInput {
@@ -89,6 +89,9 @@ export function parseClientGeofence(value: unknown): ClientGeofenceInput {
     throw new BadRequestException('geometry.shape debe ser "circle" o "polygon".');
   }
   const kind: LocationKind = raw.kind === 'zona' ? 'zona' : 'cliente';
+  if (kind === 'cliente' && clienteId === null) {
+    throw new BadRequestException('Una geocerca de cliente debe tener su cliente del ERP: elígelo de la lista.');
+  }
   const classification = kind === 'cliente' && isCustomerClassification(raw.classification) ? raw.classification : null;
   return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, classification, geometry };
 }

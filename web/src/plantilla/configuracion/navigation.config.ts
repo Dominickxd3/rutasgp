@@ -2,6 +2,7 @@ import type { NavSection, NavigationCounts } from '../tipos/navigation.types';
 
 export function createNavigation(
   counts: NavigationCounts,
+  isAdmin: boolean,
 ): NavSection[] {
   return [
     {
@@ -25,10 +26,11 @@ export function createNavigation(
       key: 'gestion',
       label: 'Gestión',
       items: [
-        { path: '/monitoreo/checklist', label: 'Checklist', icon: 'pi pi-check-square' },
+        // Muestran DNI, firmas y permisos: el servidor solo los entrega a administradores
+        ...(isAdmin ? [{ path: '/monitoreo/checklist', label: 'Checklist', icon: 'pi pi-check-square' }] : []),
         { path: '/monitoreo/celulares', label: 'Celulares GPS', icon: 'pi pi-mobile' },
-        { path: '/monitoreo/accesos', label: 'Gestión de accesos', icon: 'pi pi-id-card',
-          badge: counts.pendingAccess || undefined },
+        ...(isAdmin ? [{ path: '/monitoreo/accesos', label: 'Gestión de accesos', icon: 'pi pi-id-card',
+          badge: counts.pendingAccess || undefined }] : []),
         { path: '/monitoreo/geocercas', label: 'Geocercas', icon: 'pi pi-map-marker' },
       ],
     },

@@ -51,9 +51,9 @@ function toNumber(value: string | undefined): number {
 
 /**
  * Lee un CSV de ubicaciones (columnas nombre, latitud, longitud, radio_m opcional y
- * cliente_erp opcional; separador «;» o «,»). Devuelve las filas válidas y los errores por línea.
+ * cliente_erp, obligatorio al importar clientes; separador «;» o «,»). Devuelve las filas válidas y los errores por línea.
  */
-export function parseLocationsCsv(text: string, defaultRadius: number): { rows: ImportRow[]; errors: string[] } {
+export function parseLocationsCsv(text: string, defaultRadius: number, kind: 'cliente' | 'zona'): { rows: ImportRow[]; errors: string[] } {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((line) => line.trim());
   if (!lines.length) return { rows: [], errors: ['El archivo está vacío.'] };
   const separator = (lines[0].match(/;/g)?.length ?? 0) >= (lines[0].match(/,/g)?.length ?? 0) ? ';' : ',';
@@ -82,6 +82,8 @@ export function parseLocationsCsv(text: string, defaultRadius: number): { rows: 
     } else if (!(radius >= 10 && radius <= 20_000)) errors.push(`Línea ${number}: el radio debe estar entre 10 y 20 000 m.`);
     else if (clienteId !== null && !(Number.isSafeInteger(clienteId) && clienteId > 0)) {
       errors.push(`Línea ${number}: el código de cliente debe ser un número.`);
+    } else if (kind === 'cliente' && clienteId === null) {
+      errors.push(`Línea ${number}: falta el código del cliente del ERP (columna cliente_erp).`);
     } else rows.push({ line: number, name, latitude, longitude, radius, clienteId });
   });
   if (rows.length > MAX_IMPORT_ROWS) errors.unshift(`Se pueden importar hasta ${MAX_IMPORT_ROWS} ubicaciones a la vez.`);

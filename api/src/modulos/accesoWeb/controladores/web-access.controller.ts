@@ -20,8 +20,8 @@ export class WebAccessController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Iniciar sesión en la web con el usuario del ERP' })
-  async login(@Body() body: unknown, @Res({ passthrough: true }) reply: CookieReply) {
-    const { user, cookie } = await this.access.login(parseWebLogin(body));
+  async login(@Body() body: unknown, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
+    const { user, cookie } = await this.access.login(parseWebLogin(body), ip);
     reply.header('Set-Cookie', cookie);
     return { user };
   }
@@ -29,7 +29,7 @@ export class WebAccessController {
   @Post('google')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Iniciar sesión en la web con una cuenta de Google aprobada como administrador' })
+  @ApiOperation({ summary: 'Iniciar sesión en la web con una cuenta de Google aprobada para la web' })
   async google(@Body() body: unknown, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
     const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body), ip);
     reply.header('Set-Cookie', cookie);

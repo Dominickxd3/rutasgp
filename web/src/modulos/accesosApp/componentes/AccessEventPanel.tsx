@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { parseModel } from '../../celulares/utilidades/device-format';
 import { fetchEventHistory, type AccessEvent, type GoogleAccount } from '../servicios/access.service';
-import { actionInfo, detailText, displayName, eventAuthor, formatDate, initials, roleLabel } from '../utilidades/access-format';
+import { actionInfo, detailText, displayName, eventAuthor, formatDate, initials, noDevice, roleLabel, webLabel } from '../utilidades/access-format';
 
 interface Props { event: AccessEvent; account: GoogleAccount | null; onClose: () => void }
 
@@ -45,12 +45,12 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
           <span aria-hidden="true">{event.account ? initials(name) : <i className="pi pi-mobile" />}</span>
           <div>
             <strong>{name}</strong>
-            {account && <small>{roleLabel(account.role)} · {statusText[account.status]}</small>}
+            {account && <small>App: {roleLabel(account.role)} · Web: {webLabel(account.webAccess)} · {statusText[account.status]}</small>}
             {event.account && event.account !== name && <small>{event.account}</small>}
           </div>
         </div>
         <dl>
-          <div><dt>Dispositivo asociado</dt><dd>{phone?.name ?? 'No informado'}{phone?.system && <small>{phone.system}</small>}</dd></div>
+          <div><dt>Dispositivo asociado</dt><dd>{phone?.name ?? noDevice(event)}{phone?.system && <small>{phone.system}</small>}</dd></div>
           <div><dt>IP de origen</dt><dd>{event.ip ?? 'No se guardó'}</dd></div>
         </dl>
       </div>
@@ -69,7 +69,7 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
                   <strong>{step.title}</strong>
                   <small>{formatDate(item.at)}</small>
                   <small>{item.by ? `${item.action === 'APROBADA' ? 'Autorizado' : 'Realizado'} por ${item.by}` : eventAuthor(item)}</small>
-                  {item.role && item.action !== 'RECHAZADA' && <small>Rol: {roleLabel(item.role)}</small>}
+                  {item.role && item.action !== 'RECHAZADA' && <small>Rol en la app: {roleLabel(item.role)}</small>}
                   {item.detail && <small>{detailText(item.detail)}</small>}
                   {item.ip && <small>IP {item.ip}</small>}
                 </li>

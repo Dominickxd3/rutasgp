@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 
 import { LoginAttempts } from '../../../comun/autenticacion/login-attempts';
 import { readWebSession, signWebSession, webSessionCookie } from '../../../comun/autenticacion/web-session';
+import { AccessAuditService } from '../../accesoMovil/mobile-auth.module';
 import type { WebAccessOptions, WebLoginInput, WebUser } from '../tipos/web-access.types';
 import { WebGoogleService } from './web-google.service';
 import { WebUsersService } from './web-users.service';
@@ -25,10 +26,11 @@ export class WebAccessService {
     private readonly users: WebUsersService,
     private readonly google: WebGoogleService,
     private readonly config: ConfigService,
+    private readonly auditoria: AccessAuditService,
   ) {}
 
   /** Valida la contraseña y devuelve el usuario con la cookie de su sesión. */
-  async login(input: WebLoginInput): Promise<{ user: WebUser; cookie: string }> {
+  async login(input: WebLoginInput, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
     if (!this.secret()) {
       throw new ServiceUnavailableException('El servidor no tiene AUTH_SECRET configurado. Avisa a Sistemas.');
     }
@@ -44,16 +46,20 @@ export class WebAccessService {
     const user = await this.users.findByCredentials(input.username, input.password);
     if (!user) {
       this.attempts.registrarFallo(input.username, null);
+      await this.auditoria.registrarIngreso('INGRESO_RECHAZADO', input.username, null, ip, 'Contraseña incorrecta o usuario sin permiso para la web', 'WEB');
       throw new UnauthorizedException('Usuario o contraseña incorrectos.');
     }
     this.attempts.registrarExito(input.username, null);
+    await this.auditoria.registrarIngreso('INGRESO', user.username, null, ip, 'Con usuario y contraseña', 'WEB');
 
     return this.open(user);
   }
 
   /** Valida la cuenta de Google y devuelve el usuario con la cookie de su sesión. */
   async loginGoogle(idToken: string, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
-    return this.open(await this.google.login(idToken, undefined, ip), 'google');
+    const user = await this.google.login(idToken, undefined, ip);
+    await this.auditoria.registrarIngreso('INGRESO', user.username, null, ip, 'Con Google', 'WEB');
+    return this.open(user, 'google');
   }
 
   /** Lo que la pantalla de ingreso puede ofrecer. Son datos públicos, no claves. */

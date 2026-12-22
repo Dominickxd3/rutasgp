@@ -2,8 +2,11 @@ import { request } from '../../celulares/servicios/mobile-devices.service';
 
 export type GoogleAccountStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 export type GoogleAccountRole = 'CONDUCTOR' | 'SUPERVISOR' | 'ADMIN';
+/** Permiso para esta web, aparte del rol en la app. */
+export type WebAccess = 'NO' | 'CONSULTA' | 'ADMIN';
+export type AccessOrigin = 'APP' | 'WEB';
 
-/** Cuenta de Google que pidió entrar a la app (separada de los usuarios del ERP). */
+/** Cuenta de Google que pidió entrar a la app o a la web (separada de los usuarios del ERP). */
 export interface GoogleAccount {
   id: number;
   email: string;
@@ -11,6 +14,9 @@ export interface GoogleAccount {
   status: GoogleAccountStatus;
   /** Rol con el que entra a la app; se elige al aprobar. */
   role: GoogleAccountRole;
+  webAccess: WebAccess;
+  /** Desde dónde pidió entrar; null = no consta. */
+  origin: AccessOrigin | null;
   deviceId: string | null;
   deviceModel: string | null;
   plate: string | null;
@@ -29,11 +35,12 @@ export function fetchGoogleAccounts(): Promise<GoogleAccount[]> {
 export function setGoogleAccountStatus(
   id: number,
   status: GoogleAccountStatus,
-  role?: GoogleAccountRole,
+  role: GoogleAccountRole,
+  webAccess: WebAccess,
 ): Promise<GoogleAccount> {
   return request<GoogleAccount>(`/mobile/google-accounts/${id}/status`, {
     method: 'PUT',
-    body: JSON.stringify(role ? { status, role } : { status }),
+    body: JSON.stringify({ status, role, webAccess }),
   });
 }
 
@@ -48,6 +55,8 @@ export interface AccessEvent {
   /** null = celular sin cuenta vinculada. */
   account: string | null;
   name: string | null;
+  /** Desde dónde pidió entrar o entró; null = decisión de un administrador o no consta. */
+  origin: AccessOrigin | null;
   deviceId: string | null;
   deviceModel: string | null;
   role: string | null;

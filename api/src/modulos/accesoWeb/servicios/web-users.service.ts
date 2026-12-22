@@ -51,5 +51,6 @@ function toWebUser(row: UserRow | undefined): WebUser | null {
     fullName: row.User_Fullname?.trim() || row.User_Logon.trim(),
     email: row.User_Email?.trim() ?? '',
     role: 'Administrador',
+    canEdit: true,
   };
 }

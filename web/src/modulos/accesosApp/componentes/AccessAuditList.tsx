@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { formatClock, formatDay, parseModel } from '../../celulares/utilidades/device-format';
 import type { useAccessAudit } from '../hooks/useAccessAudit';
 import type { AccessEvent, GoogleAccount } from '../servicios/access.service';
-import { actionInfo, displayName, eventAuthor, filterEvents, periodOf, type AuditFilter } from '../utilidades/access-format';
+import { actionInfo, displayName, eventAuthor, filterEvents, noDevice, periodOf, type AuditFilter } from '../utilidades/access-format';
 import { AccessEventPanel } from './AccessEventPanel';
 
 const filters: Array<{ value: AuditFilter; label: string }> = [
@@ -61,7 +61,7 @@ export function AccessAuditList({ source, accounts }: Props) {
                       <span className="accesos__cell-date"><strong>{formatDay(event.at)}</strong><small>{formatClock(event.at)}</small></span>
                       <span className="accesos__cell-who">
                         <strong>{displayName(event.name, event.account)}</strong>
-                        <small>{phone?.name ?? 'Dispositivo no informado'}</small>
+                        <small>{phone?.name ?? noDevice(event)}</small>
                         {phone?.system && <small>{phone.system}</small>}
                       </span>
                       <span className="accesos__cell-tag"><em className={`accesos__tag is-${info.tone}`}>{info.tag}</em></span>

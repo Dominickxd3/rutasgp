@@ -9,6 +9,8 @@ export interface WebUser {
   fullName: string;
   email: string;
   role: string;
+  /** false = solo consulta: la API rechaza cualquier cambio. */
+  canEdit: boolean;
 }
 
 export interface WebAccessOptions {

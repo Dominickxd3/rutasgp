@@ -6,6 +6,7 @@ import test from 'node:test';
 import type { ConfigService } from '@nestjs/config';
 
 import type { ObtenerLlaves } from '../../../comun/autenticacion/google-id-token';
+import type { AccessAuditService } from '../../accesoMovil/servicios/access-audit.service';
 import type { MobileGoogleAccountsService } from '../../accesoMovil/servicios/mobile-google-accounts.service';
 import { WebGoogleService } from './web-google.service';
 
@@ -22,35 +23,47 @@ function googleToken(aud = CLIENT): string {
   return `${base}.${createSign('RSA-SHA256').update(base).sign(privateKey).toString('base64url')}`;
 }
 
-function build(known: { status: string; role: string } | null) {
+function build(known: { status: string; webAccess: string } | null) {
   const registered: string[] = [];
+  const rejected: string[] = [];
+  const audit = { registrarIngreso: async (_action: string, _account: string, _device: null, _ip: null, reason: string) => { rejected.push(reason); } };
   const account = (data: object) => ({ email: 'juan@correo.pe', name: 'Juan Pérez', ...data });
   const accounts = {
     buscarPorSub: async () => (known ? account(known) : null),
-    registrarIntento: async (identity: { email: string }) => {
-      registered.push(identity.email);
-      return account({ status: 'PENDIENTE', role: 'CONDUCTOR' });
+    registrarIntento: async (identity: { email: string }, _device: null, _model: null, _ip: null, origin: string) => {
+      registered.push(`${identity.email} ${origin}`);
+      return account({ status: 'PENDIENTE', webAccess: 'NO' });
     },
   };
   const values: Record<string, unknown> = { 'auth.secret': 'secreto', 'auth.googleClientIds': [CLIENT] };
   const config = { get: (key: string, fallback: unknown) => values[key] ?? fallback };
-  return { registered, google: new WebGoogleService(accounts as unknown as MobileGoogleAccountsService, config as unknown as ConfigService) };
+  return { registered, rejected, google: new WebGoogleService(accounts as unknown as MobileGoogleAccountsService, config as unknown as ConfigService, audit as unknown as AccessAuditService) };
 }
 
 test('entra un administrador aprobado, sin escribir en la base', async () => {
-  const { google, registered } = build({ status: 'APROBADA', role: 'ADMIN' });
-  assert.equal((await google.login(googleToken(), keys)).fullName, 'Juan Pérez');
+  const { google, registered } = build({ status: 'APROBADA', webAccess: 'ADMIN' });
+  const user = await google.login(googleToken(), keys);
+  assert.equal(user.fullName, 'Juan Pérez');
+  assert.equal(user.canEdit, true);
   assert.deepEqual(registered, []);
 });
 
 test('una cuenta nueva queda pendiente y no entra', async () => {
-  const { google, registered } = build(null);
+  const { google, registered, rejected } = build(null);
   await assert.rejects(google.login(googleToken(), keys), /solicitud de acceso fue enviada/);
-  assert.deepEqual(registered, ['juan@correo.pe']);
+  assert.deepEqual(registered, ['juan@correo.pe WEB']);
+  assert.deepEqual(rejected, [], 'ya quedó como solicitud');
 });
 
-test('no entran un conductor, una cuenta rechazada ni un token de otra aplicación', async () => {
-  await assert.rejects(build({ status: 'APROBADA', role: 'CONDUCTOR' }).google.login(googleToken(), keys), /solo para administradores/);
-  await assert.rejects(build({ status: 'RECHAZADA', role: 'ADMIN' }).google.login(googleToken(), keys), /no tiene acceso/);
-  await assert.rejects(build({ status: 'APROBADA', role: 'ADMIN' }).google.login(googleToken('otra'), keys), /no corresponde/);
+test('con permiso de consulta entra, pero sin poder cambiar nada', async () => {
+  const user = await build({ status: 'APROBADA', webAccess: 'CONSULTA' }).google.login(googleToken(), keys);
+  assert.deepEqual([user.role, user.canEdit], ['Solo consulta', false]);
+});
+
+test('no entran quien solo usa la app, una cuenta rechazada ni un token de otra aplicación', async () => {
+  const app = build({ status: 'APROBADA', webAccess: 'NO' });
+  await assert.rejects(app.google.login(googleToken(), keys), /no tiene permiso para la web/);
+  assert.deepEqual(app.rejected, ['Sin permiso para la web']);
+  await assert.rejects(build({ status: 'RECHAZADA', webAccess: 'ADMIN' }).google.login(googleToken(), keys), /no tiene acceso/);
+  await assert.rejects(build({ status: 'APROBADA', webAccess: 'ADMIN' }).google.login(googleToken('otra'), keys), /no corresponde/);
 });

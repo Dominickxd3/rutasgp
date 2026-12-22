@@ -19,8 +19,9 @@ test('la fecha por defecto es el día de Lima', () => {
 });
 
 test('la importación indica la fila con error', () => {
-  assert.equal(parseImport({ rows: [{ name: 'Bodega', geometry: circle }] }).length, 1);
-  assert.throws(() => parseImport({ rows: [{ name: 'Bodega', geometry: circle }, { name: '', geometry: circle }] }), /Fila 2/);
+  assert.equal(parseImport({ rows: [{ name: 'Bodega', clienteId: 1, geometry: circle }] }).length, 1);
+  assert.throws(() => parseImport({ rows: [{ name: 'Bodega', clienteId: 1, geometry: circle }, { name: '', clienteId: 1, geometry: circle }] }), /Fila 2/);
+  assert.throws(() => parseImport({ rows: [{ name: 'Sin cliente', geometry: circle }] }), /Fila 1.*cliente del ERP/);
   assert.throws(() => parseImport({ rows: [] }));
 });
 

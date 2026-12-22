@@ -20,22 +20,23 @@ test('acepta un círculo de cliente vinculado al ERP', () => {
   assert.deepEqual(parsed.geometry, circle);
 });
 
-test('acepta un polígono y un cliente sin vínculo al ERP', () => {
-  const parsed = parseClientGeofence({ name: 'Mercado', geometry: polygon });
+test('una geocerca de cliente exige su cliente del ERP; una zona no', () => {
+  assert.throws(() => parseClientGeofence({ name: 'Jr. Las Margaritas 1653', geometry: polygon }), /cliente del ERP/);
+  const parsed = parseClientGeofence({ name: 'Mercado', kind: 'zona', geometry: polygon });
   assert.equal(parsed.clienteId, null);
   assert.equal(parsed.color, null);
   assert.equal(parsed.geometry.shape, 'polygon');
 });
 
 test('rechaza radios fuera de 10 a 20000 m y polígonos de menos de 3 vértices', () => {
-  assert.throws(() => parseClientGeofence({ name: 'X', geometry: { ...circle, radius: 5 } }), /radius/);
-  assert.throws(() => parseClientGeofence({ name: 'X', geometry: { ...circle, radius: 25_000 } }), /radius/);
-  assert.throws(() => parseClientGeofence({ name: 'X', geometry: { shape: 'polygon', vertices: polygon.vertices.slice(0, 2) } }), /entre 3/);
+  assert.throws(() => parseClientGeofence({ name: 'X', clienteId: 1, geometry: { ...circle, radius: 5 } }), /radius/);
+  assert.throws(() => parseClientGeofence({ name: 'X', clienteId: 1, geometry: { ...circle, radius: 25_000 } }), /radius/);
+  assert.throws(() => parseClientGeofence({ name: 'X', clienteId: 1, geometry: { shape: 'polygon', vertices: polygon.vertices.slice(0, 2) } }), /entre 3/);
 });
 
 test('rechaza nombre vacío, coordenadas 0,0 e ids inválidos', () => {
-  assert.throws(() => parseClientGeofence({ name: '  ', geometry: circle }), /nombre/);
-  assert.throws(() => parseClientGeofence({ name: 'X', geometry: { ...circle, latitude: 0, longitude: 0 } }), /no es válido/);
+  assert.throws(() => parseClientGeofence({ name: '  ', clienteId: 1, geometry: circle }), /nombre/);
+  assert.throws(() => parseClientGeofence({ name: 'X', clienteId: 1, geometry: { ...circle, latitude: 0, longitude: 0 } }), /no es válido/);
   assert.throws(() => parseGeofenceId('../etc'), /no válido/);
   assert.equal(parseGeofenceId('b78a83d4-5901-4287-8fa8-e71ff0e2aa5e'), 'b78a83d4-5901-4287-8fa8-e71ff0e2aa5e');
 });

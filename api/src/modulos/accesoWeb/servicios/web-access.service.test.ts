@@ -4,15 +4,18 @@ import test from 'node:test';
 
 import type { ConfigService } from '@nestjs/config';
 
+import type { AccessAuditService } from '../../accesoMovil/mobile-auth.module';
 import { parseWebLogin } from '../validaciones/web-access.validation';
 import { WebAccessService } from './web-access.service';
 import type { WebGoogleService } from './web-google.service';
 import type { WebUsersService } from './web-users.service';
 
-const user = { username: 'jperez', fullName: 'Pérez, Juan', email: '', role: 'Administrador' };
+const user = { username: 'jperez', fullName: 'Pérez, Juan', email: '', role: 'Administrador', canEdit: true };
 
 function build(secret = 'secreto') {
   const state = { active: true };
+  const audited: string[] = [];
+  const audit = { registrarIngreso: async (action: string, account: string, _device: null, ip: string | null, _detail: string, origin: string) => { audited.push([action, account, ip, origin].join(' ')); } };
   const users = {
     findByCredentials: async (name: string, password: string) => (name === 'jperez' && password === 'buena' ? user : null),
     findActive: async () => (state.active ? user : null),
@@ -22,8 +25,8 @@ function build(secret = 'secreto') {
     findActive: async (email: string) => (email === 'juan@correo.pe' ? { ...user, username: email } : null),
   };
   const config = { get: (key: string, fallback: unknown) => (key === 'auth.secret' ? secret : fallback) };
-  return { state, access: new WebAccessService(
-    users as unknown as WebUsersService, google as unknown as WebGoogleService, config as unknown as ConfigService) };
+  return { state, audited, access: new WebAccessService(
+    users as unknown as WebUsersService, google as unknown as WebGoogleService, config as unknown as ConfigService, audit as unknown as AccessAuditService) };
 }
 const status = (code: number) => (error: { getStatus(): number }) => error.getStatus() === code;
 
@@ -50,6 +53,14 @@ test('cinco contraseñas incorrectas bloquean el usuario, aunque después aciert
     await assert.rejects(access.login({ username: 'jperez', password: 'mala' }), status(401));
   }
   await assert.rejects(access.login({ username: 'jperez', password: 'buena' }), status(429));
+});
+
+test('cada ingreso y cada rechazo de la web queda en la auditoría con su IP', async () => {
+  const { access, audited } = build();
+  await assert.rejects(access.login({ username: 'jperez', password: 'mala' }, '1.2.3.4'), status(401));
+  await access.login({ username: 'jperez', password: 'buena' }, '1.2.3.4');
+  await access.loginGoogle('a.b.c', '5.6.7.8');
+  assert.deepEqual(audited, ['INGRESO_RECHAZADO jperez 1.2.3.4 WEB', 'INGRESO jperez 1.2.3.4 WEB', 'INGRESO juan@correo.pe 5.6.7.8 WEB']);
 });
 
 test('sin AUTH_SECRET no se emiten sesiones', async () => {

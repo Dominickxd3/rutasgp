@@ -33,11 +33,11 @@ test('exporta con separador ; y coma decimal, y lee el CSV de vuelta', () => {
   const csv = locationsToCsv(buildLocations([plant], directory, units));
   assert.ok(csv.startsWith('\uFEFFUbicación;Tipo'));
   assert.match(csv, /Bodega Ñaña;Cliente;BODEGA ÑAÑA SAC · 1520;1520;Activa;Círculo;-12,050000;-77,050000;60/);
-  const parsed = parseLocationsCsv('nombre;latitud;longitud;radio_m;cliente_erp\n"Bodega; Sur";-12,05;-77,05;;1520\nSin coords;;;;\n', 80);
+  const parsed = parseLocationsCsv('nombre;latitud;longitud;radio_m;cliente_erp\n"Bodega; Sur";-12,05;-77,05;;1520\nSin coords;;;;\n', 80, 'zona');
   assert.deepEqual(parsed.rows, [{ line: 2, name: 'Bodega; Sur', latitude: -12.05, longitude: -77.05, radius: 80, clienteId: 1520 }]);
   assert.deepEqual(parsed.errors, ['Línea 3: coordenadas no válidas.']);
-  assert.equal(parseLocationsCsv('name,lat,lng\nA,-12.1,-77.1\n', 50).rows[0].radius, 50);
-  assert.match(parseLocationsCsv('a;b\n1;2', 50).errors[0], /Faltan columnas/);
+  assert.equal(parseLocationsCsv('name,lat,lng\nA,-12.1,-77.1\n', 50, 'zona').rows[0].radius, 50);
+  assert.match(parseLocationsCsv('a;b\n1;2', 50, 'zona').errors[0], /Faltan columnas/);
 });
 
 test('cada fila toma el color de su clasificación, salvo que tenga uno propio', async () => {

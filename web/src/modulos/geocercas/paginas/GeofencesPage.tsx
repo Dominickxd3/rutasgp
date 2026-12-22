@@ -11,7 +11,7 @@ import { PLACE_ZOOM } from '../componentes/PlaceBar';
 import { LocationsDirectory } from '../componentes/LocationsDirectory';
 import { MapStylesPanel } from '../componentes/MapStylesPanel';
 import { limaToday } from '../hooks/useLocationDetail';
-import { deleteClientGeofence, saveClientGeofence } from '../servicios/client-geofences.service';
+import { saveClientGeofence } from '../servicios/client-geofences.service';
 import { setPlantGeofenceActive } from '../servicios/plant-geofences.service';
 import type { GeofenceRecord } from '../tipos/geofence.types';
 import type { LocationRow } from '../tipos/location.types';
@@ -61,7 +61,7 @@ export function GeofencesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   /** Ubicación cuyo «Guardar cambios» se está enviando al servidor. */
   const [savingName, setSavingName] = useState<string | null>(null);
-  const { directory, reload, status, error } = clientGeofenceSync;
+  const { directory, reload, remove, status, error } = clientGeofenceSync;
 
   const plants = plantGeofenceSync.plants;
   const rows = useMemo(() => buildLocations(geofences, directory, units, plants, mapStyles.styles),
@@ -165,10 +165,13 @@ export function GeofencesPage() {
         if (!active) handleRemoveGeofence(target.id);
         plantGeofenceSync.reload();
       } else if (!active) {
-        if (target.storage === 'servidor') await deleteClientGeofence(target.id);
+        // Una zona que solo vive en este navegador no pasa por el servidor
+        if (target.storage === 'servidor' || target.kind === 'cliente') await remove(target.id);
         handleRemoveGeofence(target.id);
-        reload();
       } else {
+        if (target.kind === 'cliente' && !target.clienteId) {
+          throw new Error(`«${target.name}» no tiene cliente del ERP y no se puede volver a activar. Crea una nueva eligiendo al cliente.`);
+        }
         // Sin color propio sigue con el de su categoría
         const record: GeofenceRecord = { id: target.id, name: target.name, geometry: target.geometry,
           color: target.colorOverride ?? undefined, classification: target.classification,
@@ -285,7 +288,6 @@ export function GeofencesPage() {
           setNotice(null);
           setView(row && !wasNew ? { mode: 'detail', id: row.id } : { mode: 'list' });
         }}
-        onGoToLocation={(target) => mapRef.current?.fitPoints?.(outline(target.geometry).map((point) => [point.longitude, point.latitude]))}
         place={place}
         onGoToPlace={({ name, address, latitude, longitude }) => {
           mapRef.current?.fitPoints?.([[longitude, latitude]], PLACE_ZOOM);
@@ -302,6 +304,7 @@ export function GeofencesPage() {
           layout?.revealMap?.();
           if (place) mapRef.current?.fitPoints?.([[place.longitude, place.latitude]], PLACE_ZOOM + 1);
         }}
+        onOpenRegistered={(target) => { geofenceDraft.discard(); setPlace?.(null); open(target); }}
         onEditSede={(sede) => { setPlace?.(null); void edit(sede); }} />
     );
   } else if ((view.mode === 'detail' || view.mode === 'edit') && !row && !dataReady) {

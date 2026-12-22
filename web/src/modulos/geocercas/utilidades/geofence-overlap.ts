@@ -37,3 +37,34 @@ export function geofencesOverlap(a: Geofence, b: Geofence): boolean {
 export function findOverlaps<T extends { id: string; geometry: Geofence; active: boolean }>(target: T, others: T[]): T[] {
   return others.filter((other) => other.id !== target.id && other.active && geofencesOverlap(target.geometry, other.geometry));
 }
+
+/** Centro del círculo, o promedio de los vértices. */
+function centerOf(geometry: Geofence): LatLng {
+  if (geometry.shape === 'circle') return geometry;
+  const total = geometry.vertices.length;
+  return {
+    latitude: geometry.vertices.reduce((sum, point) => sum + point.latitude, 0) / total,
+    longitude: geometry.vertices.reduce((sum, point) => sum + point.longitude, 0) / total,
+  };
+}
+
+interface Registered { id: string; active: boolean; clienteId: number | null; geometry: Geofence }
+
+/**
+ * Geocercas ya creadas, activas o anuladas, del mismo cliente o en el mismo lugar que la que se
+ * registra. Mismo lugar = el centro de una cae dentro de la otra: dos vecinas que solo se rozan no cuentan.
+ */
+export function findRegistered<T extends Registered>(
+  target: { id: string | null; clienteId: number | null; geometry: Geofence | null; point: LatLng | null },
+  others: T[],
+): Array<{ location: T; sameClient: boolean; samePlace: boolean }> {
+  const { geometry } = target;
+  const center = geometry ? centerOf(geometry) : target.point;
+  return others.flatMap((location) => {
+    if (location.id === target.id) return [];
+    const sameClient = target.clienteId !== null && location.clienteId === target.clienteId;
+    const samePlace = center !== null && (geofenceContains(location.geometry, center)
+      || (geometry !== null && geofenceContains(geometry, centerOf(location.geometry))));
+    return sameClient || samePlace ? [{ location, sameClient, samePlace }] : [];
+  });
+}

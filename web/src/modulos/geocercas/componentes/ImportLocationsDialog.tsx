@@ -22,7 +22,7 @@ export function ImportLocationsDialog({ visible, zonesOnServer, onHide, onImport
   const [dragging, setDragging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const parsed = text === null ? null : parseLocationsCsv(text, radius);
+  const parsed = text === null ? null : parseLocationsCsv(text, radius, kind);
   const rows: ImportRow[] = parsed?.rows ?? [];
   const canImport = !!parsed && rows.length > 0 && rows.length <= MAX_IMPORT_ROWS && !saving;
 
@@ -56,8 +56,8 @@ export function ImportLocationsDialog({ visible, zonesOnServer, onHide, onImport
         </div>
       )}>
       <p className="importar-ubicaciones__intro">
-        Sube un archivo CSV con las columnas <code>nombre</code>, <code>latitud</code>, <code>longitud</code> y,
-        si quieres, <code>radio_m</code> y <code>cliente_erp</code>.{' '}
+        Sube un archivo CSV con las columnas <code>nombre</code>, <code>latitud</code>, <code>longitud</code> y{' '}
+        <code>cliente_erp</code> (obligatorio para clientes). <code>radio_m</code> es opcional.{' '}
         <button type="button" className="importar-ubicaciones__link"
           onClick={() => downloadText('plantilla_ubicaciones.csv', `\uFEFF${CSV_TEMPLATE}`)}>Descargar plantilla</button>
       </p>

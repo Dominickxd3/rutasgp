@@ -7,7 +7,7 @@ import { CATEGORY_ICON, type MapStyles } from '../configuracion/map-styles.confi
 import { customerDetail, searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
 import type { GeofenceAppearance, GeofenceShape } from '../tipos/geofence.types';
 import type { LocationRow } from '../tipos/location.types';
-import { findOverlaps } from '../utilidades/geofence-overlap';
+import { findOverlaps, findRegistered } from '../utilidades/geofence-overlap';
 import type { PlacePin } from '../tipos/locations-map.types';
 import type { PlaceResult } from '../servicios/place-search.service';
 import type { ShapeMode } from '../utilidades/shape-mode';
@@ -38,8 +38,7 @@ interface Props {
   onSave: (appearance: GeofenceAppearance) => void;
   onRadiusChange: (radius: number) => void;
   onBack: () => void;
-  /** Lleva el mapa a una ubicación registrada o a un lugar encontrado en Google. */
-  onGoToLocation: (row: LocationRow) => void;
+  /** Lleva el mapa a un lugar encontrado en Google. */
   onGoToPlace: (place: PlaceResult) => void;
   /** Lugar buscado, marcado en rojo en el mapa. */
   place: PlacePin | null;
@@ -49,12 +48,14 @@ interface Props {
   onResetPlace: () => void;
   /** Las sedes no se crean aquí: se abre la que ya existe. */
   onEditSede: (row: LocationRow) => void;
+  /** Abre la ficha de una geocerca que ya existía. */
+  onOpenRegistered: (row: LocationRow) => void;
 }
 
 /** Alta y edición de una geocerca: dirección, tipo, datos y forma sobre el mapa. */
 export function LocationEditor({
   row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
-  onGoToLocation, onGoToPlace, place, onClearPlace, onAdjustPlace, onResetPlace, onEditSede,
+  onGoToPlace, place, onClearPlace, onAdjustPlace, onResetPlace, onEditSede, onOpenRegistered,
 }: Props) {
   const [initial] = useState<GeofenceAppearance>(() => ({
     name: row?.name ?? '', purpose: row?.kind === 'zona' ? 'zona' : 'cliente',
@@ -71,8 +72,15 @@ export function LocationEditor({
   // Sede: solo nombre y forma (dbo.GPS_Geocercas); no tiene cliente ni tipo que elegir
   const isSede = row?.kind === 'sede';
   const isClient = !isSede && !sedeChosen && value.purpose === 'cliente';
-  const valid = value.name.trim().length > 0;
-  const overlaps = row ? findOverlaps(row, rows) : [];
+  // Regla del negocio: la geocerca de un cliente siempre lleva su cliente del ERP
+  const linked = !isClient || Boolean(value.clienteId);
+  const valid = value.name.trim().length > 0 && linked;
+  const registered = isSede || sedeChosen ? [] : findRegistered(
+    { id: row?.id ?? null, clienteId: isClient ? value.clienteId ?? null : null, geometry: row?.geometry ?? null, point: place },
+    rows.filter((item) => item.kind !== 'sede'));
+  // El mismo cliente en el mismo lugar es la misma geocerca: no se crea dos veces
+  const repeated = (!row || isNew) && registered.some((item) => item.sameClient && item.samePlace);
+  const overlaps = row ? findOverlaps(row, rows).filter((other) => !registered.some(({ location }) => location.id === other.id)) : [];
   const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
   // Nada se guarda solo: hay cambios pendientes si se movió la forma o se tocó algún dato
   const dirty = geometryDirty || isNew || JSON.stringify(value) !== JSON.stringify(initial);
@@ -83,6 +91,11 @@ export function LocationEditor({
       text: isNew ? 'Todavía no se guardó.' : 'La geocerca vuelve a como estaba.',
     }))) return;
     onBack();
+  };
+  const openRegistered = async (target: LocationRow) => {
+    if (row && dirty && !(await askConfirmation({ danger: true, title: '¿Salir sin guardar?', confirmLabel: 'Sí, salir',
+      cancelLabel: 'Seguir editando', text: `Se abrirá «${target.name}» y lo que hiciste aquí se descarta.` }))) return;
+    onOpenRegistered(target);
   };
   const pickShape = (next: ShapeMode) => {
     if (row) { onModeChange(next); return; }
@@ -111,14 +124,13 @@ export function LocationEditor({
 
       <div className="ubicacion-editor__field">
         <span>Buscar dirección</span>
-        <PlaceSearch rows={rows} disabled={placing === 'polygon'} includeCustomers={isClient}
+        <PlaceSearch disabled={placing === 'polygon'}
           located={place?.name ?? null} onClear={onClearPlace}
-          onGoToLocation={onGoToLocation}
           onGoToPlace={(place) => {
-            if (!value.name.trim()) update({ name: place.name.slice(0, 120) });
+            // La dirección no es el cliente: solo sirve de nombre para una zona
+            if (!isClient && !value.name.trim()) update({ name: place.name.slice(0, 120) });
             onGoToPlace(place);
-          }}
-          onPickCustomer={pickCustomer} />
+          }} />
         {place && (
           <div className="geo-place" role="status">
             <i className="pi pi-map-marker" aria-hidden="true" />
@@ -147,7 +159,7 @@ export function LocationEditor({
         <legend>Tipo de ubicación</legend>
         <div className="geo-options">
           <button type="button" className="geo-option" aria-pressed={isClient}
-            onClick={() => { setSedeChosen(false); update({ purpose: 'cliente' }); }}>
+            onClick={() => { setSedeChosen(false); update({ purpose: 'cliente', ...(value.clienteId ? {} : { name: '' }) }); }}>
             <i className={CATEGORY_ICON.sin_clasificar} aria-hidden="true" /> Cliente
           </button>
           {!row && (
@@ -182,7 +194,7 @@ export function LocationEditor({
         <label className="ubicacion-editor__field" htmlFor="editor-nombre">Cliente
           <AutoComplete inputId="editor-nombre" value={value.name} suggestions={suggestions} field="name" delay={300}
             minLength={3} maxLength={120} disabled={placing !== null} placeholder="Buscar por nombre, código o RUC…"
-            showEmptyMessage emptyMessage="No está en el ERP: quedará solo como nombre, sin vincular"
+            showEmptyMessage emptyMessage="No está en el ERP. Regístralo ahí para crear su geocerca."
             itemTemplate={(customer: ErpCustomer) => (
               <span className="geo-customer"><strong>{customer.name}</strong><small>{customerDetail(customer)}</small></span>
             )}
@@ -193,7 +205,8 @@ export function LocationEditor({
               // Al escribir otro nombre deja de estar vinculado al cliente anterior
               else update({ name: next ?? '', clienteId: null, erpClassification: null });
             }} />
-          <small>{value.clienteId ? `Vinculado al cliente ERP ${value.clienteId}` : 'Sin vincular: elige el cliente de la lista para cruzarlo con sus guías.'}</small>
+          {value.clienteId ? <small>Vinculado al cliente ERP {value.clienteId}</small>
+            : <small className="geo-required" role="status">Obligatorio: busca al cliente y elígelo de la lista.</small>}
         </label>
       ) : (
         <label className="ubicacion-editor__field" htmlFor="editor-nombre">Nombre
@@ -202,10 +215,26 @@ export function LocationEditor({
         </label>
       )}
 
-      <LocationStyleFields kind={isSede ? 'sede' : isClient ? 'cliente' : 'zona'} linked={Boolean(value.clienteId)}
+      {registered.length > 0 && (
+        <div className="geo-registered" role="alert">
+          <strong>{repeated ? 'Esta geocerca ya está creada' : 'Ya hay geocercas creadas'}</strong>
+          <ul>
+            {registered.slice(0, 5).map(({ location, sameClient, samePlace }) => (
+              <li key={location.id}>
+                <span>«{location.name}» <em className={location.active ? 'is-active' : 'is-void'}>{location.active ? 'Activa' : 'Anulada'}</em>
+                  <small>{sameClient && samePlace ? 'Mismo cliente y misma ubicación' : sameClient ? 'Mismo cliente, otra ubicación' : 'Misma ubicación'}</small></span>
+                <button type="button" disabled={placing !== null} onClick={() => void openRegistered(location)}>Ver ficha</button>
+              </li>
+            ))}
+          </ul>
+          {repeated && <p>No hace falta crear otra: abre su ficha para editarla{registered.some((item) => item.sameClient && item.samePlace && !item.location.active) && ' o volver a activarla'}.</p>}
+        </div>
+      )}
+
+      {linked && <LocationStyleFields kind={isSede ? 'sede' : isClient ? 'cliente' : 'zona'} linked={Boolean(value.clienteId)}
         erpClassification={value.erpClassification ?? null} classification={value.classification ?? null}
         color={value.color} styles={styles} disabled={placing !== null} showColor={row !== null && !isNew}
-        onChange={(change) => update(change)} />
+        onChange={(change) => update(change)} />}
 
       {row && row.geometry.shape === 'circle' && (
         <label className="ubicacion-editor__field" htmlFor="editor-radio">Radio (m)
@@ -220,9 +249,10 @@ export function LocationEditor({
       <div className="geo-section">
         <h3 id="editor-forma">Delimitar geocerca</h3>
         <ShapeTools mode={row ? mode : null} labelledBy="editor-forma" onPick={pickShape}
-          disabled={row ? mode === null : !valid || placing !== null} />
+          disabled={row ? mode === null : !valid || repeated || placing !== null} />
         {row ? <small role="status">{shapeHelp(mode)} Arrastra el centro para moverla entera.</small>
-          : !valid ? <small>Busca una dirección o escribe el nombre para habilitar las formas.</small>
+          : repeated ? null
+            : !valid ? <small>{isClient ? 'Elige primero al cliente para habilitar las formas.' : 'Busca una dirección o escribe el nombre para habilitar las formas.'}</small>
             : !placing && <small>{place ? 'Rectángulo y círculo se dibujan alrededor del marcador rojo.' : 'Elige una forma y toca el mapa.'}</small>}
         {placing && (
           <p className="ubicacion-editor__placing" role="status">
@@ -243,7 +273,7 @@ export function LocationEditor({
       </>}
 
       <div className="ubicacion-ficha__actions geo-actions">
-        <button type="button" className="ubicaciones__primary" disabled={!row || !valid || !dirty || placing !== null}
+        <button type="button" className="ubicaciones__primary" disabled={!row || !valid || repeated || !dirty || placing !== null}
           title={row ? undefined : 'Primero delimita la geocerca en el mapa'}
           onClick={() => onSave({ ...value, name: value.name.trim() })}>
           {row && !isNew ? 'Guardar cambios' : 'Guardar geocerca'}

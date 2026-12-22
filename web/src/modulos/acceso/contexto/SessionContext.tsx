@@ -36,7 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const expired = () => {
-      setNotice('Tu sesión venció. Vuelve a ingresar para continuar.');
+      setNotice('Tu sesión terminó. Vuelve a ingresar para continuar.');
       setUser(null);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, expired);
