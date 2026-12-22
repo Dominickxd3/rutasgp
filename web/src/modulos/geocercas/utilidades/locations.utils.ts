@@ -54,15 +54,17 @@ export function buildLocations(
   const current = new Map(records.map((record) => [record.id, record]));
 
   type Base = Omit<LocationRow, 'areaM2' | 'vehiclesInside' | 'platesInside' | 'color' | 'colorOverride' | 'category'
-    | 'classification' | 'erpClassification'> & Partial<Pick<LocationRow, 'classification' | 'erpClassification'>>
+    | 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros'>
+    & Partial<Pick<LocationRow, 'classification' | 'erpClassification' | 'customerName' | 'customerAnnulled' | 'otros'>>
     & { color?: string | null };
   const row = ({ color, ...base }: Base): LocationRow => {
     const plates = base.active ? inside(base.geometry, units) : [];
     const classification = base.classification ?? null;
     const erpClassification = base.erpClassification ?? null;
-    const category = locationCategory({ purpose: base.kind, clienteId: base.clienteId, classification, erpClassification });
+    const otros = base.otros ?? [];
+    const category = locationCategory({ purpose: base.kind, clienteId: base.clienteId, otros, classification, erpClassification });
     const colorOverride = customColor({ color: color ?? undefined, purpose: base.kind });
-    return { ...base, classification, erpClassification, category, colorOverride, color: colorOverride ?? styles[category],
+    return { ...base, customerName: base.customerName ?? null, customerAnnulled: base.customerAnnulled ?? false, otros, classification, erpClassification, category, colorOverride, color: colorOverride ?? styles[category],
       areaM2: geofenceAreaM2(base.geometry), vehiclesInside: plates.length, platesInside: plates };
   };
 
@@ -95,10 +97,11 @@ export function buildLocations(
     const local = current.get(location.id);
     const kind: LocationKind = local?.purpose === 'zona' || (!local && location.kind === 'zona') ? 'zona' : 'cliente';
     const clienteId = local ? local.clienteId ?? null : location.clienteId;
+    const otros = (local ? local.otros : location.otherCustomers) ?? location.otherCustomers ?? [];
     const customer = clienteId ? directory?.customers[String(clienteId)] : undefined;
     rows.push(row({ id: location.id, name: local?.name ?? location.name, kind,
-      subtitle: kind === 'zona' ? 'Zona operativa' : customer ? `${customer} · ${clienteId}` : clienteId ? `Cliente ERP ${clienteId}` : 'Sin cliente del ERP',
-      clienteId, active: local ? true : location.active, geometry: local?.geometry ?? location.geometry,
+      subtitle: kind === 'zona' ? 'Zona operativa' : otros.length ? `${otros.length + 1} clientes en este lugar` : customer ?? (clienteId ? 'Cliente del ERP' : 'Sin cliente del ERP'),
+      clienteId, customerName: customer ?? null, customerAnnulled: location.customerAnnulled, otros, active: local ? true : location.active, geometry: local?.geometry ?? location.geometry,
       // Si se está editando, manda lo local (también para quitar el color propio)
       color: local ? local.color : location.color,
       classification: local ? local.classification ?? null : location.classification ?? null,
@@ -112,8 +115,8 @@ export function buildLocations(
     if (record.sedeNombre || serverIds.has(record.id)) continue;
     const kind: LocationKind = record.purpose === 'cliente' ? 'cliente' : 'zona';
     rows.push(row({ id: record.id, name: record.name, kind,
-      subtitle: kind === 'zona' ? 'Zona operativa' : record.clienteId ? `Cliente ERP ${record.clienteId}` : 'Sin cliente del ERP',
-      clienteId: record.clienteId ?? null, active: true, geometry: record.geometry,
+      subtitle: kind === 'zona' ? 'Zona operativa' : record.clienteId ? 'Cliente del ERP' : 'Sin cliente del ERP',
+      clienteId: record.clienteId ?? null, otros: record.otros, active: true, geometry: record.geometry,
       color: record.color, classification: record.classification ?? null, erpClassification: record.erpClassification ?? null,
       storage: 'navegador', editable: true, updatedAt: null }));
   }
@@ -134,7 +137,7 @@ export function filterLocations(rows: LocationRow[], filters: LocationFilters): 
     && (filters.status === 'todas' || (filters.status === 'activas') === row.active)
     && (!filters.category || filters.category === 'todas' || row.category === filters.category)
     && (filters.shape === 'todas' || row.geometry.shape === filters.shape)
-    && (!query || normalize(`${row.name} ${row.subtitle} ${row.clienteId ?? ''} ${row.platesInside.join(' ')}`).includes(query)));
+    && (!query || normalize(`${row.name} ${row.subtitle} ${row.customerName ?? ''} ${row.otros.map((item) => item.name).join(' ')} ${row.clienteId ?? ''} ${row.platesInside.join(' ')}`).includes(query)));
 }
 
 export function locationCounts(rows: LocationRow[]) {

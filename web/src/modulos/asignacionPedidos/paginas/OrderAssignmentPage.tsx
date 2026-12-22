@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { useOutletContext } from 'react-router-dom';
 import { askConfirmation, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import { apiFetch } from '../../../compartido/api/api-fetch';
@@ -65,6 +66,7 @@ export function OrderAssignmentPage() {
   const [truck, setTruck] = useState('');
   const [view, setView] = useState<View>('orders');
   const [generation, setGeneration] = useState(0);
+  useCambios(['pedidos'], () => setGeneration((current) => current + 1));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);

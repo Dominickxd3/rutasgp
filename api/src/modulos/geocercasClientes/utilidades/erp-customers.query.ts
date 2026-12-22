@@ -34,10 +34,8 @@ export function customerSearchQuery(text: string, since: string): string | null 
     { id: 'm.Id_Analit', names: ['m.Ana_Descri', 'm.Ana_Abrevi'], codes: ['m.Ana_Codigo', 'm.ana_Ruc'] });
   if (!condition) return null;
   if (!/^\d{8}$/.test(since)) throw new Error('Fecha inválida para buscar clientes.');
-  return remote(`SELECT TOP (25) m.Id_Analit AS id, RTRIM(m.Ana_Descri) AS nombre, m.CodTipoCliente AS tipo, p.ultimo,
-      RTRIM(v.tab_descri) AS vendedor
+  return remote(`SELECT TOP (25) m.Id_Analit AS id, RTRIM(m.Ana_Descri) AS nombre, m.CodTipoCliente AS tipo, m.st_anulado AS anulado
     FROM dbGP_2024_GP.dbo.MA001090 m
-    LEFT JOIN dbGP_2024_GP.dbo.MA001160 v ON v.tab_grupo='025' AND v.tab_codigo=m.cod_vende
     LEFT JOIN (SELECT id_analit, MAX(pvt_fecreg) AS ultimo FROM dbGP_2024_GP.dbo.FA001020
       WHERE emp_codigo='003' AND pvt_fecreg>='${since}' AND st_anulado='0' GROUP BY id_analit) p ON p.id_analit=m.Id_Analit
     WHERE m.Ana_EsClien='1' AND m.st_anulado='0' AND ${condition}
@@ -46,13 +44,24 @@ export function customerSearchQuery(text: string, since: string): string | null 
 
 /** Nombre y tipo actuales de clientes ya vinculados (también si luego se anularon). */
 export function customersByIdQuery(ids: number[]): string {
-  if (!ids.length || ids.length > 500 || ids.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
-    throw new Error('Lista de clientes inválida.');
-  }
-  return remote(`SELECT Id_Analit AS id, RTRIM(Ana_Descri) AS nombre, CodTipoCliente AS tipo, NULL AS ultimo, NULL AS vendedor
+  assertIds(ids);
+  return remote(`SELECT Id_Analit AS id, RTRIM(Ana_Descri) AS nombre, CodTipoCliente AS tipo, st_anulado AS anulado
     FROM dbGP_2024_GP.dbo.MA001090 WHERE Id_Analit IN (${ids.join(',')})`);
 }
 
+/** Estado de clientes ya vinculados: anulado = '1'. */
+export function customerStatesQuery(ids: number[]): string {
+  assertIds(ids);
+  return `SELECT id, anulado FROM OPENQUERY(${ERP_LINKED_SERVER}, '${`SELECT Id_Analit AS id, st_anulado AS anulado
+    FROM dbGP_2024_GP.dbo.MA001090 WHERE Id_Analit IN (${ids.join(',')})`.replaceAll("'", "''")}')`;
+}
+
+function assertIds(ids: number[]): void {
+  if (!ids.length || ids.length > 500 || ids.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
+    throw new Error('Lista de clientes inválida.');
+  }
+}
+
 function remote(query: string): string {
-  return `SELECT id, nombre, tipo, ultimo, vendedor FROM OPENQUERY(${ERP_LINKED_SERVER}, '${query.replaceAll("'", "''")}')`;
+  return `SELECT id, nombre, tipo, anulado FROM OPENQUERY(${ERP_LINKED_SERVER}, '${query.replaceAll("'", "''")}')`;
 }

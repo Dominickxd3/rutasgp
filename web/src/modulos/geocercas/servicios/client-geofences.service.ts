@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../compartido/api/api-fetch';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
 import type { CustomerClassification } from '../configuracion/map-styles.config';
-import type { Geofence, GeofenceRecord } from '../tipos/geofence.types';
+import type { Geofence, GeofenceRecord, PlaceCustomer } from '../tipos/geofence.types';
 
 export interface ClientGeofenceDto {
   id: string;
@@ -14,6 +14,7 @@ export interface ClientGeofenceDto {
   classification?: CustomerClassification | null;
   /** Del ERP (tipo de cliente) para el cliente vinculado. */
   erpClassification?: CustomerClassification | null;
+  otherCustomers?: PlaceCustomer[];
   geometry: Geofence;
   updatedAt: string;
 }
@@ -23,17 +24,6 @@ export interface ErpCustomer {
   name: string;
   /** Clasificación del ERP (tipo de cliente); null si no tiene. */
   classification?: CustomerClassification | null;
-  /** Último pedido del último año (AAAA-MM-DD); null = sin pedidos; sin dato = no se pudo saber. */
-  lastOrder?: string | null;
-  /** Vendedor asignado en el ERP. */
-  seller?: string | null;
-}
-
-/** Distingue registros repetidos del mismo cliente: código, vendedor y último pedido. */
-export function customerDetail({ id, lastOrder, seller }: ErpCustomer): string {
-  const order = lastOrder === undefined ? null
-    : lastOrder ? `último pedido ${lastOrder.split('-').reverse().join('/')}` : 'sin pedidos en el último año';
-  return [`Código ${id}`, seller, order].filter(Boolean).join(' · ');
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -75,6 +65,8 @@ export function saveClientGeofence(record: GeofenceRecord): Promise<void> {
       kind: record.purpose === 'zona' ? 'zona' : 'cliente',
       color: record.color ?? null,
       clienteId: record.clienteId ?? null,
+      // Sin valor, el servidor conserva los que tenga
+      otherCustomerIds: record.otros?.map((customer) => customer.id),
       classification: record.purpose === 'zona' ? null : record.classification ?? null,
       geometry: record.geometry,
     }),
@@ -96,6 +88,7 @@ export function toClientRecord(dto: ClientGeofenceDto): GeofenceRecord {
     color: dto.color ?? undefined,
     purpose: dto.kind === 'zona' ? 'zona' : 'cliente',
     clienteId: dto.clienteId,
+    otros: dto.otherCustomers,
     classification: dto.classification ?? null,
     erpClassification: dto.erpClassification ?? null,
     geometry: dto.geometry,
@@ -114,5 +107,5 @@ export function isClientRecord(record: GeofenceRecord, zonesOnServer = false): b
 /** Lo que se envía al servidor; si cambia, hay que volver a guardarla. */
 export function clientRecordKey(record: GeofenceRecord): string {
   return JSON.stringify([record.name, record.purpose ?? null, record.color ?? null, record.clienteId ?? null,
-    record.classification ?? null, record.geometry]);
+    record.classification ?? null, record.geometry, (record.otros ?? []).map((customer) => customer.id)]);
 }

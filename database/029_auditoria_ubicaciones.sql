@@ -8,8 +8,8 @@
   - Se puede ejecutar más de una vez.
   - Mientras no se aplique, la API sigue funcionando y no guarda la auditoría.
 
-  Nota: la web todavía no tiene inicio de sesión por usuario. La columna `usuario`
-  guarda el nombre del perfil que tiene abierto la web; no es una identidad verificada.
+  `usuario` guarda el nombre de quien inició sesión en la web, o «ERP (automático)» cuando el
+  sistema activa o anula la geocerca porque cambió el estado de su cliente en el ERP.
 */
 USE DB_GP_DistribucionML;
 GO

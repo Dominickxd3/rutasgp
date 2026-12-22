@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { DEFAULT_MAP_STYLES, type MapStyleCategory, type MapStyles } from '../configuracion/map-styles.config';
 import { fetchMapStyles, saveMapStyle } from '../servicios/map-styles.service';
 import { isHexColor } from '../utilidades/location-category';
@@ -13,6 +14,8 @@ export function useMapStyles() {
   const [styles, setStyles] = useState<MapStyles>(DEFAULT_MAP_STYLES);
   const [stored, setStored] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  useCambios(['estilos'], () => setReloadToken((value) => value + 1));
 
   useEffect(() => {
     let cancelled = false;
@@ -20,7 +23,7 @@ export function useMapStyles() {
       .then((result) => { if (!cancelled) { setStyles({ ...DEFAULT_MAP_STYLES, ...result.styles }); setStored(result.stored); } })
       .catch(() => { /* sin servidor: quedan los predeterminados */ });
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadToken]);
 
   /** Aplica el color al instante y lo guarda para todos; si falla, vuelve al anterior. */
   const setColor = useCallback(async (category: MapStyleCategory, color: string): Promise<boolean> => {

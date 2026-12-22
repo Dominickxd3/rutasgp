@@ -3,6 +3,14 @@ import type { CustomerClassification } from '../configuracion/map-styles.config'
 
 export type GeofenceShape = 'circle' | 'polygon';
 export type GeofencePurpose = 'cliente' | 'sede' | 'zona';
+/** Otro cliente del ERP en el mismo lugar (un mercado). */
+export interface PlaceCustomer {
+  id: number;
+  name: string;
+  classification: CustomerClassification | null;
+  /** Anulado en el ERP. */
+  annulled?: boolean;
+}
 export interface GeofenceAppearance {
   /** color null = automático (el de su categoría en Estilos del mapa). */
   name: string; purpose: GeofencePurpose; color: string | null;
@@ -12,6 +20,8 @@ export interface GeofenceAppearance {
   erpClassification?: CustomerClassification | null;
   /** Cliente de ERP_Clientes vinculado (solo zonas de tipo cliente). */
   clienteId?: number | null;
+  /** Los demás clientes del mismo lugar. */
+  otros?: PlaceCustomer[];
 }
 
 export interface CircleGeofence {
@@ -40,6 +50,8 @@ export interface GeofenceRecord {
   color?: string;
   /** Cliente de ERP_Clientes (geocercas de cliente, guardadas en el servidor). */
   clienteId?: number | null;
+  /** Los demás clientes del mismo lugar (un mercado). */
+  otros?: PlaceCustomer[];
   /** Clasificación manual (cliente sin ERP). */
   classification?: CustomerClassification | null;
   /** Clasificación del ERP del cliente vinculado (solo lectura). */

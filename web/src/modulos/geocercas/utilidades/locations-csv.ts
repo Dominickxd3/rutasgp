@@ -20,7 +20,7 @@ export function locationsToCsv(rows: LocationRow[]): string {
     const center = row.geometry.shape === 'circle' ? row.geometry
       : { latitude: row.geometry.vertices.reduce((s, v) => s + v.latitude, 0) / row.geometry.vertices.length,
         longitude: row.geometry.vertices.reduce((s, v) => s + v.longitude, 0) / row.geometry.vertices.length };
-    return [row.name, KIND_LABEL[row.kind], row.subtitle, row.clienteId, row.active ? 'Activa' : 'Inactiva',
+    return [row.name, KIND_LABEL[row.kind], row.subtitle, row.clienteId, row.active ? 'Activa' : 'Anulada',
       row.geometry.shape === 'circle' ? 'Círculo' : 'Polígono', number(center.latitude, 6), number(center.longitude, 6),
       row.geometry.shape === 'circle' ? Math.round(row.geometry.radius) : null, Math.round(row.areaM2),
       row.vehiclesInside].map(cell).join(';');

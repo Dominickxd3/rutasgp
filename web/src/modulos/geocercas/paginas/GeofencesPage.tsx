@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 
-import { askConfirmation, notifySuccess } from '../../../compartido/alertas/alerts.store';
+import { askConfirmation, notify, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { useAppState } from '../../../contexto/AppStateContext';
 import { ImportLocationsDialog } from '../componentes/ImportLocationsDialog';
 import { LocationDetail } from '../componentes/LocationDetail';
@@ -175,13 +176,15 @@ export function GeofencesPage() {
         // Sin color propio sigue con el de su categoría
         const record: GeofenceRecord = { id: target.id, name: target.name, geometry: target.geometry,
           color: target.colorOverride ?? undefined, classification: target.classification,
-          purpose: target.kind === 'zona' ? 'zona' : 'cliente', clienteId: target.clienteId };
+          purpose: target.kind === 'zona' ? 'zona' : 'cliente', clienteId: target.clienteId, otros: target.otros };
         await saveClientGeofence(record);
         reload();
       }
       return true;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'No se pudo cambiar el estado.');
+      const reason = err instanceof Error ? err.message : 'No se pudo cambiar el estado.';
+      setActionError(reason);
+      notifyError(`No se pudo ${active ? 'activar' : 'anular'} «${target.name}»`, reason);
       return false;
     }
   };
@@ -195,13 +198,13 @@ export function GeofencesPage() {
         : target.storage === 'servidor'
           ? 'Deja de verse en el mapa y en los celulares. No se borra: se puede volver a activar.'
           : 'Solo existe en este navegador, así que no se podrá recuperar.';
-    const verb = !target.active ? 'Activar' : target.kind === 'sede' || target.storage === 'servidor' ? 'Desactivar' : 'Quitar';
+    const verb = !target.active ? 'Activar' : target.kind === 'sede' || target.storage === 'servidor' ? 'Anular' : 'Quitar';
     if (question && !(await askConfirmation({
       title: `¿${verb} «${target.name}»?`, text: question, confirmLabel: `Sí, ${verb.toLowerCase()}`, danger: target.active,
     }))) return;
     if (!(await changeActive(target, !target.active))) return;
     notifySuccess(target.active
-      ? (target.storage === 'servidor' ? `«${target.name}» quedó desactivada.` : `«${target.name}» se quitó de este navegador.`)
+      ? (target.storage === 'servidor' ? `«${target.name}» quedó anulada.` : `«${target.name}» se quitó de este navegador.`)
       : `«${target.name}» volvió a estar activa.`);
   };
 
@@ -209,11 +212,20 @@ export function GeofencesPage() {
   const edit = async (target: LocationRow) => {
     if (target.active) { open(target, 'edit'); return; }
     if (!(await askConfirmation({ title: `¿Activar «${target.name}» para editarla?`, confirmLabel: 'Activar y editar',
-      text: 'Está desactivada y no se ve en el mapa.' }))) return;
+      text: 'Está anulada y no se ve en el mapa.' }))) return;
     if (!(await changeActive(target, true))) return;
     notifySuccess(`«${target.name}» volvió a estar activa.`);
     open(target, 'edit');
   };
+
+  // Otra persona anuló la que está abierta en el editor: queda su ficha
+  useCambios(['geocercas', 'sedes'], (cambios) => {
+    if (view.mode === 'edit' && cambios.some(({ id, accion }) => id === view.id && accion === 'DESACTIVAR')) {
+      setSelectedGeofenceId(null);
+      setNotice(null);
+      setView({ mode: 'detail', id: view.id });
+    }
+  });
 
   // Al abrir el editor, la geocerca puede llegar del servidor un momento después (recién activada):
   // en cuanto está en el mapa se seleccionan sus puntos de edición
@@ -244,6 +256,16 @@ export function GeofencesPage() {
   const syncing = status === 'saving' || plantGeofenceSync.status === 'saving';
   const saveText = savingName && (syncError ? null : syncing ? `Guardando «${savingName}»…` : `«${savingName}» se guardó.`);
   const bannerError = actionError ?? (savingName ? syncError : null);
+  // El aviso sale cuando el servidor respondió, no al pulsar «Guardar»
+  const wasSyncing = useRef(false);
+  useEffect(() => {
+    if (syncing) { wasSyncing.current = true; return; }
+    if (!wasSyncing.current) return;
+    wasSyncing.current = false;
+    if (!savingName) return;
+    if (syncError) notifyError(`No se guardó «${savingName}»`, syncError);
+    else { notifySuccess(`«${savingName}» se guardó`); setSavingName(null); }
+  }, [syncing, syncError, savingName]);
   const banner = (notice || bannerError || saveText) && (
     <p className={bannerError ? 'ubicaciones__error' : 'ubicaciones__notice'} role={bannerError ? 'alert' : 'status'}>
       {bannerError ?? saveText ?? notice}
@@ -259,7 +281,7 @@ export function GeofencesPage() {
   } else if (view.mode === 'new' || (view.mode === 'edit' && row)) {
     content = (
       <LocationEditor key={row?.id ?? 'nueva'} row={view.mode === 'edit' ? row : null} rows={rows} placing={placingShape}
-        zonesOnServer={directory?.zones ?? false} styles={mapStyles.styles}
+        zonesOnServer={directory?.zones ?? false} shared={directory?.shared ?? false} styles={mapStyles.styles}
         isNew={geofenceDraft.isNew} geometryDirty={geofenceDraft.dirty}
         syncText={row?.kind === 'sede'
           ? (plantGeofenceSync.status === 'error' ? plantGeofenceSync.error ?? '' : SYNC_TEXT[plantGeofenceSync.status])
@@ -269,7 +291,7 @@ export function GeofencesPage() {
           // Lo que se dibuja tocando el mapa necesita verlo; alrededor del marcador no hace falta
           if (shape === 'polygon' || !place) layout?.revealMap?.();
           handleStartGeofencePlacement(shape, appearance, asBox);
-        }} onCancelPlacement={handleCancelPlacement}
+        }} onCancelPlacement={() => { handleCancelPlacement(); notify({ tone: 'info', title: 'Se canceló el dibujo de la geocerca' }); }}
         onSave={(appearance) => {
           // Recién aquí se guarda en el servidor (nombre, datos y forma juntos)
           handleGeofenceAppearanceChange(appearance);
@@ -280,9 +302,13 @@ export function GeofencesPage() {
           if (row) setView({ mode: 'detail', id: row.id });
         }}
         onRadiusChange={(radius) => handleGeofenceRadiusChange(radius)}
-        onBack={() => {
+        onBack={(discarded) => {
           // Sin guardar: la geocerca vuelve a como estaba (una nueva se quita) y deja de ser editable
           const wasNew = geofenceDraft.isNew;
+          if (discarded) {
+            notify({ tone: 'info', title: wasNew ? 'Geocerca nueva cancelada' : `Cambios cancelados en «${row?.name}»`,
+              text: wasNew ? 'No se guardó nada.' : 'Quedó como estaba.' });
+          }
           geofenceDraft.discard();
           setSelectedGeofenceId(null);
           setNotice(null);

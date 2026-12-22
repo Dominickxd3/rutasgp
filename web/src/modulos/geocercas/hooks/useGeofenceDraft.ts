@@ -33,6 +33,11 @@ export function useGeofenceDraft(
   /** Guardar cambios: la sincronización con el servidor vuelve a tomar esta geocerca. */
   const commit = useCallback(() => setDraft(null), []);
 
+  /** Otra persona guardó la que está abierta: al descartar vuelve su versión, no la anterior. */
+  const rebase = useCallback((record: GeofenceRecord) => {
+    setDraft((current) => (current?.id === record.id && current.original ? { ...current, original: record } : current));
+  }, []);
+
   /** Salir sin guardar: vuelve la versión original (una nueva se quita). */
   const discard = useCallback(() => {
     const current = draftRef.current;
@@ -61,5 +66,6 @@ export function useGeofenceDraft(
     begin,
     commit,
     discard,
-  }), [draft, dirty, saved, begin, commit, discard]);
+    rebase,
+  }), [draft, dirty, saved, begin, commit, discard, rebase]);
 }

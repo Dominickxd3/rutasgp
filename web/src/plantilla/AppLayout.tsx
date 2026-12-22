@@ -8,7 +8,8 @@ import { useSidebarLayout } from './hooks/useSidebarLayout';
 import { NotificationsPanel } from '../modulos/notificaciones/componentes/NotificationsPanel';
 import { useFleetAlerts } from '../modulos/notificaciones/hooks/useFleetAlerts';
 import { useSession } from '../modulos/acceso/contexto/SessionContext';
-import { pendingAccess, useAccessAccounts, useAccessPolling } from '../modulos/accesosApp/hooks/access-accounts.store';
+import { useCambios, useConexionEnVivo } from '../compartido/tiempoReal/useCambios';
+import { loadAccounts, pendingAccess, useAccessAccounts, useAccessPolling } from '../modulos/accesosApp/hooks/access-accounts.store';
 import { MobileNavigationBar } from './componentes/MobileNavigationBar';
 import { FleetOverview } from '../modulos/flota/componentes/FleetOverview';
 import type { FleetFilter } from '../modulos/flota/tipos/fleet.types';
@@ -18,8 +19,10 @@ import type { LocationCategoryFilter } from '../modulos/geocercas/utilidades/loc
 export function AppLayout() {
   const location = useLocation();
   useFleetAlerts();
+  useConexionEnVivo();
   const isAdmin = Boolean(useSession().user?.canEdit);
   useAccessPolling(isAdmin);
+  useCambios(['accesos'], () => { if (isAdmin) void loadAccounts(); });
   const accessCount = pendingAccess(useAccessAccounts().accounts);
   const {
     snapshot,

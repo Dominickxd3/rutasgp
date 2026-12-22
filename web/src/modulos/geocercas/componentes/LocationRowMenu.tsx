@@ -58,7 +58,7 @@ export function LocationRowMenu({ row, open, onOpenChange, onOpen, onEdit, onSho
             <>
               <span className="ubicaciones__menu-separator" role="separator" />
               <button type="button" role="menuitem" className={row.active ? 'is-danger' : 'is-success'} onClick={run(onToggleActive)}>
-                <i className="pi pi-power-off" aria-hidden="true" /> {row.active ? 'Desactivar' : 'Activar'}
+                <i className="pi pi-power-off" aria-hidden="true" /> {row.active ? 'Anular' : 'Activar'}
               </button>
             </>
           )}

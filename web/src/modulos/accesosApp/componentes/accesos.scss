@@ -254,3 +254,22 @@ button.accesos__event {
   .accesos__cell-tag { grid-area: tag; text-align: right; }
   .accesos__cell-by { grid-area: by; color: $muted; font-size: 0.78rem; }
 }
+
+.accesos__online {
+  h3 { margin: 0 0 8px; font-size: 0.86rem; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    font-size: 0.82rem;
+  }
+  li i { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+  strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  span { flex-shrink: 0; color: $muted; }
+}

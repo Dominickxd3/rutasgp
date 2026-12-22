@@ -38,6 +38,7 @@ import type { TripRecord } from '../modulos/recorridos/tipos/trip.types';
 import type { MobileLiveResult } from '../modulos/celulares/servicios/mobile-devices.service';
 import { useClientGeofenceSync } from '../modulos/geocercas/hooks/useClientGeofenceSync';
 import { usePlantGeofenceSync } from '../modulos/geocercas/hooks/usePlantGeofenceSync';
+import { useGeocercasEnVivo } from '../modulos/geocercas/hooks/useGeocercasEnVivo';
 import { useMapStyles } from '../modulos/geocercas/hooks/useMapStyles';
 import { useGeofenceDraft } from '../modulos/geocercas/hooks/useGeofenceDraft';
 
@@ -317,6 +318,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ...item, name: appearance.name.trim(), color: appearance.color ?? undefined,
       purpose: item.sedeNombre ? 'sede' : appearance.purpose,
       clienteId: appearance.purpose === 'cliente' ? appearance.clienteId ?? null : null,
+      otros: appearance.purpose === 'cliente' ? appearance.otros : [],
       classification: appearance.purpose === 'cliente' ? appearance.classification ?? null : null,
       erpClassification: appearance.purpose === 'cliente' ? appearance.erpClassification ?? null : null,
     } : item));
@@ -341,9 +343,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [geofenceDraft.saved]);
 
   // Geocercas de clientes: se guardan en el servidor para los demás usuarios y los celulares
-  const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences, geofenceDraft.id);
+  const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences, geofenceDraft.id, geofenceDraft.rebase);
   // Geocercas de sede: se leen y guardan en dbo.GPS_Geocercas (salidas y retornos)
-  const plantGeofenceSync = usePlantGeofenceSync(geofences, setGeofences, geofenceDraft.id);
+  const plantGeofenceSync = usePlantGeofenceSync(geofences, setGeofences, geofenceDraft.id, geofenceDraft.rebase);
+  useGeocercasEnVivo(clientGeofenceSync, plantGeofenceSync, geofenceDraft);
   const mapStyles = useMapStyles();
 
   useEffect(() => {

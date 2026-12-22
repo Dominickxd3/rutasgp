@@ -83,3 +83,10 @@ export function fetchAccessAudit(before?: number): Promise<AccessAudit> {
 export function fetchEventHistory(id: number): Promise<AccessEvent[]> {
   return request<AccessEvent[]>(`/mobile/access-audit/${id}/history`);
 }
+
+/** Persona con la web abierta en este momento. */
+export interface ConnectedPerson { usuario: string; nombre: string; desde: string; pestanas: number }
+
+export function fetchConnected(): Promise<ConnectedPerson[]> {
+  return request<ConnectedPerson[]>('/cambios/conectados');
+}

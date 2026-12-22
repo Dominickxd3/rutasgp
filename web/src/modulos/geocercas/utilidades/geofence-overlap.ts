@@ -48,21 +48,22 @@ function centerOf(geometry: Geofence): LatLng {
   };
 }
 
-interface Registered { id: string; active: boolean; clienteId: number | null; geometry: Geofence }
+interface Registered { id: string; active: boolean; clienteId: number | null; otros?: Array<{ id: number }>; geometry: Geofence }
 
 /**
  * Geocercas ya creadas, activas o anuladas, del mismo cliente o en el mismo lugar que la que se
  * registra. Mismo lugar = el centro de una cae dentro de la otra: dos vecinas que solo se rozan no cuentan.
  */
 export function findRegistered<T extends Registered>(
-  target: { id: string | null; clienteId: number | null; geometry: Geofence | null; point: LatLng | null },
+  target: { id: string | null; clienteIds: number[]; geometry: Geofence | null; point: LatLng | null },
   others: T[],
 ): Array<{ location: T; sameClient: boolean; samePlace: boolean }> {
   const { geometry } = target;
   const center = geometry ? centerOf(geometry) : target.point;
   return others.flatMap((location) => {
     if (location.id === target.id) return [];
-    const sameClient = target.clienteId !== null && location.clienteId === target.clienteId;
+    const sameClient = [location.clienteId, ...(location.otros ?? []).map(({ id }) => id)]
+      .some((id) => id !== null && target.clienteIds.includes(id));
     const samePlace = center !== null && (geofenceContains(location.geometry, center)
       || (geometry !== null && geofenceContains(geometry, centerOf(location.geometry))));
     return sameClient || samePlace ? [{ location, sameClient, samePlace }] : [];

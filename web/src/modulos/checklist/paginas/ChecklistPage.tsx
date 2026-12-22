@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { useSearchParams } from 'react-router-dom';
 
 import { formatClock } from '../../celulares/utilidades/device-format';
@@ -24,6 +25,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 export function ChecklistPage() {
   const [day, setDay] = useState(() => todayInLima(Date.now()));
   const [version, setVersion] = useState(0);
+  useCambios(['checklist'], () => setVersion((current) => current + 1));
   const [data, setData] = useState<ChecklistList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

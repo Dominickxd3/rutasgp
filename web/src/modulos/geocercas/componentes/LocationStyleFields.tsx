@@ -12,6 +12,8 @@ interface Props {
   /** Cliente vinculado al ERP: su clasificación viene del ERP y no se edita aquí. */
   linked: boolean;
   erpClassification: CustomerClassification | null;
+  /** Varios clientes de tipos distintos en el mismo lugar. */
+  mixed?: boolean;
   classification: CustomerClassification | null;
   /** Color propio; null = automático. */
   color: string | null;
@@ -25,7 +27,7 @@ interface Props {
 const CLASSES: CustomerClassification[] = ['principal', 'directo', 'tercero'];
 
 /** Clasificación del cliente y color de la ubicación (automático por categoría o propio). */
-export function LocationStyleFields({ kind, linked, erpClassification, classification, color, styles, disabled, showColor, onChange }: Props) {
+export function LocationStyleFields({ kind, linked, erpClassification, mixed = false, classification, color, styles, disabled, showColor, onChange }: Props) {
   const [customOpen, setCustomOpen] = useState(color !== null);
   const effective = kind === 'cliente' ? (linked ? erpClassification : classification) : null;
   const category: MapStyleCategory = kind === 'sede' ? 'sede' : kind === 'zona' ? 'zona' : effective ?? 'sin_clasificar';
@@ -53,7 +55,8 @@ export function LocationStyleFields({ kind, linked, erpClassification, classific
           <small>
             {linked
               ? erpClassification
-                ? 'Viene del ERP (tipo de cliente). Para cambiarla, se cambia en el ERP.'
+                ? 'Se marca sola según el tipo de cliente del ERP.'
+                : mixed ? 'En este lugar hay clientes de distintos tipos: cada uno conserva el suyo.'
                 : 'En el ERP no figura como Principal, Directo ni Tercero: queda sin clasificar.'
               : 'Sin cliente del ERP: elige la clasificación a mano.'}
           </small>

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
+import { CambiosService, leerPestana } from '../../tiempoReal/tiempo-real.module';
 import { ClientGeofencesService } from '../servicios/client-geofences.service';
 import { ErpCustomersService } from '../servicios/erp-customers.service';
 import { LocationAuditService } from '../servicios/location-audit.service';
@@ -17,6 +18,7 @@ export class ClientGeofencesController {
     private readonly audit: LocationAuditService,
     private readonly activity: ZoneActivityService,
     private readonly erp: ErpCustomersService,
+    private readonly cambios: CambiosService,
   ) {}
 
   @Get()
@@ -45,8 +47,10 @@ export class ClientGeofencesController {
 
   @Post('import')
   @ApiOperation({ summary: 'Importar ubicaciones en bloque (todas o ninguna)' })
-  importMany(@Body() body: unknown, @Headers('x-usuario') user?: string) {
-    return this.service.importMany(parseImport(body), parseUserHeader(user));
+  async importMany(@Body() body: unknown, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    const result = await this.service.importMany(parseImport(body), parseUserHeader(user));
+    this.cambios.publicar({ tema: 'geocercas', accion: 'IMPORTAR', nombre: String(result.created), usuario: parseUserHeader(user), pestana: leerPestana(tab) });
+    return result;
   }
 
   @Get(':id/audit')
@@ -66,14 +70,17 @@ export class ClientGeofencesController {
   @Put(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Crear, actualizar o reactivar una ubicación' })
-  async upsert(@Param('id') id: string, @Body() body: unknown, @Headers('x-usuario') user?: string) {
-    await this.service.upsert(parseGeofenceId(id), parseClientGeofence(body), parseUserHeader(user));
+  async upsert(@Param('id') id: string, @Body() body: unknown, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    const input = parseClientGeofence(body);
+    const accion = await this.service.upsert(parseGeofenceId(id), input, parseUserHeader(user));
+    if (accion) this.cambios.publicar({ tema: 'geocercas', accion, id, nombre: input.name, usuario: parseUserHeader(user), pestana: leerPestana(tab) });
   }
 
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Desactivar una ubicación (no se borra)' })
-  async remove(@Param('id') id: string, @Headers('x-usuario') user?: string) {
-    await this.service.remove(parseGeofenceId(id), parseUserHeader(user));
+  async remove(@Param('id') id: string, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    const nombre = await this.service.remove(parseGeofenceId(id), parseUserHeader(user));
+    if (nombre) this.cambios.publicar({ tema: 'geocercas', accion: 'DESACTIVAR', id, nombre, usuario: parseUserHeader(user), pestana: leerPestana(tab) });
   }
 }

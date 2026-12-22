@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
+import { CLASSIFICATION_LABEL } from '../configuracion/map-styles.config';
 import { limaToday, useLocationDetail } from '../hooks/useLocationDetail';
 import type { AuditEntry, LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
@@ -8,7 +9,7 @@ import { LocationActivity } from './LocationActivity';
 import './ubicacion-ficha.scss';
 
 const AUDIT_LABEL: Record<AuditEntry['action'], string> = {
-  CREAR: 'Creada', MODIFICAR: 'Modificada', ACTIVAR: 'Activada', DESACTIVAR: 'Desactivada', IMPORTAR: 'Importada',
+  CREAR: 'Creada', MODIFICAR: 'Modificada', ACTIVAR: 'Activada', DESACTIVAR: 'Anulada', IMPORTAR: 'Importada',
 };
 
 type Tab = 'general' | 'vehiculos' | 'actividad';
@@ -74,7 +75,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
         <h2 id="ficha-titulo"><i className="ubicacion-ficha__swatch" aria-hidden="true" />{row.name}</h2>
         <p>{row.subtitle}</p>
         <p className="ubicacion-ficha__meta">
-          <span className={`ubicaciones__status ${row.active ? 'is-on' : 'is-off'}`}>{row.active ? 'Activa' : 'Inactiva'}</span>
+          <span className={`ubicaciones__status ${row.active ? 'is-on' : 'is-off'}`}>{row.active ? 'Activa' : 'Anulada'}</span>
           <span aria-hidden="true">·</span> {KIND_LABEL[row.kind]}
         </p>
       </header>
@@ -95,7 +96,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
           Se superpone con {overlaps.map((other) => other.name).join(', ')}. Un vehículo dentro contará en ambas.
         </p>
       )}
-      {!row.active && <p className="ubicacion-ficha__note">Desactivada: no se dibuja en el mapa ni la reciben los celulares.</p>}
+      {!row.active && <p className="ubicacion-ficha__note">Anulada: no se dibuja en el mapa ni la reciben los celulares.</p>}
 
       <div className="ubicacion-ficha__tabs" role="tablist" aria-label="Secciones de la ubicación" onKeyDown={onTabKey}>
         {tabs.map((item) => (
@@ -118,6 +119,19 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
                 : <div><dt>Vértices</dt><dd>{row.geometry.vertices.length}</dd></div>}
               {row.updatedAt && <div><dt>Última modificación</dt><dd>{dateTime(row.updatedAt)}</dd></div>}
             </dl>
+            {row.otros.length > 0 && (
+              <>
+                <h3>Clientes en este lugar ({row.otros.length + 1})</h3>
+                <ul className="geo-place-customers">
+                  {[{ id: row.clienteId ?? 0, name: row.customerName ?? row.name, classification: row.erpClassification, annulled: row.customerAnnulled }, ...row.otros].map((customer) => (
+                    <li key={customer.id}><strong>{customer.name}</strong>
+                      <small className={customer.annulled ? 'is-void' : undefined}>
+                        {customer.annulled ? 'Anulado en el ERP' : customer.classification ? CLASSIFICATION_LABEL[customer.classification] : 'Sin clasificar'}
+                      </small></li>
+                  ))}
+                </ul>
+              </>
+            )}
             {row.kind === 'sede' && (
               <p className="ubicacion-ficha__note">
                 {row.editable
@@ -159,7 +173,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
           <div className="ubicacion-ficha__panel-body">
             <h3>{row.active ? `${vehicles(row.vehiclesInside)} dentro ahora` : 'Sin ocupación'}</h3>
             {!row.active ? (
-              <p className="ubicacion-ficha__muted">Las ubicaciones desactivadas no cuentan vehículos.</p>
+              <p className="ubicacion-ficha__muted">Las ubicaciones anuladas no cuentan vehículos.</p>
             ) : row.platesInside.length === 0 ? (
               <p className="ubicacion-ficha__muted">Ningún camión está dentro en este momento.</p>
             ) : (
@@ -184,7 +198,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
             <i className="pi pi-pencil" aria-hidden="true" /> Editar datos y forma
           </button>
           <button type="button" className={`ubicaciones__tool ${row.active ? 'is-danger' : ''}`} onClick={onToggleActive}>
-            <i className={row.active ? 'pi pi-eye-slash' : 'pi pi-eye'} aria-hidden="true" /> {row.active ? 'Desactivar' : 'Activar'}
+            <i className={row.active ? 'pi pi-eye-slash' : 'pi pi-eye'} aria-hidden="true" /> {row.active ? 'Anular' : 'Activar'}
           </button>
         </div>
       )}

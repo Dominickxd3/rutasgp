@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import { AccessAccounts } from '../componentes/AccessAccounts';
 import { AccessAuditList } from '../componentes/AccessAuditList';
+import { ConnectedPeople } from '../componentes/ConnectedPeople';
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { loadAccounts, useAccessAccounts } from '../hooks/access-accounts.store';
 import { useAccessAudit } from '../hooks/useAccessAudit';
 import type { GoogleAccountStatus } from '../servicios/access.service';
@@ -20,6 +22,7 @@ const tabs: Array<{ view: View; label: string; empty: string }> = [
 export function AccessPage() {
   const { accounts, loading, loaded, error } = useAccessAccounts();
   const audit = useAccessAudit();
+  useCambios(['accesos', 'celulares'], () => void audit.reload());
   const [view, setView] = useState<View>('PENDIENTE');
   const [query, setQuery] = useState('');
   const count = (status: GoogleAccountStatus) => accounts.filter((account) => account.status === status).length;
@@ -57,6 +60,8 @@ export function AccessPage() {
             </button>
           ))}
         </div>
+
+        <ConnectedPeople />
 
         <div className="celulares__tabs" role="tablist" aria-label="Accesos">
           {tabs.map((tab) => (

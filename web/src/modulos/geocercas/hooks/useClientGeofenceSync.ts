@@ -11,6 +11,7 @@ import {
 } from '../servicios/client-geofences.service';
 import { fetchLocationsDirectory } from '../servicios/locations.service';
 import type { DirectoryResponse } from '../tipos/location.types';
+import { mezclarGeocercas } from '../utilidades/recarga-geocercas';
 
 const SAVE_DELAY_MS = 1_000;
 
@@ -27,7 +28,11 @@ export function useClientGeofenceSync(
   setGeofences: Dispatch<SetStateAction<GeofenceRecord[]>>,
   /** Geocerca abierta en el editor (borrador): no se guarda hasta «Guardar cambios». */
   heldId: string | null = null,
+  /** La que está abierta la guardó otra persona. */
+  rebase?: (record: GeofenceRecord) => void,
 ) {
+  const heldRef = useRef(heldId);
+  heldRef.current = heldId;
   const [status, setStatus] = useState<ClientGeofenceSyncStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const loaded = useRef(false);
@@ -36,6 +41,8 @@ export function useClientGeofenceSync(
   const timers = useRef(new Map<string, number>());
   /** Guardados que aún no responde el servidor. */
   const inFlight = useRef(new Map<string, Promise<void>>());
+  /** Cuándo se guardó aquí cada una: una lista pedida antes todavía no la trae. */
+  const savedAt = useRef(new Map<string, number>());
   /** Directorio completo (con las desactivadas); lo usa la pantalla de ubicaciones. */
   const [directory, setDirectory] = useState<DirectoryResponse | null>(null);
   /** Con el script 029, las zonas operativas también se guardan en el servidor. */
@@ -68,6 +75,7 @@ export function useClientGeofenceSync(
   // Carga inicial y recargas (tras importar o reactivar)
   useEffect(() => {
     let cancelled = false;
+    const askedAt = performance.now();
     Promise.all([fetchClientGeofences(), fetchLocationsDirectory().catch(() => null)])
       .then(([list, nextDirectory]) => {
         if (cancelled) return;
@@ -77,16 +85,21 @@ export function useClientGeofenceSync(
         const isServer = (record: GeofenceRecord) => isClientRecord(record, zonesOnServer.current);
         const server = list.map(toClientRecord);
         const serverIds = new Set(server.map((record) => record.id));
-        server.forEach((record) => synced.current.set(record.id, clientRecordKey(record)));
-        setGeofences((current) => [
-          ...current.filter((record) => !isServer(record) && !serverIds.has(record.id)),
-          ...server,
-          // Solo en este navegador: se suben en el siguiente paso (si no es una desactivada)
-          ...current.filter((record) => isServer(record) && !serverIds.has(record.id)
-            && !nextDirectory?.locations.some((location) => location.id === record.id)),
-        ]);
+        const saving = new Set([...timers.current.keys(), ...inFlight.current.keys(),
+          ...[...savedAt.current].filter(([, at]) => at >= askedAt).map(([id]) => id)]);
+        const retenidas = new Set(heldRef.current ? [...saving, heldRef.current] : saving);
+        const conocidas = new Set(synced.current.keys());
+        for (const record of server) {
+          if (saving.has(record.id)) continue;
+          synced.current.set(record.id, clientRecordKey(record));
+          if (record.id === heldRef.current) rebase?.(record);
+        }
+        // Las que anuló otra persona ya no se siguen: así no se pide anularlas otra vez
+        for (const id of conocidas) if (!serverIds.has(id) && !retenidas.has(id)) synced.current.delete(id);
+        const registradas = new Set(nextDirectory?.locations.map((location) => location.id));
+        setGeofences((actuales) => mezclarGeocercas({ actuales, servidor: server, retenidas, conocidas, registradas, esDelServidor: isServer }));
         loaded.current = true;
-        setStatus('saved');
+        if (!timers.current.size && !inFlight.current.size) setStatus('saved');
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -94,7 +107,7 @@ export function useClientGeofenceSync(
         setStatus('error');
       });
     return () => { cancelled = true; };
-  }, [setGeofences, reloadToken]);
+  }, [setGeofences, reloadToken, rebase]);
 
   // Guardar cambios
   useEffect(() => {
@@ -117,6 +130,7 @@ export function useClientGeofenceSync(
             // La lista ya la muestra como guardada en el servidor, no como propia de este navegador
             if (!synced.current.has(id)) refreshDirectory();
             synced.current.set(id, key);
+            savedAt.current.set(id, performance.now());
             setError(null);
             if (timers.current.size === 0) setStatus('saved');
           })

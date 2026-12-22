@@ -21,7 +21,7 @@ test('une sedes, clientes del servidor y zonas del navegador, con camiones dentr
   const rows = buildLocations([plant, zone], directory, units);
   assert.deepEqual(rows.map((r) => r.id), ['g1', 'c1', 'z1', 'c2']);
   assert.deepEqual(rows[0].platesInside, ['AFT-758']); // el celular no cuenta
-  assert.equal(rows[1].subtitle, 'BODEGA ÑAÑA SAC · 1520');
+  assert.equal(rows[1].subtitle, 'BODEGA ÑAÑA SAC');
   assert.equal(rows[2].storage, 'navegador');
   assert.equal(rows[3].active, false);
   assert.equal(locationCounts(rows).inPlant, 1);
@@ -32,7 +32,7 @@ test('une sedes, clientes del servidor y zonas del navegador, con camiones dentr
 test('exporta con separador ; y coma decimal, y lee el CSV de vuelta', () => {
   const csv = locationsToCsv(buildLocations([plant], directory, units));
   assert.ok(csv.startsWith('\uFEFFUbicación;Tipo'));
-  assert.match(csv, /Bodega Ñaña;Cliente;BODEGA ÑAÑA SAC · 1520;1520;Activa;Círculo;-12,050000;-77,050000;60/);
+  assert.match(csv, /Bodega Ñaña;Cliente;BODEGA ÑAÑA SAC;1520;Activa;Círculo;-12,050000;-77,050000;60/);
   const parsed = parseLocationsCsv('nombre;latitud;longitud;radio_m;cliente_erp\n"Bodega; Sur";-12,05;-77,05;;1520\nSin coords;;;;\n', 80, 'zona');
   assert.deepEqual(parsed.rows, [{ line: 2, name: 'Bodega; Sur', latitude: -12.05, longitude: -77.05, radius: 80, clienteId: 1520 }]);
   assert.deepEqual(parsed.errors, ['Línea 3: coordenadas no válidas.']);

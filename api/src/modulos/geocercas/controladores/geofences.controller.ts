@@ -14,7 +14,8 @@ import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { GeofenceDetectionService } from '../servicios/geofence-detection.service';
 import { PlantMovementsService } from '../servicios/plant-movements.service';
 import { GeofencesService } from '../servicios/geofences.service';
-import { PlantGeofenceAdminService } from '../servicios/plant-geofence-admin.service';
+import { PlantGeofenceAdminService, type ManagedPlantGeofence } from '../servicios/plant-geofence-admin.service';
+import { CambiosService, leerPestana, type AccionCambio } from '../../tiempoReal/tiempo-real.module';
 import { parsePlantGeofence } from '../validaciones/plant-geofence.validation';
 import { parseUserHeader } from '../../geocercasClientes/validaciones/locations.validation';
 
@@ -45,6 +46,7 @@ export class GeofencesController {
     private readonly detection: GeofenceDetectionService,
     private readonly movements: PlantMovementsService,
     private readonly admin: PlantGeofenceAdminService,
+    private readonly cambios: CambiosService,
   ) {}
 
   @Get('sedes')
@@ -61,20 +63,27 @@ export class GeofencesController {
 
   @Post('manage')
   @ApiOperation({ summary: 'Crea una geocerca de sede (se guarda como polígono)' })
-  create(@Body() body: unknown, @Headers('x-usuario') user?: string) {
-    return this.admin.create(parsePlantGeofence(body), parseUserHeader(user));
+  async create(@Body() body: unknown, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    return this.avisar('CREAR', await this.admin.create(parsePlantGeofence(body), parseUserHeader(user)), user, tab);
   }
 
   @Put('manage/:id')
   @ApiOperation({ summary: 'Modifica una geocerca de sede' })
-  update(@Param('id') id: string, @Body() body: unknown, @Headers('x-usuario') user?: string) {
-    return this.admin.update(id, parsePlantGeofence(body), parseUserHeader(user));
+  async update(@Param('id') id: string, @Body() body: unknown, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    return this.avisar('MODIFICAR', await this.admin.update(id, parsePlantGeofence(body), parseUserHeader(user)), user, tab);
   }
 
   @Put('manage/:id/active')
   @ApiOperation({ summary: 'Activa o desactiva una geocerca de sede (no se borra)' })
-  setActive(@Param('id') id: string, @Body() body: { active?: unknown }, @Headers('x-usuario') user?: string) {
-    return this.admin.setActive(id, body?.active === true, parseUserHeader(user));
+  async setActive(@Param('id') id: string, @Body() body: { active?: unknown }, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {
+    const active = body?.active === true;
+    return this.avisar(active ? 'ACTIVAR' : 'DESACTIVAR', await this.admin.setActive(id, active, parseUserHeader(user)), user, tab);
+  }
+
+  /** Las demás webs abiertas reciben el cambio al momento. */
+  private avisar(accion: AccionCambio, sede: ManagedPlantGeofence, user?: string, tab?: string): ManagedPlantGeofence {
+    this.cambios.publicar({ tema: 'sedes', accion, id: sede.id, nombre: sede.name, usuario: parseUserHeader(user), pestana: leerPestana(tab) });
+    return sede;
   }
 
   @Get()

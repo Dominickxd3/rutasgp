@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { askConfirmation, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
+import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import {
   assignMobileDevice, fetchAssignableVehicles, fetchMobileDevices, releaseAccountLink, setMobileDeviceActive,
   setMobileDeviceIdentity, type AssignableVehicle, type MobileDevice, type MobileDeviceIdentity,
@@ -37,6 +38,7 @@ export function useMobileDevices() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useCambios(['celulares', 'accesos'], () => { if (!savingRef.current) void load(); });
 
   useEffect(() => {
     let cancelled = false;

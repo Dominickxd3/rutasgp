@@ -12,6 +12,8 @@ export interface LocationSchema {
   zones: boolean;
   /** Existe la columna clasificacion (script 030): clientes sin ERP con clasificación manual. */
   classification: boolean;
+  /** Existe dbo.GPS_GeocercaOtrosClientes (script 038): varios clientes en una geocerca. */
+  shared: boolean;
 }
 
 /**
@@ -27,12 +29,14 @@ export class LocationSchemaService {
   async get(): Promise<LocationSchema> {
     if (this.cached && Date.now() - this.cached.at < RECHECK_MS) return this.cached.value;
     const pool = await this.database.pool;
-    const row = (await pool.request().query<{ audit: number; zones: number; classification: number }>(`
+    const row = (await pool.request().query<{ audit: number; zones: number; classification: number; shared: number }>(`
       SELECT CASE WHEN OBJECT_ID(N'dbo.GPS_GeocercasAuditoria', N'U') IS NULL THEN 0 ELSE 1 END AS audit,
              CASE WHEN COL_LENGTH(N'dbo.GPS_GeocercasCliente', N'tipo_ubicacion') IS NULL THEN 0 ELSE 1 END AS zones,
-             CASE WHEN COL_LENGTH(N'dbo.GPS_GeocercasCliente', N'clasificacion') IS NULL THEN 0 ELSE 1 END AS classification;
+             CASE WHEN COL_LENGTH(N'dbo.GPS_GeocercasCliente', N'clasificacion') IS NULL THEN 0 ELSE 1 END AS classification,
+             CASE WHEN OBJECT_ID(N'dbo.GPS_GeocercaOtrosClientes', N'U') IS NULL THEN 0 ELSE 1 END AS shared;
     `)).recordset[0];
-    const value = { audit: row?.audit === 1, zones: row?.zones === 1, classification: row?.classification === 1 };
+    const value = { audit: row?.audit === 1, zones: row?.zones === 1, classification: row?.classification === 1,
+      shared: row?.shared === 1 };
     this.cached = { value, at: Date.now() };
     return value;
   }

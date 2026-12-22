@@ -1,5 +1,5 @@
 import type { CustomerClassification, MapStyleCategory } from '../configuracion/map-styles.config';
-import type { Geofence } from './geofence.types';
+import type { Geofence, PlaceCustomer } from './geofence.types';
 
 /** Tipo de ubicación del directorio. */
 export type LocationKind = 'sede' | 'cliente' | 'zona';
@@ -13,6 +13,8 @@ export interface DirectoryLocationDto {
   clienteId: number | null;
   classification?: CustomerClassification | null;
   erpClassification?: CustomerClassification | null;
+  otherCustomers?: PlaceCustomer[];
+  customerAnnulled?: boolean;
   geometry: Geofence;
   active: boolean;
   createdAt: string;
@@ -25,6 +27,8 @@ export interface DirectoryResponse {
   audit: boolean;
   /** Las zonas operativas se guardan en el servidor (script 029). */
   zones: boolean;
+  /** Una geocerca puede tener varios clientes (script 038). */
+  shared?: boolean;
   /** Nombre en el ERP de cada cliente vinculado. */
   customers: Record<string, string>;
 }
@@ -37,6 +41,11 @@ export interface LocationRow {
   /** Sede, cliente del ERP o texto gris si no hay. */
   subtitle: string;
   clienteId: number | null;
+  /** Nombre del cliente principal en el ERP. */
+  customerName: string | null;
+  customerAnnulled: boolean;
+  /** Los demás clientes del mismo lugar. */
+  otros: PlaceCustomer[];
   active: boolean;
   geometry: Geofence;
   /** Color en el mapa: el propio o el de su categoría. */

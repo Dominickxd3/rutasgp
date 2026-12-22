@@ -80,7 +80,7 @@ async function bootstrap(): Promise<void> {
       .map((origin) => origin.trim())
       .filter(Boolean),
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['x-api-key', 'x-usuario', 'authorization', 'content-type', 'accept'],
+    allowedHeaders: ['x-api-key', 'x-usuario', 'x-pestana', 'authorization', 'content-type', 'accept'],
   });
   app.enableShutdownHooks();
   // Copia iniciada por el balanceador: si este termina, la copia también.

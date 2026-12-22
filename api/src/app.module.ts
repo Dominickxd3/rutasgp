@@ -22,6 +22,7 @@ import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-positio
 import { MobileDeviceModule } from './modulos/dispositivosMoviles/mobile-device.module';
 import { ClientGeofencesModule } from './modulos/geocercasClientes/client-geofences.module';
 import { NotificationsModule } from './modulos/notificaciones/notifications.module';
+import { TiempoRealModule } from './modulos/tiempoReal/tiempo-real.module';
 import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
 
 @Module({
@@ -62,6 +63,7 @@ import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
     MapsModule,
     NotificationsModule,
     PredictionsModule,
+    TiempoRealModule,
   ],
   controllers: [HealthController],
   providers: [

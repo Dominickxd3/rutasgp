@@ -255,3 +255,23 @@ $red: #dc2626;
   .is-void { background: #fee2e2; color: #991b1b; }
   button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 }
+
+// ---- Varios clientes en un mismo lugar ----
+.geo-others,
+.geo-place-customers {
+  display: grid;
+  gap: 8px;
+  strong { font-size: 0.84rem; font-weight: 600; overflow-wrap: anywhere; }
+  small { display: block; color: $muted; font-size: 0.76rem; }
+  .is-void { color: #991b1b; }
+}
+.geo-others {
+  ul { display: grid; gap: 6px; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+  li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 6px 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; }
+  li button { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: $muted; cursor: pointer; }
+  li button:hover { background: #f1f5f9; }
+  > button { justify-self: start; }
+  .p-autocomplete { width: 100%; }
+  .p-autocomplete input { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 0.86rem; }
+}
+.geo-place-customers { margin: 0; padding: 0; list-style: none; }

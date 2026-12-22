@@ -24,7 +24,11 @@ export function usePlantGeofenceSync(
   setGeofences: Dispatch<SetStateAction<GeofenceRecord[]>>,
   /** Geocerca abierta en el editor (borrador): no se guarda hasta «Guardar cambios». */
   heldId: string | null = null,
+  /** La que está abierta la guardó otra persona. */
+  rebase?: (record: GeofenceRecord) => void,
 ) {
+  const heldRef = useRef(heldId);
+  heldRef.current = heldId;
   const [status, setStatus] = useState<PlantGeofenceSyncStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   /** Todas las de sede del servidor, activas e inactivas (directorio de ubicaciones). */
@@ -41,16 +45,23 @@ export function usePlantGeofenceSync(
       .then((list) => {
         if (cancelled) return;
         setPlants(list);
+        const active = list.filter((item) => item.active).map((item) => toPlantRecord(item));
+        const saving = new Set(timers.current.keys());
+        for (const record of active) {
+          if (saving.has(record.id)) continue;
+          synced.current.set(record.id, plantRecordKey(record));
+          if (record.id === heldRef.current) rebase?.(record);
+        }
+        const held = heldRef.current;
         setGeofences((current) => {
-          const active = list.filter((item) => item.active).map((item) => toPlantRecord(item));
-          active.forEach((record) => synced.current.set(record.id, plantRecordKey(record)));
           const plantIds = new Set(list.map((item) => item.id));
           // Las de sede del navegador que ya no existen o están inactivas en el servidor se quitan
-          return [...active, ...current.filter((record) => !record.sedeNombre && !plantIds.has(record.id))];
+          return [...active.map((record) => (record.id === held || saving.has(record.id)
+            ? current.find((item) => item.id === record.id) ?? record : record)), ...current.filter((record) => !record.sedeNombre && !plantIds.has(record.id))];
         });
         loaded.current = true;
         setError(null);
-        setStatus('saved');
+        if (!timers.current.size) setStatus('saved');
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -58,7 +69,7 @@ export function usePlantGeofenceSync(
         setStatus('error');
       });
     return () => { cancelled = true; };
-  }, [setGeofences, reloadToken]);
+  }, [setGeofences, reloadToken, rebase]);
 
   // Guardar cambios de nombre o forma
   useEffect(() => {

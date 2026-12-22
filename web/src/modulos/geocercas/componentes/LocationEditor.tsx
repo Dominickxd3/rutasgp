@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 
 import { askConfirmation } from '../../../compartido/alertas/alerts.store';
 import { MAX_GEOFENCE_RADIUS, MIN_GEOFENCE_RADIUS } from '../../../utilidades/geo';
 import { CATEGORY_ICON, type MapStyles } from '../configuracion/map-styles.config';
-import { customerDetail, searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
-import type { GeofenceAppearance, GeofenceShape } from '../tipos/geofence.types';
+import type { ErpCustomer } from '../servicios/client-geofences.service';
+import type { GeofenceAppearance, GeofenceShape, PlaceCustomer } from '../tipos/geofence.types';
 import type { LocationRow } from '../tipos/location.types';
+import { clasificacionComun } from '../utilidades/clientes-lugar';
 import { findOverlaps, findRegistered } from '../utilidades/geofence-overlap';
 import type { PlacePin } from '../tipos/locations-map.types';
 import type { PlaceResult } from '../servicios/place-search.service';
 import type { ShapeMode } from '../utilidades/shape-mode';
 import { LocationStyleFields } from './LocationStyleFields';
+import { customerOption, PlaceCustomers, useCustomerSearch } from './PlaceCustomers';
 import { PlaceSearch } from './PlaceSearch';
 import { ShapeTools, shapeHelp } from './ShapeTools';
 import './nueva-geocerca.scss';
@@ -23,6 +25,8 @@ interface Props {
   placing: GeofenceShape | null;
   /** Las zonas operativas solo se guardan en el servidor con el script 029. */
   zonesOnServer: boolean;
+  /** Se pueden guardar varios clientes en una geocerca (script 038). */
+  shared: boolean;
   syncText: string;
   /** Colores por categoría (Estilos del mapa). */
   styles: MapStyles;
@@ -37,7 +41,8 @@ interface Props {
   onCancelPlacement: () => void;
   onSave: (appearance: GeofenceAppearance) => void;
   onRadiusChange: (radius: number) => void;
-  onBack: () => void;
+  /** `discarded`: tenía cambios que no se guardaron. */
+  onBack: (discarded: boolean) => void;
   /** Lleva el mapa a un lugar encontrado en Google. */
   onGoToPlace: (place: PlaceResult) => void;
   /** Lugar buscado, marcado en rojo en el mapa. */
@@ -54,29 +59,32 @@ interface Props {
 
 /** Alta y edición de una geocerca: dirección, tipo, datos y forma sobre el mapa. */
 export function LocationEditor({
-  row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
+  row, rows, placing, zonesOnServer, shared, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
   onGoToPlace, place, onClearPlace, onAdjustPlace, onResetPlace, onEditSede, onOpenRegistered,
 }: Props) {
   const [initial] = useState<GeofenceAppearance>(() => ({
     name: row?.name ?? '', purpose: row?.kind === 'zona' ? 'zona' : 'cliente',
-    color: row?.colorOverride ?? null, clienteId: row?.clienteId ?? null,
+    color: row?.colorOverride ?? null, clienteId: row?.clienteId ?? null, otros: row?.otros ?? [],
     classification: row?.classification ?? null, erpClassification: row?.erpClassification ?? null,
   }));
   const [value, setValue] = useState<GeofenceAppearance>(initial);
-  const [suggestions, setSuggestions] = useState<ErpCustomer[]>([]);
+  const { suggestions, search } = useCustomerSearch();
+  /** Con un solo cliente su nombre es el de la geocerca; un lugar con varios tiene el suyo. */
+  const [customerName, setCustomerName] = useState(row?.otros.length ? row.customerName ?? '' : row?.name ?? '');
   /** Eligió «Sede» en una geocerca nueva. */
   const [sedeChosen, setSedeChosen] = useState(false);
-  const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), []);
 
   // Sede: solo nombre y forma (dbo.GPS_Geocercas); no tiene cliente ni tipo que elegir
   const isSede = row?.kind === 'sede';
   const isClient = !isSede && !sedeChosen && value.purpose === 'cliente';
   // Regla del negocio: la geocerca de un cliente siempre lleva su cliente del ERP
   const linked = !isClient || Boolean(value.clienteId);
+  const otros = value.otros ?? [];
+  const several = isClient && otros.length > 0;
+  const common = clasificacionComun(value.erpClassification ?? null, otros);
   const valid = value.name.trim().length > 0 && linked;
   const registered = isSede || sedeChosen ? [] : findRegistered(
-    { id: row?.id ?? null, clienteId: isClient ? value.clienteId ?? null : null, geometry: row?.geometry ?? null, point: place },
+    { id: row?.id ?? null, clienteIds: isClient && value.clienteId ? [value.clienteId, ...otros.map((item) => item.id)] : [], geometry: row?.geometry ?? null, point: place },
     rows.filter((item) => item.kind !== 'sede'));
   // El mismo cliente en el mismo lugar es la misma geocerca: no se crea dos veces
   const repeated = (!row || isNew) && registered.some((item) => item.sameClient && item.samePlace);
@@ -90,7 +98,7 @@ export function LocationEditor({
       title: isNew ? '¿Descartar la ubicación nueva?' : '¿Descartar los cambios?',
       text: isNew ? 'Todavía no se guardó.' : 'La geocerca vuelve a como estaba.',
     }))) return;
-    onBack();
+    onBack(Boolean(row) && dirty);
   };
   const openRegistered = async (target: LocationRow) => {
     if (row && dirty && !(await askConfirmation({ danger: true, title: '¿Salir sin guardar?', confirmLabel: 'Sí, salir',
@@ -103,17 +111,14 @@ export function LocationEditor({
   };
   const sedes = rows.filter((item) => item.kind === 'sede' && item.active);
 
-  const pickCustomer = (customer: ErpCustomer) => update({
-    name: customer.name.slice(0, 120), clienteId: customer.id, erpClassification: customer.classification ?? null,
-  });
-
-  const search = (query: string) => {
-    abort.current?.abort();
-    const controller = new AbortController();
-    abort.current = controller;
-    searchErpCustomers(query, controller.signal).then(setSuggestions)
-      .catch(() => { if (!controller.signal.aborted) setSuggestions([]); });
+  const pickCustomer = (customer: ErpCustomer) => {
+    const name = customer.name.slice(0, 120);
+    setCustomerName(name);
+    update({ clienteId: customer.id, erpClassification: customer.classification ?? null,
+      otros: otros.filter((item) => item.id !== customer.id), ...(several ? {} : { name }) });
   };
+  const changeOthers = (next: PlaceCustomer[]) => update({ otros: next,
+    ...(!next.length ? { name: customerName } : several ? {} : { name: place?.name.slice(0, 120) ?? '' }) });
 
   return (
     <section className="ubicacion-ficha ubicacion-editor" aria-labelledby="editor-titulo">
@@ -159,7 +164,7 @@ export function LocationEditor({
         <legend>Tipo de ubicación</legend>
         <div className="geo-options">
           <button type="button" className="geo-option" aria-pressed={isClient}
-            onClick={() => { setSedeChosen(false); update({ purpose: 'cliente', ...(value.clienteId ? {} : { name: '' }) }); }}>
+            onClick={() => { setSedeChosen(false); update({ purpose: 'cliente', ...(value.clienteId ? {} : { name: customerName }) }); }}>
             <i className={CATEGORY_ICON.sin_clasificar} aria-hidden="true" /> Cliente
           </button>
           {!row && (
@@ -168,7 +173,7 @@ export function LocationEditor({
             </button>
           )}
           <button type="button" className="geo-option" aria-pressed={!isClient && !sedeChosen}
-            onClick={() => { setSedeChosen(false); update({ purpose: 'zona', clienteId: null, classification: null }); }}>
+            onClick={() => { setSedeChosen(false); setCustomerName(''); update({ purpose: 'zona', clienteId: null, classification: null, erpClassification: null, otros: [] }); }}>
             <i className={CATEGORY_ICON.zona} aria-hidden="true" /> Zona
           </button>
         </div>
@@ -192,26 +197,37 @@ export function LocationEditor({
       {/* Un solo campo: lo que se elige del ERP es el nombre que se muestra */}
       {isClient ? (
         <label className="ubicacion-editor__field" htmlFor="editor-nombre">Cliente
-          <AutoComplete inputId="editor-nombre" value={value.name} suggestions={suggestions} field="name" delay={300}
+          <AutoComplete inputId="editor-nombre" value={customerName} suggestions={suggestions} field="name" delay={300}
             minLength={3} maxLength={120} disabled={placing !== null} placeholder="Buscar por nombre, código o RUC…"
             showEmptyMessage emptyMessage="No está en el ERP. Regístralo ahí para crear su geocerca."
-            itemTemplate={(customer: ErpCustomer) => (
-              <span className="geo-customer"><strong>{customer.name}</strong><small>{customerDetail(customer)}</small></span>
-            )}
+            itemTemplate={customerOption}
             completeMethod={(event) => search(event.query)}
             onChange={(event) => {
               const next = event.value as string | ErpCustomer | null;
               if (next && typeof next === 'object') pickCustomer(next);
               // Al escribir otro nombre deja de estar vinculado al cliente anterior
-              else update({ name: next ?? '', clienteId: null, erpClassification: null });
+              else {
+                setCustomerName(next ?? '');
+                update({ clienteId: null, erpClassification: null, ...(several ? {} : { name: next ?? '' }) });
+              }
             }} />
-          {value.clienteId ? <small>Vinculado al cliente ERP {value.clienteId}</small>
-            : <small className="geo-required" role="status">Obligatorio: busca al cliente y elígelo de la lista.</small>}
+          {!value.clienteId && <small className="geo-required" role="status">Obligatorio: busca al cliente y elígelo de la lista.</small>}
         </label>
       ) : (
         <label className="ubicacion-editor__field" htmlFor="editor-nombre">Nombre
           <input id="editor-nombre" value={value.name} maxLength={120} disabled={placing !== null}
             placeholder="Ej. Cochera Ate" onChange={(event) => update({ name: event.target.value })} />
+        </label>
+      )}
+
+      {isClient && value.clienteId && (shared || several) && (
+        <PlaceCustomers mainId={value.clienteId} customers={otros} disabled={placing !== null} onChange={changeOthers} />
+      )}
+      {several && (
+        <label className="ubicacion-editor__field" htmlFor="editor-lugar">Nombre del lugar
+          <input id="editor-lugar" value={value.name} maxLength={120} disabled={placing !== null}
+            placeholder="Ej. Mercado Chosica" onChange={(event) => update({ name: event.target.value })} />
+          {!value.name.trim() && <small className="geo-required" role="status">Obligatorio: así se verá en el mapa.</small>}
         </label>
       )}
 
@@ -228,11 +244,13 @@ export function LocationEditor({
             ))}
           </ul>
           {repeated && <p>No hace falta crear otra: abre su ficha para editarla{registered.some((item) => item.sameClient && item.samePlace && !item.location.active) && ' o volver a activarla'}.</p>}
+          {shared && !repeated && registered.some((item) => item.samePlace && !item.sameClient && item.location.active && item.location.kind === 'cliente')
+            && <p>Si es el mismo local o mercado, abre su ficha y agrega ahí a este cliente.</p>}
         </div>
       )}
 
       {linked && <LocationStyleFields kind={isSede ? 'sede' : isClient ? 'cliente' : 'zona'} linked={Boolean(value.clienteId)}
-        erpClassification={value.erpClassification ?? null} classification={value.classification ?? null}
+        erpClassification={common} mixed={several && common === null} classification={value.classification ?? null}
         color={value.color} styles={styles} disabled={placing !== null} showColor={row !== null && !isNew}
         onChange={(change) => update(change)} />}
 
@@ -252,7 +270,7 @@ export function LocationEditor({
           disabled={row ? mode === null : !valid || repeated || placing !== null} />
         {row ? <small role="status">{shapeHelp(mode)} Arrastra el centro para moverla entera.</small>
           : repeated ? null
-            : !valid ? <small>{isClient ? 'Elige primero al cliente para habilitar las formas.' : 'Busca una dirección o escribe el nombre para habilitar las formas.'}</small>
+            : !valid ? <small>{several && value.clienteId ? 'Escribe el nombre del lugar para habilitar las formas.' : isClient ? 'Elige primero al cliente para habilitar las formas.' : 'Busca una dirección o escribe el nombre para habilitar las formas.'}</small>
             : !placing && <small>{place ? 'Rectángulo y círculo se dibujan alrededor del marcador rojo.' : 'Elige una forma y toca el mapa.'}</small>}
         {placing && (
           <p className="ubicacion-editor__placing" role="status">

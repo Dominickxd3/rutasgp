@@ -17,6 +17,8 @@ export interface ClientGeofenceInput {
   /** null = color automático (el de su categoría en Estilos del mapa). */
   color: string | null;
   clienteId: number | null;
+  /** Los demás clientes del mismo lugar (un mercado). Sin valor = no se cambian. */
+  otherCustomerIds?: number[];
   /** Clasificación manual: solo cuenta para clientes sin vínculo al ERP. */
   classification: CustomerClassification | null;
   geometry: ClientGeofenceGeometry;
@@ -33,6 +35,16 @@ export const MIN_RADIUS_M = 10;
 // Igual al máximo que permite dibujar la web (lib/geo.ts), para no rechazar guardados
 export const MAX_RADIUS_M = 20_000;
 export const MAX_VERTICES = 200;
+export const MAX_OTHER_CUSTOMERS = 100;
+
+function otherCustomers(value: unknown, clienteId: number | null): number[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_OTHER_CUSTOMERS
+    || value.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
+    throw new BadRequestException(`La lista de clientes del lugar no es válida (máximo ${MAX_OTHER_CUSTOMERS}).`);
+  }
+  return [...new Set(value as number[])].filter((id) => id !== clienteId);
+}
 
 /** Ids generados por la web (UUID) o similares: letras, números y guiones. */
 export function parseGeofenceId(value: unknown): string {
@@ -93,5 +105,7 @@ export function parseClientGeofence(value: unknown): ClientGeofenceInput {
     throw new BadRequestException('Una geocerca de cliente debe tener su cliente del ERP: elígelo de la lista.');
   }
   const classification = kind === 'cliente' && isCustomerClassification(raw.classification) ? raw.classification : null;
-  return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, classification, geometry };
+  const others = kind === 'zona' ? [] : otherCustomers(raw.otherCustomerIds, clienteId);
+  return { name, kind, color, clienteId: kind === 'zona' ? null : clienteId, classification, geometry,
+    ...(others ? { otherCustomerIds: others } : {}) };
 }

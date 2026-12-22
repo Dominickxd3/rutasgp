@@ -30,8 +30,8 @@ test('avisa la geocerca ya creada del mismo cliente o lugar, también si está a
     ({ id, active, clienteId, geometry: { shape: 'circle' as const, latitude, longitude: -77, radius: 50 } });
   // 0.0009° de latitud son unos 100 m
   const rows = [at('anulada', -12, 7, false), at('vecina', -12.0008, 8), at('otra-sede', -12.05, 7)];
-  const found = findRegistered({ id: null, clienteId: 7, geometry: null, point: { latitude: -12.0001, longitude: -77 } }, rows);
+  const found = findRegistered({ id: null, clienteIds: [7], geometry: null, point: { latitude: -12.0001, longitude: -77 } }, rows);
   assert.deepEqual(found.map(({ location, sameClient, samePlace }) => [location.id, location.active, sameClient, samePlace]),
     [['anulada', false, true, true], ['otra-sede', true, true, false]]);
-  assert.deepEqual(findRegistered({ id: 'vecina', clienteId: 8, geometry: rows[1]!.geometry, point: null }, rows), [], 'dos vecinas que se rozan no son el mismo lugar');
+  assert.deepEqual(findRegistered({ id: 'vecina', clienteIds: [8], geometry: rows[1]!.geometry, point: null }, rows), [], 'dos vecinas que se rozan no son el mismo lugar');
 });

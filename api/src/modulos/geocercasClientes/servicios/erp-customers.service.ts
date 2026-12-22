@@ -3,19 +3,16 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import { erpClassification, type CustomerClassification } from '../../estilosMapa/utilidades/map-styles';
-import { customerCondition, customersByIdQuery, customerSearchQuery } from '../utilidades/erp-customers.query';
+import { customerCondition, customersByIdQuery, customerSearchQuery, customerStatesQuery } from '../utilidades/erp-customers.query';
 
 export interface ErpCustomer {
   id: number;
   name: string;
   classification: CustomerClassification | null;
-  /** Último pedido del último año (AAAA-MM-DD); null = sin pedidos; undefined = no se pudo saber. */
-  lastOrder?: string | null;
-  /** Vendedor asignado en el ERP: ayuda a distinguir registros repetidos. */
-  seller?: string | null;
+  annulled: boolean;
 }
 
-interface Row { id: number; nombre: string; tipo: string | null; ultimo: string | null; vendedor: string | null }
+interface Row { id: number; nombre: string; tipo: string | null; anulado: string | null }
 
 const SEARCH_TIMEOUT_MS = 12_000;
 const LOOKUP_TIMEOUT_MS = 4_000;
@@ -40,7 +37,7 @@ export class ErpCustomersService {
     if (!query) return [];
     try {
       const { recordset } = await sqlRequest(await this.database.pool, SEARCH_TIMEOUT_MS).query<Row>(query);
-      return recordset.map((row) => ({ ...toCustomer(row), lastOrder: isoDay(row.ultimo), seller: row.vendedor || null }));
+      return recordset.map(toCustomer);
     } catch (error) {
       this.logger.warn(`El maestro del ERP no respondió; se usa la copia local: ${message(error)}`);
       return this.searchLocal(text);
@@ -68,6 +65,27 @@ export class ErpCustomersService {
     }));
   }
 
+  /** Cambió en el ERP: la siguiente consulta lo vuelve a leer. */
+  olvidar(id: number): void {
+    this.known.delete(id);
+  }
+
+  /** Clientes anulados (true) o activos (false) ahora mismo. Falla si el ERP no responde. */
+  async anulados(ids: number[]): Promise<Map<number, boolean>> {
+    const wanted = [...new Set(ids)];
+    const states = new Map<number, boolean>();
+    for (let from = 0; from < wanted.length; from += 500) {
+      const { recordset } = await sqlRequest(await this.database.pool, LOOKUP_TIMEOUT_MS)
+        .query<{ id: number; anulado: string | null }>(customerStatesQuery(wanted.slice(from, from + 500)));
+      for (const { id, anulado } of recordset) {
+        const value = String(anulado ?? '').trim();
+        // Cualquier otro valor no dice nada: no se decide con él
+        if (value === '0' || value === '1') states.set(Number(id), value === '1');
+      }
+    }
+    return states;
+  }
+
   private async searchLocal(text: string): Promise<ErpCustomer[]> {
     const pool = await this.database.pool;
     // Código, RUC y abreviatura existen desde database/036
@@ -78,7 +96,7 @@ export class ErpCustomersService {
       : { id: 'id_cliente_erp', names: ['nombre'], codes: [] });
     if (!condition) return [];
     const { recordset } = await pool.request().query<Row>(`
-      SELECT TOP (25) id_cliente_erp AS id, RTRIM(nombre) AS nombre, tipo_cliente_codigo AS tipo, NULL AS ultimo, NULL AS vendedor
+      SELECT TOP (25) id_cliente_erp AS id, RTRIM(nombre) AS nombre, tipo_cliente_codigo AS tipo, estado_origen AS anulado
       FROM dbo.ERP_Clientes
       WHERE nombre IS NOT NULL AND ISNULL(estado_origen, '0') = '0' AND ${condition}
       ORDER BY nombre;`);
@@ -87,9 +105,7 @@ export class ErpCustomersService {
 }
 
 const toCustomer = (row: Row): ErpCustomer =>
-  ({ id: Number(row.id), name: row.nombre, classification: erpClassification(row.tipo) });
-
-const isoDay = (day: string | null): string | null =>
-  (day && /^\d{8}/.test(day) ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}` : null);
+  ({ id: Number(row.id), name: row.nombre, classification: erpClassification(row.tipo),
+    annulled: String(row.anulado ?? '').trim() === '1' });
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));

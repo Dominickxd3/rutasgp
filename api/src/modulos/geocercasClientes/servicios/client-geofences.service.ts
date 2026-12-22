@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
@@ -8,7 +8,7 @@ import type {
   ClientGeofence, ClientGeofenceGeometry, ClientGeofenceInput, LocationKind,
 } from '../validaciones/client-geofences.validation';
 import { ErpCustomersService } from './erp-customers.service';
-import { LocationAuditService } from './location-audit.service';
+import { LocationAuditService, type AuditAction } from './location-audit.service';
 import { LocationSchemaService } from './location-schema.service';
 import {
   erpClassification, isCustomerClassification, toDbCategory, type CustomerClassification,
@@ -24,19 +24,26 @@ interface Row {
   tipo: string;
   clasificacion: string | null;
   tipo_cliente_codigo: string | null;
+  estado_origen: string | null;
   fecha_creacion_utc: Date;
   fecha_modificacion_utc: Date;
 }
+
+/** Cliente adicional de una geocerca compartida. */
+export interface PlaceCustomer { id: number; name: string; classification: CustomerClassification | null; annulled: boolean }
 
 /** Ubicación del directorio: incluye las desactivadas. */
 export interface DirectoryLocation extends ClientGeofence {
   active: boolean;
   createdAt: string;
+  otherCustomers: PlaceCustomer[];
+  /** El cliente principal está anulado en el ERP. */
+  customerAnnulled: boolean;
 }
 
 /** Lo que se guarda en la auditoría (sin fechas, para comparar versiones). */
 function snapshot(input: ClientGeofenceInput, active: boolean) {
-  return { name: input.name, kind: input.kind, color: input.color, clienteId: input.clienteId,
+  return { name: input.name, kind: input.kind, color: input.color, clienteId: input.clienteId, otherCustomerIds: input.otherCustomerIds ?? [],
     classification: input.classification, geometry: input.geometry, active };
 }
 
@@ -61,35 +68,88 @@ export class ClientGeofencesService {
   }
 
   /** Todas las ubicaciones, también las desactivadas, para el directorio. */
-  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean; classification: boolean }> {
+  async directory(): Promise<{ locations: DirectoryLocation[]; audit: boolean; zones: boolean; classification: boolean; shared: boolean }> {
     const [locations, schema] = await Promise.all([this.rows(false), this.schema.get()]);
     return { locations, ...schema };
   }
 
-  async upsert(id: string, input: ClientGeofenceInput, user: string | null = null): Promise<void> {
+  /** Devuelve qué se hizo, o null si se guardó sin cambios. */
+  async upsert(id: string, received: ClientGeofenceInput, user: string | null = null): Promise<AuditAction | null> {
     const pool = await this.database.pool;
     const previous = (await this.rowsById([id]))[0];
-    await this.write(pool.request(), id, input);
+    // Una web abierta desde antes no envía los demás clientes: se conservan los que había
+    const input = { ...received, otherCustomerIds: received.kind === 'zona' ? []
+      : received.otherCustomerIds ?? (previous?.otherCustomerIds ?? []).filter((other) => other !== received.clienteId) };
+    if (input.clienteId && (!previous?.active || previous.clienteId !== input.clienteId)) await this.exigirClienteActivo(input);
+    const { shared } = await this.schema.get();
+    if (input.otherCustomerIds.length && !shared) {
+      throw new BadRequestException('Todavía no se pueden guardar varios clientes en una misma geocerca.');
+    }
+    const transaction = new sql.Transaction(pool);
+    await transaction.begin();
+    try {
+      await this.write(new sql.Request(transaction), id, input);
+      if (shared) await this.writeOthers(new sql.Request(transaction), id, input.otherCustomerIds);
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback().catch(() => undefined);
+      throw error;
+    }
     const after = snapshot(input, true);
     if (!previous) {
       await this.audit.record(id, 'CREAR', user, null, after);
-      return;
+      return 'CREAR';
     }
     const before = snapshot(previous, previous.active);
-    if (JSON.stringify(before) === JSON.stringify(after)) return; // guardado sin cambios
-    await this.audit.record(id, previous.active ? 'MODIFICAR' : 'ACTIVAR', user, before, after);
+    if (JSON.stringify(before) === JSON.stringify(after)) return null; // guardado sin cambios
+    const action = previous.active ? 'MODIFICAR' : 'ACTIVAR';
+    await this.audit.record(id, action, user, before, after);
+    return action;
   }
 
-  /** Se desactiva (no se borra) para conservar la trazabilidad de paradas pasadas. */
-  async remove(id: string, user: string | null = null): Promise<void> {
+  /** Se desactiva (no se borra) para conservar la trazabilidad de paradas pasadas. Devuelve su nombre si estaba activa. */
+  async remove(id: string, user: string | null = null): Promise<string | null> {
     const previous = (await this.rowsById([id]))[0];
-    if (!previous || !previous.active) return;
+    if (!previous || !previous.active) return null;
     const pool = await this.database.pool;
     await pool.request()
       .input('id', sql.VarChar(64), id)
       .query(`UPDATE dbo.GPS_GeocercasCliente
               SET activo = 0, fecha_modificacion_utc = sysutcdatetime() WHERE id_geocerca = @id;`);
     await this.audit.record(id, 'DESACTIVAR', user, snapshot(previous, true), snapshot(previous, false));
+    return previous.name;
+  }
+
+  /** Activa o anula sin tocar sus datos. El cambio y su historial van juntos: o quedan los dos o ninguno. */
+  async cambiarEstado(id: string, activa: boolean, user: string): Promise<boolean> {
+    const previous = (await this.rowsById([id]))[0];
+    if (!previous || previous.active === activa) return false;
+    const transaction = new sql.Transaction(await this.database.pool);
+    await transaction.begin();
+    try {
+      const { recordset } = await new sql.Request(transaction)
+        .input('id', sql.VarChar(64), id).input('activo', sql.Bit, activa)
+        .query(`UPDATE dbo.GPS_GeocercasCliente SET activo = @activo, fecha_modificacion_utc = sysutcdatetime()
+                OUTPUT inserted.id_geocerca WHERE id_geocerca = @id AND activo <> @activo;`);
+      if (recordset.length) {
+        await this.audit.record(id, activa ? 'ACTIVAR' : 'DESACTIVAR', user, snapshot(previous, !activa), snapshot(previous, activa), transaction);
+      }
+      await transaction.commit();
+      return recordset.length > 0;
+    } catch (error) {
+      await transaction.rollback().catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /** Con todos sus clientes anulados en el ERP, la geocerca se volvería a inhabilitar sola. */
+  private async exigirClienteActivo({ clienteId, otherCustomerIds = [], name }: ClientGeofenceInput): Promise<void> {
+    const ids = [clienteId!, ...otherCustomerIds];
+    // Si el ERP no responde no se bloquea el trabajo
+    const anulados = await this.erp.anulados(ids).catch(() => null);
+    if (anulados && ids.every((id) => anulados.get(id))) {
+      throw new BadRequestException(`«${name}» está anulado en el ERP. Su geocerca se habilitará cuando lo activen ahí.`);
+    }
   }
 
   /** Alta masiva en una sola transacción: o entran todas o ninguna. */
@@ -158,6 +218,38 @@ export class ClientGeofencesService {
     `);
   }
 
+  /** Los que ya no están se marcan, no se borran. Los ids son enteros ya validados. */
+  private async writeOthers(request: sql.Request, id: string, ids: number[]): Promise<void> {
+    const listed = ids.length ? ids.join(',') : 'NULL';
+    await request.input('id', sql.VarChar(64), id).query(`
+      UPDATE dbo.GPS_GeocercaOtrosClientes SET activo = CASE WHEN id_cliente_erp IN (${listed}) THEN 1 ELSE 0 END,
+        fecha_modificacion_utc = sysutcdatetime()
+      WHERE id_geocerca = @id AND activo <> CASE WHEN id_cliente_erp IN (${listed}) THEN 1 ELSE 0 END;
+      ${ids.length ? `INSERT INTO dbo.GPS_GeocercaOtrosClientes (id_geocerca, id_cliente_erp)
+        SELECT @id, n.id FROM (VALUES ${ids.map((other) => `(${other})`).join(',')}) n(id)
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.GPS_GeocercaOtrosClientes o WHERE o.id_geocerca = @id AND o.id_cliente_erp = n.id);` : ''}`);
+  }
+
+  private async others(): Promise<Map<string, PlaceCustomer[]>> {
+    const places = new Map<string, PlaceCustomer[]>();
+    if (!(await this.schema.get()).shared) return places;
+    const { recordset } = await (await this.database.pool).request().query<{
+      id_geocerca: string; id: number; nombre: string | null; tipo: string | null; estado: string | null }>(`
+      SELECT o.id_geocerca, o.id_cliente_erp AS id, RTRIM(c.nombre) AS nombre, c.tipo_cliente_codigo AS tipo, c.estado_origen AS estado
+      FROM dbo.GPS_GeocercaOtrosClientes o
+      LEFT JOIN dbo.ERP_Clientes c ON c.id_cliente_erp = o.id_cliente_erp
+      WHERE o.activo = 1 ORDER BY o.fecha_creacion_utc, o.id_cliente_erp;`);
+    const current = await this.erp.byId(recordset.map((row) => Number(row.id)));
+    for (const row of recordset) {
+      const known = current.get(Number(row.id));
+      const list = places.get(row.id_geocerca) ?? [];
+      list.push({ id: Number(row.id), name: known?.name ?? row.nombre ?? 'Cliente sin nombre',
+        classification: known ? known.classification : erpClassification(row.tipo), annulled: known?.annulled ?? row.estado?.trim() === '1' });
+      places.set(row.id_geocerca, list);
+    }
+    return places;
+  }
+
   private async rows(onlyActive: boolean): Promise<DirectoryLocation[]> {
     return this.query(onlyActive ? 'WHERE g.activo = 1' : '', (request) => request);
   }
@@ -174,11 +266,12 @@ export class ClientGeofencesService {
       SELECT g.id_geocerca, g.id_cliente_erp, g.nombre, g.color, g.geometria_json, g.activo,
              ${zones ? 'g.tipo_ubicacion' : "'CLIENTE'"} AS tipo,
              ${classification ? 'g.clasificacion' : 'CAST(NULL AS varchar(10))'} AS clasificacion,
-             c.tipo_cliente_codigo, g.fecha_creacion_utc, g.fecha_modificacion_utc
+             c.tipo_cliente_codigo, c.estado_origen, g.fecha_creacion_utc, g.fecha_modificacion_utc
       FROM dbo.GPS_GeocercasCliente g
       LEFT JOIN dbo.ERP_Clientes c ON c.id_cliente_erp = g.id_cliente_erp
       ${where} ORDER BY g.nombre;
     `)).recordset;
+    const others = await this.others();
     const customers = await this.erp.byId(rows.flatMap((row) => (row.id_cliente_erp === null ? [] : [Number(row.id_cliente_erp)])));
     return rows.flatMap((row) => {
       const current = customers.get(Number(row.id_cliente_erp));
@@ -191,6 +284,9 @@ export class ClientGeofencesService {
           clienteId: row.id_cliente_erp === null ? null : Number(row.id_cliente_erp),
           classification: ((value) => (isCustomerClassification(value) ? value : null))(row.clasificacion?.trim().toLowerCase()),
           erpClassification: current ? current.classification : erpClassification(row.tipo_cliente_codigo),
+          otherCustomers: others.get(row.id_geocerca) ?? [],
+          otherCustomerIds: (others.get(row.id_geocerca) ?? []).map((customer) => customer.id),
+          customerAnnulled: current?.annulled ?? row.estado_origen?.trim() === '1',
           geometry: JSON.parse(row.geometria_json) as ClientGeofenceGeometry,
           active: Boolean(row.activo),
           createdAt: new Date(row.fecha_creacion_utc).toISOString(),

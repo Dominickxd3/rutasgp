@@ -13,7 +13,7 @@ const PAGE_SIZE = 15;
 const KIND_ICON = { sede: 'pi pi-building', cliente: 'pi pi-user', zona: 'pi pi-th-large' } as const;
 const CATEGORIES: MapStyleCategory[] = ['sede', 'principal', 'directo', 'tercero', 'sin_clasificar', 'zona'];
 const STATUS: Array<{ value: LocationFilters['status']; label: string }> = [
-  { value: 'todas', label: 'Todos los estados' }, { value: 'activas', label: 'Activas' }, { value: 'inactivas', label: 'Inactivas' },
+  { value: 'todas', label: 'Todos los estados' }, { value: 'activas', label: 'Activas' }, { value: 'inactivas', label: 'Anuladas' },
 ];
 
 interface Props extends LocationRowActions {
@@ -197,7 +197,7 @@ export function LocationsDirectory({
               {row.vehiclesInside}
             </span>
             <span role="cell" className={`ubicaciones__status ${row.active ? 'is-on' : 'is-off'}`}>
-              {row.active ? 'Activa' : 'Inactiva'}
+              {row.active ? 'Activa' : 'Anulada'}
             </span>
             <LocationRowMenu row={row} open={menuFor === row.id}
               onOpenChange={(open) => setMenuFor(open ? row.id : null)} {...actions} />

@@ -16,5 +16,5 @@ export function geofenceAppearance(record?: GeofenceRecord | null, styles: MapSt
   // Las geocercas antiguas sin tipo eran de planta: conservan el color de sede
   const source = record?.purpose || record?.sedeNombre ? record : { ...record, purpose: 'sede' as const };
   return { name: record?.name ?? '', purpose, color: resolveColor(source ?? {}, styles),
-    ...(purpose === 'cliente' ? { clienteId: record?.clienteId ?? null, classification: record?.classification ?? null } : {}) };
+    ...(purpose === 'cliente' ? { clienteId: record?.clienteId ?? null, otros: record?.otros, classification: record?.classification ?? null } : {}) };
 }
