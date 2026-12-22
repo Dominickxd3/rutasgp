@@ -121,6 +121,8 @@ export default () => {
       // Carpeta compartida con los PDF y fotos por placa, mes y día. Vacía = no se copia.
       carpetaDir: process.env.CHECKLIST_CARPETA_DIR?.trim() || '',
     },
+    // Fotos de perfil de la web. También fuera de la carpeta publicada; vacía = no se pueden guardar.
+    perfil: { photosDir: process.env.PERFIL_FOTOS_DIR?.trim() || '' },
     // Aprendizaje automático (FastAPI). Apagado hasta tener un modelo validado.
     ml: {
       enabled: toBool(process.env.ML_ENABLED, false),

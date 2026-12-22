@@ -147,7 +147,16 @@ button.sidebar-brand__toggle { cursor: pointer; }
   background: $green;
 }
 
-.sidebar-footer { display: flex; flex-direction: column; padding: 12px; border-top: 1px solid $line; }
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  border-top: 1px solid $line;
+  .sidebar-user-profile-card { flex: 1; min-width: 0; }
+  .is-collapsed & { flex-direction: column-reverse; padding-inline: 0; }
+}
+.sidebar-footer__bell { flex-shrink: 0; }
 
 .sidebar-user-profile-card {
   display: flex;
@@ -191,31 +200,55 @@ button.sidebar-brand__toggle { cursor: pointer; }
   font-weight: 600;
 }
 
-.sidebar-user-status-dot {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  background: $green;
-}
-
 .sidebar-user-details { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.35; }
-.sidebar-user-topline { display: flex; min-width: 0; }
 .sidebar-user-name,
 .sidebar-user-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-user-name { font-size: 0.85rem; }
-.sidebar-user-role,
-.sidebar-user-connection { font-size: 0.75rem; color: $muted; }
-.sidebar-user-connection { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-user-live-indicator { display: none; }
-.sidebar-user-settings-icon { color: $muted; }
+.sidebar-user-role { font-size: 0.75rem; color: $muted; }
 
 .sidebar-tooltip {
   .p-tooltip-text { padding: 6px 10px; border-radius: $radius-sm; background: $ink; font-size: 0.8rem; }
   .p-tooltip-arrow { border-right-color: $ink !important; }
 }
 
-.sidebar-notifications { display: grid; padding: 8px 12px; .is-collapsed & { justify-content: center; padding-inline: 0; } }
+
+// ---- Menú de la persona ----
+.sidebar-user-chevron {
+  color: $muted;
+  font-size: 0.75rem;
+  transition: transform 0.2s;
+  @media (max-width: 900px) { transform: rotate(-90deg); }
+}
+.sidebar-user-menu {
+  inset: auto;
+  width: 230px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid $line;
+  border-radius: 14px;
+  background: #ffffff;
+  color: $ink;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+
+  hr { margin: 6px 8px; border: 0; border-top: 1px solid $line; }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+    &:hover { background: #f4f4f5; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+    &:disabled { opacity: 0.6; cursor: default; }
+  }
+  .is-danger { color: #dc2626; &:hover { background: #fef2f2; } }
+}

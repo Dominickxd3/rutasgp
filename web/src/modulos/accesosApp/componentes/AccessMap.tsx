@@ -1,34 +1,32 @@
-import * as maplibregl from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
-import { mapConfig } from '../../../configuracion/map';
+import { hasGoogleMapsKey, onGoogleMapsFailure } from '../../../compartido/mapas/google-loader';
 import type { AccessLocation } from '../servicios/access.service';
-import { accuracyRing } from '../utilidades/access-location';
+import { getAuditMap } from '../utilidades/access-google-map';
 
-/** Mapa pequeño con el punto del ingreso y, si se conoce, el margen de error alrededor. */
-export function AccessMap({ location, label }: { location: AccessLocation; label: string }) {
+const AccessBasicMap = lazy(() => import('./AccessBasicMap').then((module) => ({ default: module.AccessBasicMap })));
+
+interface Props { location: AccessLocation; label: string }
+
+/** Mapa de Google con el punto del evento y su margen de error; si Google no está disponible, el mapa básico. */
+export function AccessMap({ location, label }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  const { latitude, longitude, accuracyM } = location;
+  const [basic, setBasic] = useState(!hasGoogleMapsKey());
+
   useEffect(() => {
-    if (!container.current) return;
-    const map = new maplibregl.Map({
-      container: container.current, style: mapConfig.styleUrl, center: [longitude, latitude], zoom: 15,
-      attributionControl: { compact: true }, maplibreLogo: false, cooperativeGestures: true,
-      locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + rueda para acercar', 'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa' },
-    });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    new maplibregl.Marker({ color: '#dc2626' }).setLngLat([longitude, latitude]).addTo(map);
-    if (accuracyM) {
-      const ring = accuracyRing(latitude, longitude, accuracyM);
-      const bounds = new maplibregl.LngLatBounds();
-      ring.forEach((point) => bounds.extend(point));
-      map.fitBounds(bounds, { padding: 24, maxZoom: 16, animate: false });
-      map.on('load', () => {
-        map.addSource('margen', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } } });
-        map.addLayer({ id: 'margen', type: 'fill', source: 'margen', paint: { 'fill-color': '#dc2626', 'fill-opacity': 0.12, 'fill-outline-color': '#dc2626' } });
-      });
-    }
-    return () => map.remove();
-  }, [latitude, longitude, accuracyM]);
+    if (basic) return undefined;
+    let active = true;
+    const stop = onGoogleMapsFailure(() => { if (active) setBasic(true); });
+    getAuditMap().then((map) => {
+      if (!active || !container.current) return;
+      container.current.appendChild(map.element);
+      map.show(location);
+    }, () => { if (active) setBasic(true); });
+    return () => { active = false; stop(); };
+  }, [basic, location]);
+
+  if (basic) {
+    return <Suspense fallback={<div className="accesos__map" />}><AccessBasicMap location={location} label={label} /></Suspense>;
+  }
   return <div ref={container} className="accesos__map" role="region" aria-label={label} />;
 }

@@ -3,11 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { vigia } from '../../../compartido/conexion/conexion';
 import { SESSION_EXPIRED_EVENT } from '../../../compartido/api/api-fetch';
 import { fetchSession, login, loginWithGoogle, logout } from '../servicios/session.service';
-import { compartirUbicacion, obtenerPunto } from '../servicios/ubicacion.service';
+import { obtenerPunto } from '../servicios/ubicacion.service';
 import type { AccessOptions, SessionUser } from '../tipos/session.types';
 
 /** Hora de ingreso de esta pestaña, para «Tiempo conectado» del perfil. */
 export const SESSION_START_KEY = 'gp_session_start_time';
+/** La persona eligió «Ahora no» en la ventana de ubicación; vale hasta el siguiente ingreso. */
+export const LOCATION_LATER_KEY = 'gp_ubicacion_despues';
 
 interface SessionValue {
   /** undefined mientras se comprueba; null sin sesión. */
@@ -29,13 +31,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    let espera: number | undefined;
     let dejar = () => {};
     fetchSession().then(
-      (session) => { if (active) { setOptions(session.options); setUser(session.user); }
-        // Volvió con la sesión abierta: se espera a que el servidor anote el ingreso y no se vuelve a preguntar
-        if (active && session.user) espera = window.setTimeout(() => void compartirUbicacion({ preguntar: false }), 5_000);
-      },
+      (session) => { if (active) { setOptions(session.options); setUser(session.user); } },
       (error: Error) => {
         if (!active) return;
         setNotice(error.message);
@@ -44,7 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         dejar = vigia.escuchar(() => { if (vigia.estado() === 'normal') window.location.reload(); });
       },
     );
-    return () => { active = false; dejar(); window.clearTimeout(espera); };
+    return () => { active = false; dejar(); };
   }, []);
 
   useEffect(() => {
@@ -57,10 +55,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enter = useCallback((found: SessionUser) => {
-    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); sessionStorage.removeItem(LOCATION_LATER_KEY); } catch { /* sin almacenamiento */ }
     setNotice('');
     setUser(found);
-    void compartirUbicacion({ preguntar: true });
   }, []);
 
   const signIn = useCallback(async (username: string, password: string) => {

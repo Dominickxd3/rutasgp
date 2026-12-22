@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { askConfirmation, notify, notifyError, notifySuccess } from '../../compartido/alertas/alerts.store';
+import { preparePhoto } from '../servicios/foto-perfil.service';
 import type { UserProfile } from '../tipos/user-profile.types';
 
 interface UserProfileModalProps {
@@ -11,7 +12,8 @@ interface UserProfileModalProps {
   profile: UserProfile;
   connectionTime: string;
   sessionStartTime: number;
-  onSave: (updated: UserProfile) => void;
+  /** `photo`: undefined = no cambió; null = quitarla. */
+  onSave: (updated: UserProfile, photo?: Blob | null) => Promise<void>;
   onLogout: () => Promise<void>;
 }
 
@@ -25,6 +27,20 @@ export function UserProfileModal({
   onLogout,
 }: UserProfileModalProps) {
   const [form, setForm] = useState<UserProfile>(profile);
+  const [photo, setPhoto] = useState<Blob | null | undefined>(undefined);
+  const [preview, setPreview] = useState('');
+  const [saving, setSaving] = useState(false);
+  const avatarUrl = photo === undefined ? profile.avatarUrl : preview;
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  // Cada vez que se abre parte de lo guardado: lo cancelado no reaparece
+  useEffect(() => {
+    if (!visible) return;
+    setForm(profile);
+    setPhoto(undefined);
+    setPreview('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   const [leaving, setLeaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -32,27 +48,23 @@ export function UserProfileModal({
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Permite volver a elegir el mismo archivo
+    e.target.value = '';
     if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      notify({ tone: 'warning', title: 'La imagen es muy pesada', text: 'Elige una de hasta 2 MB.' });
-      return;
+    try {
+      const prepared = await preparePhoto(file);
+      setPhoto(prepared);
+      setPreview(URL.createObjectURL(prepared));
+    } catch {
+      notify({ tone: 'warning', title: 'Ese archivo no sirve', text: 'Solo se aceptan fotos JPG.' });
     }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        setForm((prev) => ({ ...prev, avatarUrl: dataUrl }));
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleRemovePhoto = () => {
-    setForm((prev) => ({ ...prev, avatarUrl: '' }));
+    setPhoto(null);
+    setPreview('');
   };
 
   const handleLogout = async () => {
@@ -68,10 +80,17 @@ export function UserProfileModal({
     }
   };
 
-  const handleSave = () => {
-    onSave(form);
-    notifySuccess('Perfil guardado');
-    onHide();
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave(form, photo);
+      notifySuccess('Perfil guardado');
+      onHide();
+    } catch (reason) {
+      notifyError('No se guardó el perfil', reason instanceof Error ? reason.message : undefined);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sessionStartFormatted = new Date(sessionStartTime).toLocaleTimeString([], {
@@ -101,9 +120,9 @@ export function UserProfileModal({
         {/* Top: Avatar and Profile Photo Edit */}
         <div className="profile-avatar-header">
           <div className="profile-avatar-wrapper">
-            {form.avatarUrl ? (
+            {avatarUrl ? (
               <img
-                src={form.avatarUrl}
+                src={avatarUrl}
                 alt="Foto de perfil"
                 className="profile-avatar-img"
               />
@@ -121,8 +140,8 @@ export function UserProfileModal({
             <input
               type="file"
               ref={fileInputRef}
-              onChange={handleFileChange}
-              accept="image/*"
+              onChange={(event) => void handleFileChange(event)}
+              accept=".jpg,.jpeg,image/jpeg"
               style={{ display: 'none' }}
               aria-label="Subir foto de perfil"
             />
@@ -134,7 +153,7 @@ export function UserProfileModal({
               className="p-button-outlined p-button-sm"
               onClick={handleOpenFileInput}
             />
-            {form.avatarUrl && (
+            {avatarUrl && (
               <Button
                 type="button"
                 label="Quitar"
@@ -251,10 +270,11 @@ export function UserProfileModal({
             />
             <Button
               type="button"
-              label="Guardar cambios"
+              label={saving ? 'Guardando…' : 'Guardar cambios'}
+              disabled={saving}
               icon="pi pi-save"
               className="p-button-primary p-button-sm"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
             />
           </div>
         </div>

@@ -183,16 +183,17 @@ export function AppSidebar({
         ))}
       </nav>
 
-      {onToggleCollapse && (
-        <div className="sidebar-notifications"><NotificationBell label={!collapsed} /></div>
-      )}
-      {user && <SidebarAccount user={user} collapsed={collapsed} />}
+      {user && <SidebarAccount user={user} collapsed={collapsed} onOpenNotifications={onClose} />}
     </aside>
   );
 }
 
-/** Persona que inició sesión: su perfil, el tiempo conectado y cerrar sesión. */
-function SidebarAccount({ user, collapsed }: { user: SessionUser; collapsed: boolean }) {
+/** Persona que inició sesión, con su menú, y la campana de notificaciones al lado. */
+function SidebarAccount({ user, collapsed, onOpenNotifications }: {
+  user: SessionUser; collapsed: boolean;
+  /** En el celular cierra el menú, para que se vea el panel de avisos. */
+  onOpenNotifications?: () => void;
+}) {
   const { profile, connectionTime, sessionStartTime, saveProfile, logout } = useUserProfile(user);
   const [open, setOpen] = useState(false);
   return (
@@ -200,10 +201,11 @@ function SidebarAccount({ user, collapsed }: { user: SessionUser; collapsed: boo
       <div className="sidebar-footer">
         <SidebarUserProfile
           profile={profile}
-          connectionTime={connectionTime}
           collapsed={collapsed}
-          onClick={() => setOpen(true)}
+          onOpenProfile={() => setOpen(true)}
+          onLogout={logout}
         />
+        <span className="sidebar-footer__bell" onClick={onOpenNotifications}><NotificationBell /></span>
       </div>
       <UserProfileModal
         visible={open}

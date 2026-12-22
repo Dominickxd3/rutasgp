@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SESSION_START_KEY, useSession } from '../../modulos/acceso/contexto/SessionContext';
 import type { SessionUser } from '../../modulos/acceso/tipos/session.types';
 import { displayName } from '../../modulos/acceso/utilidades/person-name';
+import { loadPhoto, preparePhoto, savePhoto } from '../servicios/foto-perfil.service';
 import type { UserProfile } from '../tipos/user-profile.types';
 
 const STORAGE_KEY = 'gp_user_profile';
@@ -23,7 +24,9 @@ function getOrInitSessionStart(): number {
 }
 
 /** Datos de contacto que la persona guarda en este navegador. El nombre y el rol salen de la sesión. */
-type StoredProfile = Pick<UserProfile, 'email' | 'phone' | 'telegramUser' | 'avatarUrl'>;
+type StoredProfile = Pick<UserProfile, 'email' | 'phone' | 'telegramUser'>
+  /** Antes la foto también quedaba aquí: se pasa al servidor y se borra. */
+  & { avatarUrl?: string };
 
 const storageKey = (user: SessionUser) => `${STORAGE_KEY}:${user.username}`;
 
@@ -61,19 +64,10 @@ export function useUserProfile(user: SessionUser) {
     return () => window.clearInterval(interval);
   }, [sessionStartTime]);
 
-  const profile = useMemo<UserProfile>(() => ({
-    email: user.email,
-    phone: '',
-    telegramUser: '',
-    avatarUrl: '',
-    ...stored,
-    name: displayName(user.fullName),
-    role: user.role,
-    sessionStart: new Date(sessionStartTime).toISOString(),
-  }), [user, stored, sessionStartTime]);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  useEffect(() => () => { if (avatarUrl.startsWith('blob:')) URL.revokeObjectURL(avatarUrl); }, [avatarUrl]);
 
-  const saveProfile = useCallback(({ email, phone, telegramUser, avatarUrl }: StoredProfile) => {
-    const next = { email, phone, telegramUser, avatarUrl };
+  const store = useCallback((next: StoredProfile) => {
     setStored(next);
     try {
       localStorage.setItem(storageKey(user), JSON.stringify(next));
@@ -81,6 +75,47 @@ export function useUserProfile(user: SessionUser) {
       console.error('No se pudo guardar el perfil de usuario:', err);
     }
   }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    const { avatarUrl: old, ...contact } = loadStoredProfile(user);
+    const load = async () => {
+      let photo = await loadPhoto();
+      if (old) {
+        if (!photo) {
+          photo = await preparePhoto(await (await fetch(old)).blob()).catch(() => null);
+          if (photo) await savePhoto(photo);
+        }
+        if (active) store(contact as StoredProfile);
+      }
+      if (active) setAvatarUrl(photo ? URL.createObjectURL(photo) : '');
+    };
+    // Si el servidor no puede, se sigue viendo la de este navegador y se reintenta al volver a entrar
+    load().catch(() => { if (active) setAvatarUrl(old ?? ''); });
+    return () => { active = false; };
+  }, [user, store]);
+
+  const profile = useMemo<UserProfile>(() => ({
+    email: user.email,
+    phone: '',
+    telegramUser: '',
+    ...stored,
+    avatarUrl,
+    name: displayName(user.fullName),
+    role: user.role,
+    sessionStart: new Date(sessionStartTime).toISOString(),
+  }), [user, stored, avatarUrl, sessionStartTime]);
+
+  /** `photo`: undefined = no cambió; null = quitarla. */
+  const saveProfile = useCallback(async ({ email, phone, telegramUser }: UserProfile, photo?: Blob | null) => {
+    if (photo !== undefined) {
+      await savePhoto(photo);
+      setAvatarUrl(photo ? URL.createObjectURL(photo) : '');
+    }
+    // Una foto antigua que no se pudo pasar al servidor no se pierde al cambiar el teléfono
+    const pending = photo === undefined ? stored.avatarUrl : undefined;
+    store({ email, phone, telegramUser, ...(pending ? { avatarUrl: pending } : {}) });
+  }, [store, stored.avatarUrl]);
 
   return {
     profile,

@@ -10,6 +10,7 @@ import { AlertsHost } from './compartido/alertas/AlertsHost';
 import { PantallaReconexion } from './compartido/conexion/PantallaReconexion';
 import { AppStateProvider, useAppState } from './contexto/AppStateContext';
 import { LoadingScreen } from './modulos/acceso/componentes/LoadingScreen';
+import { LocationPrompt } from './modulos/acceso/componentes/LocationPrompt';
 import { SessionProvider, useSession } from './modulos/acceso/contexto/SessionContext';
 import { LoginPage } from './modulos/acceso/paginas/LoginPage';
 import { firstName } from './modulos/acceso/utilidades/person-name';
@@ -59,6 +60,7 @@ export default function App() {
   return (
     <SessionProvider>
       <SessionGate />
+      <LocationPrompt />
       <AlertsHost />
       <PantallaReconexion />
     </SessionProvider>
