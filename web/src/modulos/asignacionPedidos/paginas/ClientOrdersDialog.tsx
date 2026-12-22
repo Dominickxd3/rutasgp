@@ -97,7 +97,7 @@ export function ClientOrdersDialog({ client, onClose }: { client: DialogClient; 
     return () => { window.removeEventListener('keydown', onKey); previousFocus?.focus(); };
   }, []);
 
-  return <div className="dispatch-modal" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="dispatch-modal">
     <div ref={dialog} className="dispatch-modal__card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="dispatch-modal__head">
         <div className="dispatch-modal__title">

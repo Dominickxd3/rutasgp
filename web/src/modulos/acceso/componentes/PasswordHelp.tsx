@@ -15,8 +15,7 @@ export function PasswordHelp({ username, whatsapp, onClose }: Props) {
   const who = username.trim() ? ` Mi usuario es ${username.trim()}.` : '';
   const message = `Hola, necesito recuperar mi contraseña de Distribución de rutas.${who} ¿Me pueden ayudar?`;
   return (
-    <dialog ref={ref} className="password-help" aria-labelledby="ayuda-clave-titulo" onClose={onClose}
-      onClick={(event) => { if (event.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className="password-help" aria-labelledby="ayuda-clave-titulo" onClose={onClose}>
       <div className="password-help__content">
         <header>
           <h2 id="ayuda-clave-titulo">¿Olvidaste tu contraseña?</h2>

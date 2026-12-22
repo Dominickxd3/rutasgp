@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatClock, formatMoment } from '../../celulares/utilidades/device-format';
 import { checklistPdfUrl, checklistPhotoUrl, fetchChecklist, type ChecklistControl, type ChecklistDetail, type ChecklistSummary } from '../servicios/checklist.service';
 import { DialogHead } from './DialogHead';
+import { PhotoViewer } from './PhotoViewer';
 import { answerLabel, bySection, failuresFirst, formatDate, isFailure, todayInLima } from '../utilidades/checklist-format';
 
 interface Props { summary: Pick<ChecklistSummary, 'id' | 'plate' | 'date'>; onClose: () => void }
@@ -22,6 +23,8 @@ function result(failures: ChecklistControl[]) {
 export function ChecklistDialog({ summary, onClose }: Props) {
   const [detail, setDetail] = useState<ChecklistDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Foto abierta en la ventana flotante. */
+  const [photo, setPhoto] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -36,10 +39,12 @@ export function ChecklistDialog({ summary, onClose }: Props) {
 
   const failures = failuresFirst(detail?.controls ?? []);
   const outcome = result(failures);
+  const photos = (detail?.controls ?? []).flatMap((control) => control.photos.filter((item) => item.received)
+    .map((item) => ({ id: item.id, url: checklistPhotoUrl(summary.id, item.id), control: control.name })));
   return (
-    // Esc la cierra el navegador; el clic fuera del contenido cae en el propio <dialog>
-    <dialog ref={dialog} className="accesos__dialog checklist__dialog" aria-labelledby="checklist-detalle" onClose={onClose}
-      onClick={(click) => { if (click.target === click.currentTarget) onClose(); }}>
+    <>
+    {/* Esc la cierra el navegador; el clic fuera no la cierra, a propósito */}
+    <dialog ref={dialog} className="accesos__dialog checklist__dialog" aria-labelledby="checklist-detalle" onClose={onClose}>
       <div className="accesos__panel">
         <DialogHead id="checklist-detalle" plate={summary.plate} onClose={onClose}
           subtitle={`Inspección del ${formatDate(summary.date)}${detail?.departure ? ` · Salida prevista ${detail.departure}` : ''}`} />
@@ -69,7 +74,7 @@ export function ChecklistDialog({ summary, onClose }: Props) {
                       <strong>{control.name}</strong>
                       <em className={`accesos__tag ${control.risk ? 'is-bad' : 'is-wait'}`}>{control.risk ? 'Riesgo inmediato' : 'Con falla'}</em>
                       <p>{control.detail || 'Sin observación registrada.'}</p>
-                      <Gallery id={detail.id} control={control} />
+                      <Gallery id={detail.id} control={control} onOpen={setPhoto} />
                     </li>
                   ))}
                 </ul>
@@ -79,7 +84,7 @@ export function ChecklistDialog({ summary, onClose }: Props) {
                 {bySection(detail.controls).map((group) => (
                   <section key={group.section}>
                     <h4>{group.section}</h4>
-                    <ul>{group.controls.map((control) => <Control key={control.position} id={detail.id} control={control} />)}</ul>
+                    <ul>{group.controls.map((control) => <Control key={control.position} id={detail.id} control={control} onOpenPhoto={setPhoto} />)}</ul>
                   </section>
                 ))}
               </details>
@@ -113,6 +118,9 @@ export function ChecklistDialog({ summary, onClose }: Props) {
         )}
       </div>
     </dialog>
+    {/* Fuera del <dialog>: React propaga onClose hacia arriba y cerraría también el checklist */}
+    {photo && <PhotoViewer photos={photos} current={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />}
+    </>
   );
 }
 
@@ -120,7 +128,7 @@ const Fact = ({ label, value, note }: { label: string; value: string; note?: str
   <div><dt>{label}</dt><dd>{value}{note && <small>{note}</small>}</dd></div>
 );
 
-function Control({ id, control }: { id: string; control: ChecklistControl }) {
+function Control({ id, control, onOpenPhoto }: { id: string; control: ChecklistControl; onOpenPhoto: (photo: string) => void }) {
   const tone = isFailure(control) ? 'is-bad' : control.answer === 'YES' ? 'is-ok' : '';
   return (
     <li className="checklist__control">
@@ -130,22 +138,22 @@ function Control({ id, control }: { id: string; control: ChecklistControl }) {
         {control.criterion && <small>{control.criterion}</small>}
         {control.risk && <em className="accesos__tag is-bad">Riesgo inmediato</em>}
         {control.detail && <p>{control.detail}</p>}
-        <Gallery id={id} control={control} />
+        <Gallery id={id} control={control} onOpen={onOpenPhoto} />
       </div>
       <em className={`accesos__tag ${tone}`}>{answerLabel[control.answer]}</em>
     </li>
   );
 }
 
-function Gallery({ id, control }: { id: string; control: ChecklistControl }) {
+function Gallery({ id, control, onOpen }: { id: string; control: ChecklistControl; onOpen: (photo: string) => void }) {
   const waiting = control.photos.filter((photo) => !photo.received).length;
   if (!control.photos.length) return null;
   return (
     <div className="checklist__gallery">
       {control.photos.filter((photo) => photo.received).map((photo, index) => (
-        <a key={photo.id} href={checklistPhotoUrl(id, photo.id)} target="_blank" rel="noreferrer">
-          <img src={checklistPhotoUrl(id, photo.id)} loading="lazy" alt={`Foto ${index + 1} de ${control.name}`} />
-        </a>
+        <button key={photo.id} type="button" aria-haspopup="dialog" onClick={() => onOpen(photo.id)}>
+          <img src={checklistPhotoUrl(id, photo.id)} loading="lazy" alt={`Ampliar foto ${index + 1} de ${control.name}`} />
+        </button>
       ))}
       {waiting > 0 && <small>{waiting === 1 ? '1 foto aún no llega' : `${waiting} fotos aún no llegan`} del celular</small>}
     </div>

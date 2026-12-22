@@ -33,8 +33,8 @@ type LayoutContext = {
 } | undefined;
 
 const SYNC_TEXT = {
-  loading: 'Cargando ubicaciones del servidor…',
-  saving: 'Guardando en el servidor…',
+  loading: 'Cargando ubicaciones…',
+  saving: 'Guardando…',
   saved: '',
   error: '',
 };

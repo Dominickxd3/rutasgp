@@ -54,8 +54,7 @@ function ConfirmationDialog() {
   if (!confirmation) return null;
   return (
     <dialog ref={ref} className="confirmation" aria-labelledby="confirmacion-titulo"
-      onCancel={(event) => { event.preventDefault(); answerConfirmation(false); }}
-      onClick={(event) => { if (event.target === ref.current) answerConfirmation(false); }}>
+      onCancel={(event) => { event.preventDefault(); answerConfirmation(false); }}>
       <div className="confirmation__content">
         <AnimatedIcon tone={confirmation.danger ? 'warning' : 'question'} />
         <h2 id="confirmacion-titulo">{confirmation.title}</h2>

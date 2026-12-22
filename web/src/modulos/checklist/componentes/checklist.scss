@@ -186,7 +186,15 @@ li.checklist__row:hover { background: #fafafa; }
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  a { display: block; border-radius: 8px; }
+  button {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: zoom-in;
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  }
   img { display: block; width: 96px; height: 96px; border-radius: 8px; background: #f0f0f1; object-fit: cover; font-size: 0.7rem; }
 }
 .checklist__signatures {
@@ -213,3 +221,48 @@ li.checklist__row:hover { background: #fafafa; }
   .checklist__hour { grid-area: hour; color: $muted; font-size: 0.8rem; text-align: right; }
   li.checklist__row > i { grid-area: chevron; }
 }
+
+// Foto ampliada, sobre la ventana del checklist
+.checklist__viewer {
+  width: fit-content;
+  min-width: min(340px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff;
+  color: $ink;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  &:focus-visible { outline: none; }
+  &::backdrop { background: rgba(0, 0, 0, 0.6); }
+  header { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  header span { grid-row: 2; color: $muted; font-size: 0.8rem; }
+  header button { grid-column: 2; grid-row: 1 / 3; }
+  img { display: block; justify-self: center; max-width: 100%; max-height: calc(100dvh - 190px); min-height: 120px; border-radius: 10px; background: #f0f0f1; object-fit: contain; }
+  footer { display: flex; justify-content: space-between; gap: 8px; }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid $line;
+    border-radius: 999px;
+    background: #ffffff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+    &:hover:not(:disabled) { background: #f4f4f5; }
+    &:disabled { opacity: 0.45; cursor: default; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; }
+  }
+  header button { padding: 0; border-color: transparent; }
+}
+.checklist__viewer-body { display: grid; gap: 12px; width: fit-content; min-width: 100%; max-width: 100%; padding: 16px; box-sizing: border-box; }

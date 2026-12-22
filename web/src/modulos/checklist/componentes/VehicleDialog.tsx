@@ -24,8 +24,7 @@ export function VehicleDialog({ plate, day, onClose, onOpen }: Props) {
   }, [plate, day]);
 
   return (
-    <dialog ref={dialog} className="accesos__dialog" aria-labelledby="vehiculo-detalle" onClose={onClose}
-      onClick={(click) => { if (click.target === click.currentTarget) onClose(); }}>
+    <dialog ref={dialog} className="accesos__dialog" aria-labelledby="vehiculo-detalle" onClose={onClose}>
       <div className="accesos__panel">
         <DialogHead id="vehiculo-detalle" plate={plate} subtitle={formatDate(day)} onClose={onClose} />
         <div className="checklist__result">

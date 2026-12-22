@@ -96,7 +96,6 @@ export function UserProfileModal({
       style={{ width: '500px', maxWidth: '95vw' }}
       draggable={false}
       resizable={false}
-      dismissableMask
     >
       <div className="profile-dialog-content">
         {/* Top: Avatar and Profile Photo Edit */}

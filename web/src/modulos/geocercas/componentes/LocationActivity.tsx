@@ -24,7 +24,7 @@ export function LocationActivity({ row, date, today, visits, error, onDateChange
           onChange={(event) => event.target.value && onDateChange(event.target.value)} />
       </div>
       {row.storage !== 'servidor' ? (
-        <p className="ubicacion-ficha__muted">Guárdala en el servidor para ver sus entradas y salidas.</p>
+        <p className="ubicacion-ficha__muted">Aún no hay entradas ni salidas para esta ubicación.</p>
       ) : error ? (
         <p className="ubicaciones__error" role="alert">{error}</p>
       ) : visits === null ? (

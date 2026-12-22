@@ -15,7 +15,7 @@ function cell(value: string | number | null): string {
 export function locationsToCsv(rows: LocationRow[]): string {
   const number = (value: number, digits: number) => value.toFixed(digits).replace('.', ',');
   const header = ['Ubicación', 'Tipo', 'Detalle', 'Cliente ERP', 'Estado', 'Forma', 'Latitud', 'Longitud',
-    'Radio (m)', 'Superficie (m²)', 'Camiones dentro', 'Guardada en'];
+    'Radio (m)', 'Superficie (m²)', 'Camiones dentro'];
   const lines = rows.map((row) => {
     const center = row.geometry.shape === 'circle' ? row.geometry
       : { latitude: row.geometry.vertices.reduce((s, v) => s + v.latitude, 0) / row.geometry.vertices.length,
@@ -23,7 +23,7 @@ export function locationsToCsv(rows: LocationRow[]): string {
     return [row.name, KIND_LABEL[row.kind], row.subtitle, row.clienteId, row.active ? 'Activa' : 'Inactiva',
       row.geometry.shape === 'circle' ? 'Círculo' : 'Polígono', number(center.latitude, 6), number(center.longitude, 6),
       row.geometry.shape === 'circle' ? Math.round(row.geometry.radius) : null, Math.round(row.areaM2),
-      row.vehiclesInside, row.storage === 'servidor' ? 'Servidor' : 'Este navegador'].map(cell).join(';');
+      row.vehiclesInside].map(cell).join(';');
   });
   return `\uFEFF${[header.join(';'), ...lines].join('\r\n')}\r\n`;
 }

@@ -116,14 +116,13 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
               {row.geometry.shape === 'circle'
                 ? <div><dt>Radio</dt><dd>{Math.round(row.geometry.radius)} m</dd></div>
                 : <div><dt>Vértices</dt><dd>{row.geometry.vertices.length}</dd></div>}
-              <div><dt>Almacenamiento</dt><dd>{row.storage === 'servidor' ? 'Servidor' : 'Solo este navegador'}</dd></div>
               {row.updatedAt && <div><dt>Última modificación</dt><dd>{dateTime(row.updatedAt)}</dd></div>}
             </dl>
             {row.kind === 'sede' && (
               <p className="ubicacion-ficha__note">
                 {row.editable
                   ? 'Esta geocerca de sede define las salidas y retornos de los camiones. Sus cambios quedan en el historial.'
-                  : 'No se pudieron leer las geocercas de sede del servidor: por ahora no se pueden editar.'}
+                  : 'No se pudieron leer las geocercas de sede: por ahora no se pueden editar.'}
               </p>
             )}
             {auditable && (

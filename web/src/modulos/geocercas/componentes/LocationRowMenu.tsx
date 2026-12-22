@@ -17,7 +17,7 @@ interface Props extends LocationRowActions {
 
 /** Por qué no se puede editar la forma desde la web (texto del botón deshabilitado). */
 export function editBlockedReason(row: LocationRow): string | null {
-  if (!row.editable) return 'No se pudieron leer las geocercas de sede del servidor';
+  if (!row.editable) return 'No se pudieron leer las geocercas de sede';
   return null;
 }
 

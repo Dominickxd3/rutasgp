@@ -128,10 +128,13 @@ export class ConsultaService {
     return result.recordset;
   }
 
-  /** Camiones activos. Los vehículos CEL- son celulares, no camiones. */
+  /**
+   * Camiones activos que registró el proveedor GPS. Desde 800 000 000 los identificadores los genera el
+   * aplicativo: son celulares (CEL-) o vehículos creados en pruebas, y no cuentan en la flota.
+   */
   protected async camiones(): Promise<string[]> {
     const result = await (await this.database.pool).request().query<{ plate: string }>(`
-      SELECT placa AS plate FROM dbo.Vehiculos WHERE activo = 1 AND placa NOT LIKE 'CEL-%' ORDER BY placa;`);
+      SELECT placa AS plate FROM dbo.Vehiculos WHERE activo = 1 AND placa NOT LIKE 'CEL-%' AND id_unidad_proveedor < 800000000 ORDER BY placa;`);
     return result.recordset.map((fila) => fila.plate.trim());
   }
 

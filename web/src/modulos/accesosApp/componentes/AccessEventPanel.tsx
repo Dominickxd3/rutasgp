@@ -28,9 +28,8 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
   const name = displayName(event.name, event.account);
   const phone = event.deviceModel ? parseModel(event.deviceModel) : null;
   return (
-    // Esc la cierra el navegador; el clic fuera del contenido cae en el propio <dialog>
-    <dialog ref={panel} className="accesos__dialog" aria-labelledby="accesos-detalle" onClose={onClose}
-      onClick={(click) => { if (click.target === click.currentTarget) onClose(); }}>
+    // Esc la cierra el navegador; el clic fuera no la cierra, a propósito
+    <dialog ref={panel} className="accesos__dialog" aria-labelledby="accesos-detalle" onClose={onClose}>
       <div className="accesos__panel">
       <header>
         <h3 id="accesos-detalle">Detalle de actividad</h3>
