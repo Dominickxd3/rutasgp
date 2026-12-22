@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 
-import { ANCHO_UTIL, Pdf, type Celda } from './pdf';
+import type { Conformidad } from './conformidad';
+import { LOGO } from './logo';
+import { ANCHO_UTIL, leerJpeg, Pdf } from './pdf';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -8,12 +10,14 @@ interface Respuesta {
   answer?: string; observation?: string; risk?: boolean; photos?: string[]; reading?: string;
   reasons?: string[]; equipment?: boolean | null;
 }
-interface Control { number: number; section: string; name: string; criticality?: string }
+interface Control { number: number; section: string; name: string; criterion?: string; criticality?: string }
 export interface Registro {
   id: string; plate: string; operationalDate: string; startedAt: number; completedAt: number;
   departure?: string; padlocks?: string; notes?: string; userId: string;
   inspector: { dni: string; nombres: string; apellidos: string; cargo?: string; area?: string };
   answers: Record<string, Respuesta>; catalog?: Control[]; signature?: number[][][];
+  /** 2 o más cuando otro conductor revisa el mismo camión ese día. */
+  numeroDelDia?: number; motivo?: string;
 }
 
 /** Nombre válido para una carpeta o archivo de Windows; nunca sale de su carpeta. */
@@ -50,26 +54,37 @@ export function rutaFoto(r: Registro, control: number, fotoId: string): string {
   return join(`Fotos ${etiqueta(r)}`, `${numero} ${titulo}${respuesta?.answer === 'NO' ? ' - FALLA' : ''} (${orden + 1}).jpg`);
 }
 
+const esFalla = (a?: Respuesta) => a?.answer === 'NO' || a?.risk === true;
+/** Identificadores de todas las fotos: cada una va en el PDF junto a su control. */
+export function fotosDelPdf(r: Registro): string[] {
+  return Object.values(r.answers).flatMap((a) => (a.photos ?? []).map((id) => id.toLowerCase()));
+}
+/** La app anota el motivo en las observaciones; aquí ya sale en el encabezado. */
+function notasDelConductor(r: Registro): string {
+  const automatica = `Checklist ${r.numeroDelDia} del día. Motivo: ${(r.motivo ?? '').toLowerCase()}.`;
+  return (r.notes ?? '').replace(automatica, () => '').trim();
+}
+
 function observacion(control: Control, a: Respuesta, candados: string): string {
   return [
-    a.risk ? 'RIESGO INMEDIATO' : '',
     control.number === 16 ? `Cantidad: ${candados || 'sin registrar'}` : '',
     a.reasons?.length ? a.reasons.join(', ') : '',
     a.observation ?? '',
     a.reading ? `Temperatura: ${a.reading} °C` : '',
     a.equipment === false ? 'Sin equipo de frío' : '',
-    a.photos?.length ? `Fotos: ${a.photos.length}` : '',
   ].map((t) => t.trim().replace(/\.+$/, '')).filter(Boolean).join('. ');
 }
 
-/** Hoja técnica con cada control marcado y la firma. Las fotos van aparte. */
-export function pdfInspeccion(r: Registro): Buffer {
+/** Hoja técnica: resumen, cada control con sus fotos al lado y, al final, las firmas. */
+export function pdfInspeccion(
+  r: Registro, fotos: ReadonlyMap<string, Buffer> = new Map(), conformidad: Conformidad | null = null,
+): Buffer {
   const pdf = new Pdf();
   const controles = catalogo(r);
   const contar = (valor: string) => controles.filter((c) => r.answers[String(c.number)]?.answer === valor).length;
   const riesgos = Object.values(r.answers).filter((a) => a.risk).length;
 
-  pdf.fila([{ texto: 'CHECKLIST TÉCNICO PRE-USO DE VEHÍCULO', ancho: ANCHO_UTIL, negrita: true, centrada: true, fondo: 0.88 }], 13);
+  pdf.titulo('GRUPO PECUARIO', 'CHECKLIST TÉCNICO PRE-USO DE VEHÍCULO', leerJpeg(LOGO));
   const datos = (a: string, b: string, c: string, d: string) => pdf.fila([
     { texto: a, ancho: 84, negrita: true, fondo: 0.95 }, { texto: b, ancho: 200 },
     { texto: c, ancho: 84, negrita: true, fondo: 0.95 }, { texto: d, ancho: ANCHO_UTIL - 368 },
@@ -79,50 +94,57 @@ export function pdfInspeccion(r: Registro): Buffer {
   datos('Cargo', r.inspector.cargo || '-', 'Área', r.inspector.area || '-');
   datos('Inicio', fechaHora(r.startedAt), 'Cierre', fechaHora(r.completedAt));
   datos('Salida prevista', r.departure || '-', 'Cuenta usada', r.userId);
-  pdf.espacio(8);
-
-  const anchos = [24, 190, 44, 26, 26, 28];
-  const resto = ANCHO_UTIL - anchos.reduce((suma, valor) => suma + valor, 0);
-  const encabezado = () => pdf.fila(['N.º', 'Control', 'Criticidad', 'SÍ', 'NO', 'N/A', 'Observación'].map((texto, i): Celda => ({
-    texto, ancho: anchos[i] ?? resto, negrita: true, centrada: true, fondo: 0.88,
-  })), 7.5);
-  pdf.reservar(60);
-  encabezado();
-  let seccion = '';
-  controles.forEach((control, i) => {
-    if (control.section !== seccion) {
-      seccion = control.section;
-      // El título de la sección nunca queda solo al final de la página.
-      if (pdf.reservar(50)) encabezado();
-      pdf.fila([{ texto: seccion, ancho: ANCHO_UTIL, negrita: true, fondo: 0.95 }]);
-    }
-    const a = r.answers[String(control.number)] ?? {};
-    const falla = a.answer === 'NO';
-    const marca = (valor: string): Celda => ({
-      texto: a.answer === valor ? 'X' : '', ancho: valor === 'NA' ? anchos[5] : 26, negrita: true, centrada: true, fondo: falla ? 0.9 : undefined,
-    });
-    pdf.fila([
-      { texto: String(i + 1), ancho: anchos[0], centrada: true },
-      { texto: control.name, ancho: anchos[1], negrita: falla },
-      { texto: (control.criticality ?? '-').toLowerCase().replace(/^./, (l) => l.toUpperCase()), ancho: anchos[2], centrada: true },
-      marca('YES'), marca('NO'), marca('NA'),
-      { texto: observacion(control, a, r.padlocks ?? ''), ancho: resto, negrita: !!a.risk },
-    ], 8, encabezado);
-  });
-  pdf.espacio(8);
+  if ((r.numeroDelDia ?? 1) > 1) datos('Checklist', `${r.numeroDelDia} del día`, 'Motivo', r.motivo || '-');
   pdf.fila([
     { texto: `Conformes: ${contar('YES')}`, ancho: ANCHO_UTIL / 4 }, { texto: `Con falla: ${contar('NO')}`, ancho: ANCHO_UTIL / 4, negrita: contar('NO') > 0 },
     { texto: `Riesgo inmediato: ${riesgos}`, ancho: ANCHO_UTIL / 4, negrita: riesgos > 0 }, { texto: `No aplica: ${contar('NA')}`, ancho: ANCHO_UTIL / 4 },
   ]);
-  if (r.notes) {
-    pdf.fila([{ texto: 'Observaciones generales', ancho: 120, negrita: true, fondo: 0.95 }, { texto: r.notes, ancho: ANCHO_UTIL - 120 }]);
-  }
-  // Título, recuadro y nombre siempre en la misma página.
-  pdf.reservar(140);
   pdf.espacio(8);
-  pdf.texto('Firma de quien inspecciona', 9.5, true);
-  pdf.firma(r.signature ?? [], 210, 88);
-  pdf.texto(`${nombre(r)} · DNI ${r.inspector.dni}`);
+
+  const anchos = [24, 165, 26, ANCHO_UTIL - 24 - 165 - 26 * 3];
+  const encabezado = () => pdf.fila([
+    { texto: 'N.º', ancho: anchos[0] }, { texto: 'Control', ancho: anchos[1] }, { texto: 'SÍ', ancho: anchos[2] },
+    { texto: 'NO', ancho: anchos[2] }, { texto: 'N/A', ancho: anchos[2] }, { texto: 'Fotos', ancho: anchos[3] },
+  ].map((celda) => ({ ...celda, negrita: true, centrada: true, fondo: 0.88 })), 7.5);
+  encabezado();
+  let seccion = '';
+  controles.forEach((control, i) => {
+    const a = r.answers[String(control.number)] ?? {};
+    if (control.section !== seccion) {
+      seccion = control.section;
+      // El título de la sección nunca queda separado de su primer control.
+      if (pdf.reservar(esFalla(a) ? 175 : 115)) encabezado();
+      pdf.fila([{ texto: seccion, ancho: ANCHO_UTIL, negrita: true, fondo: 0.95 }]);
+    }
+    const criticidad = (control.criticality ?? '').toLowerCase();
+    pdf.filaControl({
+      numero: String(i + 1), nombre: control.name, falla: esFalla(a),
+      detalle: [
+        { texto: control.criterion ?? '' },
+        { texto: criticidad ? `Criticidad ${criticidad}` : '' },
+        { texto: a.risk ? 'RIESGO INMEDIATO' : '', negrita: true },
+        { texto: observacion(control, a, r.padlocks ?? '') },
+      ].filter((d) => d.texto),
+      marcas: ['YES', 'NO', 'NA'].map((valor) => a.answer === valor),
+      fotos: (a.photos ?? []).map((id) => {
+        const datos = fotos.get(id.toLowerCase());
+        return { foto: datos ? leerJpeg(datos) : null, aviso: datos ? 'No se pudo mostrar; véala en la carpeta.' : 'Pendiente de recibir del celular.' };
+      }),
+    }, anchos, encabezado);
+  });
+  pdf.espacio(8);
+  const notas = notasDelConductor(r);
+  if (notas) {
+    pdf.fila([{ texto: 'Observaciones generales', ancho: 120, negrita: true, fondo: 0.95 }, { texto: notas, ancho: ANCHO_UTIL - 120 }]);
+  }
+  pdf.espacio(8);
+  pdf.firmas([
+    { titulo: 'Firma de quien inspecciona', trazos: r.signature ?? [], aviso: 'Sin firma',
+      notas: [`${nombre(r)} · DNI ${r.inspector.dni}`, fechaHora(r.completedAt)] },
+    { titulo: 'Conformidad del supervisor', trazos: conformidad?.firma ?? [], aviso: 'Pendiente de conformidad',
+      notas: conformidad ? [conformidad.nombre, fechaHora(conformidad.firmada),
+        conformidad.observacion && `Observación: ${conformidad.observacion}`] : [] },
+  ]);
   pdf.texto('Constancia interna de revisión, no firma digital certificada. No autoriza la salida.', 7.5);
   return pdf.generar(`Registro ${r.id}`);
 }

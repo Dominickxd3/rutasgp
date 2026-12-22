@@ -24,6 +24,17 @@ export interface Celda {
   fondo?: number;
 }
 
+export interface Firma { titulo: string; trazos: number[][][]; aviso: string; notas: string[] }
+export interface FilaControl {
+  numero: string;
+  nombre: string;
+  detalle: { texto: string; negrita?: boolean }[];
+  /** SÍ, NO y N/A. */
+  marcas: boolean[];
+  falla: boolean;
+  fotos: { foto: Foto | null; aviso: string }[];
+}
+
 function limpiar(texto: string): string {
   return texto.normalize('NFC').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/•/g, '·')
     .replace(/\s+/g, ' ').trim().replace(/[^\x20-\x7e\xa0-\xff]/gu, '?');
@@ -50,8 +61,26 @@ function cortar(texto: string, tamano: number, negrita: boolean, maximo: number)
 }
 const n = (valor: number) => valor.toFixed(2);
 
+export interface Foto { datos: Buffer; ancho: number; alto: number; canales: number }
+/** Lee las medidas de un JPEG; null si está dañado o no es JPEG. */
+export function leerJpeg(datos: Buffer): Foto | null {
+  if (datos.length < 4 || datos.readUInt16BE(0) !== 0xffd8) return null;
+  let i = 2;
+  while (i + 9 < datos.length && datos[i] === 0xff) {
+    const marca = datos[i + 1];
+    if (marca === 0xff) { i += 1; continue; }
+    if (marca >= 0xc0 && marca <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marca)) {
+      const [alto, ancho, canales] = [datos.readUInt16BE(i + 5), datos.readUInt16BE(i + 7), datos[i + 9]];
+      return alto > 0 && ancho > 0 && (canales === 1 || canales === 3) ? { datos, ancho, alto, canales } : null;
+    }
+    i += 2 + datos.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
 export class Pdf {
   private readonly paginas: string[][] = [[]];
+  private readonly fotos: Foto[] = [];
   private y = ALTO - MARGEN;
 
   /** Pasa de página si no caben `alto` puntos; devuelve true si cambió. */
@@ -62,6 +91,72 @@ export class Pdf {
     return true;
   }
   espacio(alto: number): void { this.y -= alto; }
+
+  /** Recuadro de título con el logo a la izquierda. */
+  titulo(empresa: string, titulo: string, logo: Foto | null): void {
+    const alto = 46;
+    this.y -= alto;
+    this.dibujar(`0.6 G 0.5 w ${n(MARGEN)} ${n(this.y)} ${n(ANCHO_UTIL)} ${n(alto)} re S`);
+    if (logo) this.imagen(logo, MARGEN + 6, this.y + 4, 56, alto - 8);
+    const centrar = (texto: string, tamano: number, negrita: boolean, y: number) => this.dibujar(
+      this.orden(limpiar(texto), MARGEN + (ANCHO_UTIL - medir(limpiar(texto), tamano, negrita)) / 2, this.y + y, tamano, negrita));
+    centrar(empresa, 9, false, 29);
+    centrar(titulo, 13, true, 12);
+  }
+
+  /** Un control con su respuesta y, al lado, sus fotos. Una foto ausente se indica; nunca se omite. */
+  filaControl(c: FilaControl, anchos: number[], encabezado: () => void): void {
+    const [numero, control, marca, fotos] = anchos;
+    const nombre = cortar(c.nombre, 8.5, true, control - 8);
+    const detalle = c.detalle.flatMap((d) => cortar(d.texto, 8, !!d.negrita, control - 8).map((texto) => ({ texto, negrita: !!d.negrita })));
+    const visibles = detalle.slice(0, 45);
+    const alto = Math.max(nombre.length * 11 + visibles.length * 10 + 8, c.fotos.length === 0 ? 0 : c.falla ? 150 : 92);
+    if (this.reservar(alto)) encabezado();
+    this.y -= alto;
+    const arriba = this.y + alto;
+    let x = MARGEN;
+    const celda = (ancho: number, fondo?: number) => {
+      if (fondo !== undefined) this.dibujar(`${fondo} g ${n(x)} ${n(this.y)} ${n(ancho)} ${n(alto)} re f`);
+      this.dibujar(`0.6 G 0.5 w ${n(x)} ${n(this.y)} ${n(ancho)} ${n(alto)} re S`);
+    };
+    const centrado = (texto: string, ancho: number, y: number, tamano: number, negrita: boolean) => this.dibujar(
+      this.orden(texto, x + (ancho - medir(texto, tamano, negrita)) / 2, y, tamano, negrita));
+    celda(numero);
+    centrado(c.numero, numero, arriba - 11, 8.5, true);
+    x += numero;
+    celda(control);
+    nombre.forEach((linea, i) => this.dibujar(this.orden(linea, x + 4, arriba - 11 - i * 11, 8.5, true)));
+    visibles.forEach((d, i) => this.dibujar(this.orden(d.texto, x + 4, arriba - 12 - nombre.length * 11 - i * 10, 8, d.negrita)));
+    x += control;
+    for (const marcada of c.marcas) {
+      celda(marca, c.falla ? 0.9 : undefined);
+      if (marcada) centrado('X', marca, this.y + alto / 2 - 4, 11, true);
+      x += marca;
+    }
+    celda(fotos);
+    const caja = (fotos - 4) / Math.max(1, c.fotos.length);
+    x += 2;
+    for (const f of c.fotos) {
+      if (f.foto) this.imagen(f.foto, x + 2, this.y + 3, caja - 4, alto - 6);
+      else {
+        const lineas = cortar(f.aviso, 7.5, false, caja - 6);
+        lineas.forEach((linea, i) => centrado(linea, caja, this.y + alto / 2 + (lineas.length / 2 - i - 1) * 9.5 + 2, 7.5, false));
+      }
+      x += caja;
+    }
+    // Una observación larguísima sigue debajo, sin perder nada.
+    if (detalle.length > visibles.length) {
+      this.fila([{ texto: detalle.slice(visibles.length).map((d) => d.texto).join(' '), ancho: ANCHO_UTIL }], 8, encabezado);
+    }
+  }
+
+  private imagen(foto: Foto, x: number, y: number, ancho: number, alto: number): void {
+    let i = this.fotos.indexOf(foto);
+    if (i < 0) i = this.fotos.push(foto) - 1;
+    const escala = Math.min(ancho / foto.ancho, alto / foto.alto);
+    const [w, h] = [foto.ancho * escala, foto.alto * escala];
+    this.dibujar(`q ${n(w)} 0 0 ${n(h)} ${n(x + (ancho - w) / 2)} ${n(y + (alto - h) / 2)} cm /I${i} Do Q`);
+  }
 
   texto(texto: string, tamano = 9, negrita = false): void {
     for (const linea of cortar(texto, tamano, negrita, ANCHO_UTIL)) {
@@ -96,16 +191,29 @@ export class Pdf {
     }
   }
 
-  /** Trazos con coordenadas de 0 a 1, dentro de un recuadro. */
-  firma(trazos: number[][][], anchoCaja: number, altoCaja: number): void {
-    this.reservar(altoCaja + 6);
-    this.y -= altoCaja + 4;
-    this.dibujar(`0.6 G 0.5 w ${n(MARGEN)} ${n(this.y)} ${n(anchoCaja)} ${n(altoCaja)} re S 0 G 1.3 w 1 J 1 j`);
-    for (const trazo of trazos) {
-      if (trazo.length < 2) continue;
-      this.dibujar(`${trazo.map(([x, y], i) =>
-        `${n(MARGEN + x * anchoCaja)} ${n(this.y + (1 - y) * altoCaja)} ${i === 0 ? 'm' : 'l'}`).join(' ')} S`);
-    }
+  /** Recuadros de firma lado a lado, siempre en la misma página. Trazos con coordenadas de 0 a 1. */
+  firmas(firmas: Firma[]): void {
+    const separacion = 16;
+    const ancho = (ANCHO_UTIL - separacion * (firmas.length - 1)) / firmas.length;
+    const alto = 76;
+    const notas = firmas.map((f) => f.notas.filter(Boolean).flatMap((nota) => cortar(nota, 8, false, ancho)));
+    this.reservar(alto + 26 + Math.max(...notas.map((l) => l.length)) * 10);
+    this.y -= alto + 18;
+    firmas.forEach((f, k) => {
+      const x0 = MARGEN + k * (ancho + separacion);
+      this.dibujar(this.orden(limpiar(f.titulo), x0, this.y + alto + 5, 9.5, true));
+      this.dibujar(`0.6 G 0.5 w ${n(x0)} ${n(this.y)} ${n(ancho)} ${n(alto)} re S`);
+      const trazos = f.trazos.filter((trazo) => trazo.length > 1);
+      if (trazos.length === 0) {
+        this.dibujar(this.orden(limpiar(f.aviso), x0 + (ancho - medir(limpiar(f.aviso), 9, false)) / 2, this.y + alto / 2 - 3, 9, false));
+      }
+      for (const trazo of trazos) {
+        this.dibujar(`0 G 1.3 w 1 J 1 j ${trazo.map(([x, y], i) =>
+          `${n(x0 + x * ancho)} ${n(this.y + (1 - y) * alto)} ${i === 0 ? 'm' : 'l'}`).join(' ')} S`);
+      }
+      notas[k].forEach((linea, i) => this.dibujar(this.orden(linea, x0, this.y - 10 - i * 10, 8, false)));
+    });
+    this.y -= Math.max(...notas.map((l) => l.length)) * 10 + 4;
   }
 
   generar(pie: string): Buffer {
@@ -120,13 +228,23 @@ export class Pdf {
     for (const fuente of ['Helvetica', 'Helvetica-Bold']) {
       objeto(`<< /Type /Font /Subtype /Type1 /BaseFont /${fuente} /Encoding /WinAnsiEncoding >>`);
     }
+    const primeraFoto = 5 + this.paginas.length * 2;
+    const recursos = this.fotos.map((_, i) => `/I${i} ${primeraFoto + i} 0 R`).join(' ');
     this.paginas.forEach((ordenes, i) => {
       objeto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ANCHO} ${ALTO}] /Contents ${6 + i * 2} 0 R `
-        + '/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>');
+        + `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${recursos} >> >> >>`);
       const contenido = [...ordenes,
         this.orden(limpiar(`${pie} · Página ${i + 1} de ${this.paginas.length}`), MARGEN, PIE - 6, 7, false)].join('\n');
       objeto(`<< /Length ${Buffer.byteLength(contenido, 'latin1')} >>\nstream\n${contenido}\nendstream`);
     });
+    for (const foto of this.fotos) {
+      posiciones.push(largo);
+      agregar(`${posiciones.length} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${foto.ancho} /Height ${foto.alto} `
+        + `/ColorSpace /Device${foto.canales === 1 ? 'Gray' : 'RGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${foto.datos.length} >>\nstream\n`);
+      partes.push(foto.datos);
+      largo += foto.datos.length;
+      agregar('\nendstream\nendobj\n');
+    }
     const inicio = largo;
     agregar(`xref\n0 ${posiciones.length + 1}\n0000000000 65535 f \n`
       + posiciones.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')
