@@ -13,6 +13,8 @@ import type { ObtenerLlaves } from '../../../comun/autenticacion/google-id-token
 import { identidadDeGoogle } from '../../../comun/autenticacion/google-login';
 import { signMobileToken, verifyMobileToken } from '../../../comun/autenticacion/mobile-token';
 import { DatabaseService } from '../../../baseDatos/database.service';
+import { AccessAuditService } from './access-audit.service';
+import { AccessValidityService } from './access-validity.service';
 import { AccountDeviceLinkService } from './account-device-link.service';
 import { LoginAttempts } from '../../../comun/autenticacion/login-attempts';
 import { MobileGoogleAccountsService } from './mobile-google-accounts.service';
@@ -40,6 +42,8 @@ export class MobileAuthService {
     private readonly config: ConfigService,
     private readonly cuentas: MobileGoogleAccountsService,
     private readonly vinculos: AccountDeviceLinkService,
+    private readonly auditoria: AccessAuditService,
+    private readonly vigencia: AccessValidityService,
   ) {}
 
   /**
@@ -47,20 +51,25 @@ export class MobileAuthService {
    * entra; desde otro se rechaza hasta que Sistemas libere el vínculo en la web.
    * Los administradores pueden entrar desde cualquier celular.
    */
-  private async exigirCelularVinculado(cuenta: string, deviceId: string | null, esAdmin: boolean): Promise<void> {
+  private async exigirCelularVinculado(cuenta: string, deviceId: string | null, esAdmin: boolean, ip: string | null): Promise<void> {
+    if (await this.vigencia.celularRetirado(deviceId)) {
+      await this.auditoria.registrarIngreso('INGRESO_RECHAZADO', cuenta, deviceId, ip, 'El celular fue retirado');
+      throw new ForbiddenException('Este celular fue retirado. Comunícate con Sistemas.');
+    }
     if (esAdmin) return;
     if (!deviceId) {
       throw new ForbiddenException('No se pudo identificar este celular. Actualice GP Rutas e intente de nuevo.');
     }
     const vinculo = await this.vinculos.vincular(cuenta, deviceId);
     if (vinculo && vinculo.deviceId !== deviceId) {
+      await this.auditoria.registrarIngreso('INGRESO_RECHAZADO', cuenta, deviceId, ip, 'La cuenta está registrada en otro celular');
       throw new ForbiddenException(
         'Esta cuenta ya está registrada en otro celular. Para usarla aquí, pida a Sistemas que libere el celular anterior.',
       );
     }
   }
 
-  async login(input: MobileLoginInput): Promise<MobileLoginResult> {
+  async login(input: MobileLoginInput, ip: string | null = null): Promise<MobileLoginResult> {
     // Sin AUTH_SECRET el guard rechaza todos los tokens móviles (401): no tiene
     // sentido emitir uno que la propia API no aceptará al subir posiciones.
     if (!this.config.get<string>('auth.secret', '').trim()) {
@@ -106,7 +115,8 @@ export class MobileAuthService {
     }
 
     this.intentos.registrarExito(input.username, input.deviceId);
-    await this.exigirCelularVinculado(user.User_Logon, input.deviceId, Number(user.User_EsAdmin) === 1);
+    await this.exigirCelularVinculado(user.User_Logon, input.deviceId, Number(user.User_EsAdmin) === 1, ip);
+    await this.auditoria.registrarIngreso('INGRESO', user.User_Logon, input.deviceId, ip, 'Con usuario y contraseña');
     return this.emitirSesion(user, input.deviceId);
   }
 
@@ -115,18 +125,20 @@ export class MobileAuthService {
    * confirma quién es la persona; la primera vez la cuenta queda PENDIENTE y solo
    * entra cuando un administrador la aprueba en la web (Celulares GPS).
    */
-  async loginGoogle(input: MobileGoogleLoginInput, obtenerLlaves?: ObtenerLlaves): Promise<MobileLoginResult> {
+  async loginGoogle(input: MobileGoogleLoginInput, obtenerLlaves?: ObtenerLlaves, ip: string | null = null): Promise<MobileLoginResult> {
     const identidad = await identidadDeGoogle(this.config, input.idToken, obtenerLlaves);
-    const cuenta = await this.cuentas.registrarIntento(identidad, input.deviceId, input.deviceModel ?? null);
+    const cuenta = await this.cuentas.registrarIntento(identidad, input.deviceId, input.deviceModel ?? null, ip);
     if (cuenta.status === 'PENDIENTE') {
       throw new ForbiddenException(
         'Tu solicitud de acceso fue enviada. Espera a que Sistemas la apruebe en la web y vuelve a ingresar con Google.',
       );
     }
     if (cuenta.status !== 'APROBADA') {
+      await this.auditoria.registrarIngreso('INGRESO_RECHAZADO', cuenta.email, input.deviceId, ip, 'La cuenta no tiene acceso');
       throw new ForbiddenException('Esta cuenta de Google no tiene acceso a GP Rutas. Comuníquese con Sistemas.');
     }
-    await this.exigirCelularVinculado(cuenta.email, input.deviceId, cuenta.role === 'ADMIN');
+    await this.exigirCelularVinculado(cuenta.email, input.deviceId, cuenta.role === 'ADMIN', ip);
+    await this.auditoria.registrarIngreso('INGRESO', cuenta.email, input.deviceId, ip, 'Con Google');
     // El rol se elige al aprobar la cuenta en la web (CONDUCTOR por defecto).
     return this.emitirSesion(
       {

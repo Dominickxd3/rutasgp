@@ -2,11 +2,12 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import sql from 'mssql/msnodesqlv8';
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
-import { carpetaDelDia, nombrePdf, pdfInspeccion, rutaFoto, type Registro } from '../utilidades/carpeta';
+import type { Conformidad } from '../utilidades/conformidad';
+import { carpetaDelDia, fotosDelPdf, nombrePdf, pdfInspeccion, rutaFoto, type Registro } from '../utilidades/carpeta';
 
 export interface InspeccionPendiente { deviceId: string; id: string; fecha: string; placa: string; json: string }
 export interface FotoPendiente { deviceId: string; id: string; foto: string; control: number }
@@ -63,26 +64,33 @@ export class CarpetaService implements OnModuleInit, OnModuleDestroy {
       await stat(this.raiz);
       for (const i of inspecciones) {
         copiados += await this.intentar(i.id, async () => {
-          const registro = JSON.parse(i.json) as Registro;
-          await this.escribir(join(carpetaDelDia(this.raiz, i.placa, i.fecha), nombrePdf(registro)),
-            (temporal) => writeFile(temporal, pdfInspeccion(registro)));
+          const firmado = await this.escribirPdf(i);
           await this.marcarInspeccion(i);
+          // Si el supervisor firmó mientras se escribía, el PDF se rehace ahora para no perder su conformidad.
+          if (!firmado && await this.conformidad(i)) await this.escribirPdf(i);
         });
       }
       const registros = new Map<string, InspeccionPendiente | null>();
+      const copiadas = new Map<InspeccionPendiente, FotoPendiente[]>();
       for (const f of fotos) {
         copiados += await this.intentar(f.foto, async () => {
           const clave = `${f.deviceId}|${f.id}`;
           if (!registros.has(clave)) registros.set(clave, await this.buscarInspeccion(f.deviceId, f.id));
           const i = registros.get(clave);
           if (!i) throw new Error('no se encontró su inspección');
-          const origen = join(this.config.get<string>('checklist.photosDir', ''), i.fecha,
-            f.id.toLowerCase(), `${f.foto.toLowerCase()}.jpg`);
-          const destino = join(carpetaDelDia(this.raiz, i.placa, i.fecha),
-            rutaFoto(JSON.parse(i.json) as Registro, f.control, f.foto));
+          const registro = JSON.parse(i.json) as Registro;
+          const origen = this.fotoLocal(i, f.foto);
+          const destino = join(carpetaDelDia(this.raiz, i.placa, i.fecha), rutaFoto(registro, f.control, f.foto));
           await stat(origen);
           await this.escribir(destino, (temporal) => copyFile(origen, temporal));
-          await this.marcarFoto(f);
+          copiadas.set(i, [...(copiadas.get(i) ?? []), f]);
+        });
+      }
+      // Las fotos llegan después del PDF: se rehace una vez por tanda y recién entonces se dan por copiadas.
+      for (const [i, suyas] of copiadas) {
+        await this.intentar(`pdf ${i.id}`, async () => {
+          await this.escribirPdf(i);
+          for (const f of suyas) await this.marcarFoto(f);
         });
       }
       this.ultimoAviso = '';
@@ -95,6 +103,24 @@ export class CarpetaService implements OnModuleInit, OnModuleDestroy {
       this.trabajando = false;
     }
     return copiados;
+  }
+
+  private fotoLocal(i: InspeccionPendiente, foto: string): string {
+    return join(this.config.get<string>('checklist.photosDir', ''), i.fecha, i.id.toLowerCase(), `${foto.toLowerCase()}.jpg`);
+  }
+
+  /** Devuelve true si el PDF ya lleva la conformidad del supervisor. */
+  private async escribirPdf(i: InspeccionPendiente): Promise<boolean> {
+    const registro = JSON.parse(i.json) as Registro;
+    const fotos = new Map<string, Buffer>();
+    for (const id of fotosDelPdf(registro)) {
+      const datos = await readFile(this.fotoLocal(i, id)).catch(() => null);
+      if (datos) fotos.set(id, datos);
+    }
+    const conformidad = await this.conformidad(i);
+    await this.escribir(join(carpetaDelDia(this.raiz, i.placa, i.fecha), nombrePdf(registro)),
+      (temporal) => writeFile(temporal, pdfInspeccion(registro, fotos, conformidad)));
+    return conformidad !== null;
   }
 
   private async intentar(id: string, tarea: () => Promise<void>): Promise<number> {
@@ -148,6 +174,24 @@ export class CarpetaService implements OnModuleInit, OnModuleDestroy {
         SELECT ${COLUMNAS} FROM dbo.GPS_ChecklistInspecciones
         WHERE device_id = @deviceId AND inspeccion_id = @id;`);
     return result.recordset[0] ?? null;
+  }
+
+  protected async conformidad(i: InspeccionPendiente): Promise<Conformidad | null> {
+    try {
+      const result = await (await this.database.pool).request()
+        .input('deviceId', sql.VarChar(128), i.deviceId)
+        .input('id', sql.UniqueIdentifier, i.id)
+        .query<{ usuario: string; nombre: string; observacion: string; firma: string; firmada: Date }>(`
+          SELECT supervisor_usuario AS usuario, supervisor_nombre AS nombre, observacion,
+            firma_json AS firma, firmada_utc AS firmada
+          FROM dbo.GPS_ChecklistConformidades WHERE device_id = @deviceId AND inspeccion_id = @id;`);
+      const fila = result.recordset[0];
+      return fila ? { ...fila, firma: JSON.parse(fila.firma) as number[][][], firmada: fila.firmada.getTime() } : null;
+    } catch (error) {
+      // 208: aún no se ejecutó el script 034. El PDF se guarda igual, sin conformidad.
+      if ((error as { number?: number }).number === 208 || /GPS_ChecklistConformidades/.test(String(error))) return null;
+      throw error;
+    }
   }
 
   protected async marcarInspeccion(i: InspeccionPendiente): Promise<void> {

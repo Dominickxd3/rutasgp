@@ -101,30 +101,6 @@ $ov-blue: #2563eb;
   &.is-active { border-color: $ov-ink; box-shadow: inset 0 0 0 1px $ov-ink; }
 }
 
-.fleet-overview__share { margin-top: 12px; }
-
-.fleet-overview__track {
-  display: flex;
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #f4f4f5;
-
-  i { display: block; height: 100%; }
-  .is-moving { background: $ov-green; }
-  .is-idle { background: $ov-orange; }
-  .is-stopped { background: #a1a1aa; }
-}
-
-.fleet-overview__share-text {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  color: $ov-muted;
-  font-size: 0.76rem;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Punto de estado compartido por la lista y la ficha del vehículo */
 .unit-dot {
   display: inline-flex;

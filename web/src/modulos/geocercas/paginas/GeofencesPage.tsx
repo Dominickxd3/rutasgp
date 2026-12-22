@@ -6,6 +6,8 @@ import { useAppState } from '../../../contexto/AppStateContext';
 import { ImportLocationsDialog } from '../componentes/ImportLocationsDialog';
 import { LocationDetail } from '../componentes/LocationDetail';
 import { LocationEditor } from '../componentes/LocationEditor';
+import { resetPin } from '../utilidades/place-pin';
+import { PLACE_ZOOM } from '../componentes/PlaceBar';
 import { LocationsDirectory } from '../componentes/LocationsDirectory';
 import { MapStylesPanel } from '../componentes/MapStylesPanel';
 import { limaToday } from '../hooks/useLocationDetail';
@@ -26,6 +28,8 @@ type LayoutContext = {
   setLocationsFull?: (full: boolean) => void;
   setFocusedLocationId?: (id: string | null) => void;
   locationsBridge?: LocationsMapBridge;
+  /** En el celular, cierra el panel para ver el mapa. */
+  revealMap?: () => void;
 } | undefined;
 
 const SYNC_TEXT = {
@@ -114,9 +118,22 @@ export function GeofencesPage() {
     if (idsBefore.current && selectedGeofenceId && !idsBefore.current.has(selectedGeofenceId)) {
       // Queda en el editor como borrador: se guarda recién con «Guardar cambios»
       setView({ mode: 'edit', id: selectedGeofenceId });
-      setNotice('Ajusta la forma arrastrando los vértices o el borde y pulsa «Guardar cambios».');
+      setNotice('Ajusta la forma arrastrando los vértices o el borde y pulsa «Guardar geocerca».');
     }
   }, [view.mode, placingShape, selectedGeofenceId, geofences]);
+
+  // Con un lugar marcado, el rectángulo o el círculo se dibuja a su alrededor sin otro clic
+  const place = bridge?.place ?? null;
+  const setPlace = bridge?.setPlace;
+  useEffect(() => {
+    if (view.mode === 'new' && placingShape === 'circle' && place) {
+      handlePickPoint({ latitude: place.latitude, longitude: place.longitude });
+    }
+  }, [view.mode, placingShape, place, handlePickPoint]);
+  // El marcador es provisional: desaparece al salir del editor
+  const editorOpen = view.mode === 'new' || view.mode === 'edit';
+  useEffect(() => { if (!editorOpen) setPlace?.(null); }, [editorOpen, setPlace]);
+  useEffect(() => () => setPlace?.(null), [setPlace]);
 
   const open = (target: LocationRow, mode: 'detail' | 'edit' = 'detail', history = false) => {
     setNotice(null);
@@ -245,7 +262,11 @@ export function GeofencesPage() {
           ? (plantGeofenceSync.status === 'error' ? plantGeofenceSync.error ?? '' : SYNC_TEXT[plantGeofenceSync.status])
           : status === 'error' ? error ?? '' : SYNC_TEXT[status]}
         mode={geofenceMode} onModeChange={handleGeofenceModeChange}
-        onStart={handleStartGeofencePlacement} onCancelPlacement={handleCancelPlacement}
+        onStart={(shape, appearance, asBox) => {
+          // Lo que se dibuja tocando el mapa necesita verlo; alrededor del marcador no hace falta
+          if (shape === 'polygon' || !place) layout?.revealMap?.();
+          handleStartGeofencePlacement(shape, appearance, asBox);
+        }} onCancelPlacement={handleCancelPlacement}
         onSave={(appearance) => {
           // Recién aquí se guarda en el servidor (nombre, datos y forma juntos)
           handleGeofenceAppearanceChange(appearance);
@@ -265,11 +286,23 @@ export function GeofencesPage() {
           setView(row && !wasNew ? { mode: 'detail', id: row.id } : { mode: 'list' });
         }}
         onGoToLocation={(target) => mapRef.current?.fitPoints?.(outline(target.geometry).map((point) => [point.longitude, point.latitude]))}
-        onGoToPlace={(place) => {
-          mapRef.current?.fitPoints?.([[place.longitude, place.latitude]]);
-          // Con Caja o Círculo activos, el lugar elegido pasa a ser el centro de la geocerca
-          if (placingShape === 'circle') handlePickPoint({ latitude: place.latitude, longitude: place.longitude });
-        }} />
+        place={place}
+        onGoToPlace={({ name, address, latitude, longitude }) => {
+          mapRef.current?.fitPoints?.([[longitude, latitude]], PLACE_ZOOM);
+          setPlace?.({ name, address, latitude, longitude, previous: [] });
+        }}
+        onClearPlace={() => setPlace?.(null)}
+        onResetPlace={() => {
+          if (!place) return;
+          const original = resetPin(place);
+          setPlace?.(original);
+          mapRef.current?.fitPoints?.([[original.longitude, original.latitude]], PLACE_ZOOM);
+        }}
+        onAdjustPlace={() => {
+          layout?.revealMap?.();
+          if (place) mapRef.current?.fitPoints?.([[place.longitude, place.latitude]], PLACE_ZOOM + 1);
+        }}
+        onEditSede={(sede) => { setPlace?.(null); void edit(sede); }} />
     );
   } else if ((view.mode === 'detail' || view.mode === 'edit') && !row && !dataReady) {
     content = <p className="ubicaciones__empty" role="status">Cargando la ubicación…</p>;

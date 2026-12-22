@@ -1,7 +1,9 @@
-import { BadRequestException, Body, Controller, Get, Header, Headers, Param, Post, Put, Query, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Headers, Param, Post, Put, Query, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
+import { ClientIp } from '../../../comun/http/client-ip';
+import { AdministradorGuard } from '../../accesoMovil/mobile-auth.module';
 import { verifyMobileToken } from '../../../comun/autenticacion/mobile-token';
 import { MobileDeviceService } from '../servicios/mobile-device.service';
 import { MobileEventsService } from '../servicios/mobile-events.service';
@@ -179,8 +181,10 @@ export class MobileDeviceController {
   }
 
   @Put('devices/:deviceId/status')
-  setStatus(@Param('deviceId') deviceId: string, @Body('active') active: unknown) {
+  @UseGuards(AdministradorGuard)
+  setStatus(@Param('deviceId') deviceId: string, @Body('active') active: unknown,
+    @ClientIp() ip: string | null, @Headers('x-usuario') user?: string) {
     if (typeof active !== 'boolean') throw new BadRequestException('active debe ser booleano.');
-    return this.devices.setActive(parseDeviceId(deviceId), active);
+    return this.devices.setActive(parseDeviceId(deviceId), active, { usuario: user?.trim().slice(0, 150) || null, ip });
   }
 }

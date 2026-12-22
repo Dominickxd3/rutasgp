@@ -5,14 +5,14 @@
   top: 16px;
   right: 16px;
   z-index: 3000;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(380px, calc(100vw - 24px));
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  width: min(400px, calc(100vw - 24px));
+  overflow: hidden;
+  border-radius: 14px;
   pointer-events: none;
+
+  // Todos los avisos en una sola tarjeta, separados por una línea
+  &.has-alerts { border: 1px solid $line; background: $surface; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.28); pointer-events: auto; }
+  &:hover .toast__time, &:focus-within .toast__time { animation-play-state: paused; }
 
   @media (max-width: 900px) { top: 60px; right: 12px; }
 }
@@ -23,22 +23,18 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  overflow: hidden;
-  padding: 14px 44px 16px 14px;
-  border: 1px solid $line;
-  border-radius: 14px;
-  background: $surface;
-  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.28);
+  padding: 14px 44px 14px 0;
+  margin: 0 14px;
   color: $ink;
-  pointer-events: auto;
   animation: toast-in 0.42s cubic-bezier(0.21, 1.2, 0.35, 1);
 
-  &--success { --tone: #{$green}; }
-  &--error { --tone: #{$red}; }
-  &--warning { --tone: #c2570c; }
-  &--info { --tone: #2563eb; }
+  + .toast { border-top: 1px solid $line; }
 
-  &:hover .toast__time, &:focus-within .toast__time { animation-play-state: paused; }
+  &--success { --tone: #15803d; --soft: #e6f6eb; }
+  &--error { --tone: #b91c1c; --soft: #fde8e8; }
+  &--warning { --tone: #9a3412; --soft: #ffe8dc; }
+  &--info { --tone: #1d4ed8; --soft: #e8effe; }
+
   &.is-leaving { animation: toast-out 0.2s ease-in forwards; }
   &.is-leaving .toast__time { animation: none; }
 
@@ -53,8 +49,8 @@
   height: 34px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: var(--tone);
-  color: #ffffff;
+  background: var(--soft);
+  color: var(--tone);
   animation: icon-pop 0.5s 0.12s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
 }
 
@@ -75,9 +71,9 @@
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
+  i { font-size: 0.7rem; }
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 .toast__close {
@@ -101,9 +97,7 @@
 .toast__time {
   position: absolute;
   inset: auto 0 0;
-  height: 3px;
-  background: var(--tone);
-  transform-origin: left;
+  height: 0;
   animation: toast-time 6s linear forwards;
 
   .toast--error &, .toast--warning & { animation-duration: 10s; }
@@ -174,7 +168,7 @@
 @keyframes icon-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes icon-pop { from { opacity: 0; transform: scale(0.4); } }
 
-// Sin movimiento; la barra sigue porque es la que mide el tiempo
+// Sin movimiento; `toast__time` sigue porque es la que mide el tiempo (no se ve)
 @media (prefers-reduced-motion: reduce) {
   .toast, .confirmation, .toast__icon, .alert-icon * { animation-duration: 1ms; animation-delay: 0s; }
 }

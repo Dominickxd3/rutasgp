@@ -7,6 +7,7 @@ MobileDeviceConfig,
 MobileDeviceIdentity,
 MobileDeviceRow,MobileGeofence,MobileLocationNotice
 } from '../tipos/mobile-device.types';
+import { AccessValidityService, type AutorCambio } from '../../accesoMovil/mobile-auth.module';
 import { AccountDeviceLinkService } from '../../accesoMovil/servicios/account-device-link.service';
 import { ClientGeofencesService } from '../../geocercasClientes/servicios/client-geofences.service';
 import { MobileDiagnosticsService } from './mobile-diagnostics.service';
@@ -31,6 +32,7 @@ export class MobileDeviceService {
     private readonly clientGeofences: ClientGeofencesService,
     private readonly vinculos: AccountDeviceLinkService,
     private readonly diagnostics: MobileDiagnosticsService,
+    private readonly vigencia: AccessValidityService,
   ) {}
 
   /**
@@ -244,25 +246,41 @@ export class MobileDeviceService {
     }));
   }
 
-  /** Asigna (o quita con null) el camión de un celular. */
-  async setActive(deviceId: string, active: boolean): Promise<MobileDeviceRow> {
+  /** Retira o reactiva un celular; retirado, la app deja de funcionar en él. Queda en la auditoría de accesos. */
+  async setActive(deviceId: string, active: boolean, autor: AutorCambio): Promise<MobileDeviceRow> {
     const pool = await this.database.pool;
     await pool.request()
       .input('deviceId', sql.VarChar(128), deviceId)
       .input('active', sql.Bit, active)
+      .input('autor', sql.NVarChar(150), autor.usuario)
+      .input('ip', sql.VarChar(45), autor.ip)
       .query(`
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @cambio TABLE (antes bit);
         UPDATE dbo.GPS_DispositivosMoviles
         SET activo = @active,
             id_vehiculo = CASE WHEN @active = 0 THEN NULL ELSE id_vehiculo END,
             asignado_por = CASE WHEN @active = 0 THEN NULL ELSE asignado_por END,
             fecha_asignacion_utc = CASE WHEN @active = 0 THEN NULL ELSE fecha_asignacion_utc END
+        OUTPUT deleted.activo INTO @cambio
         WHERE device_id = @deviceId;
+
+        IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
+          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, realizado_por, ip)
+          SELECT CASE WHEN @active = 0 THEN 'CELULAR_RETIRADO' ELSE 'CELULAR_REACTIVADO' END,
+                 (SELECT TOP (1) cuenta FROM dbo.GPS_VinculoCuentaCelular WHERE device_id = @deviceId ORDER BY ultimo_ingreso_utc DESC),
+                 @deviceId, @autor, @ip
+          FROM @cambio WHERE antes <> @active;
+        COMMIT;
       `);
+    this.vigencia.olvidar();
     const row = (await this.list()).find((item) => item.deviceId === deviceId);
     if (!row) throw new NotFoundException('Celular no encontrado.');
     return row;
   }
 
+  /** Asigna (o quita con null) el camión de un celular. */
   async assignVehicle(deviceId: string, vehicleId: number | null, assignedBy: string | null): Promise<MobileDeviceRow> {
     const pool = await this.database.pool;
     if (vehicleId !== null) {

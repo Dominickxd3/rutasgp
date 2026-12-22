@@ -23,6 +23,17 @@ export interface ErpCustomer {
   name: string;
   /** Clasificación del ERP (tipo de cliente); null si no tiene. */
   classification?: CustomerClassification | null;
+  /** Último pedido del último año (AAAA-MM-DD); null = sin pedidos; sin dato = no se pudo saber. */
+  lastOrder?: string | null;
+  /** Vendedor asignado en el ERP. */
+  seller?: string | null;
+}
+
+/** Distingue registros repetidos del mismo cliente: código, vendedor y último pedido. */
+export function customerDetail({ id, lastOrder, seller }: ErpCustomer): string {
+  const order = lastOrder === undefined ? null
+    : lastOrder ? `último pedido ${lastOrder.split('-').reverse().join('/')}` : 'sin pedidos en el último año';
+  return [`Código ${id}`, seller, order].filter(Boolean).join(' · ');
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

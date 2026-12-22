@@ -1,11 +1,14 @@
-import { BadRequestException, Controller, Delete, Get, Header, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Delete, Get, Header, Headers, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
+import { ClientIp } from '../../../comun/http/client-ip';
+import { AdministradorGuard } from '../guardias/administrador.guard';
 import { AccountDeviceLinkService } from '../servicios/account-device-link.service';
 
-/** Solo la web (x-api-key): qué cuenta está registrada en qué celular, y liberarla. */
+/** Solo administradores con sesión en la web: qué cuenta está registrada en qué celular, y liberarla. */
 @ApiTags('mobile')
 @ApiSecurity('api-key')
+@UseGuards(AdministradorGuard)
 @Controller('mobile/account-links')
 export class AccountDeviceLinksController {
   constructor(private readonly vinculos: AccountDeviceLinkService) {}
@@ -21,10 +24,10 @@ export class AccountDeviceLinksController {
   @Delete()
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Liberar una cuenta para que pueda entrar desde otro celular' })
-  release(@Query('account') account: string | undefined) {
+  release(@Query('account') account: string | undefined, @ClientIp() ip: string | null, @Headers('x-usuario') user?: string) {
     if (typeof account !== 'string' || !account.trim() || account.length > 150) {
       throw new BadRequestException('account no es válido.');
     }
-    return this.vinculos.liberar(account);
+    return this.vinculos.liberar(account, { usuario: user?.trim().slice(0, 150) || null, ip });
   }
 }

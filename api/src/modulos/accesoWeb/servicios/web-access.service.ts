@@ -52,8 +52,8 @@ export class WebAccessService {
   }
 
   /** Valida la cuenta de Google y devuelve el usuario con la cookie de su sesión. */
-  async loginGoogle(idToken: string): Promise<{ user: WebUser; cookie: string }> {
-    return this.open(await this.google.login(idToken), 'google');
+  async loginGoogle(idToken: string, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
+    return this.open(await this.google.login(idToken, undefined, ip), 'google');
   }
 
   /** Lo que la pantalla de ingreso puede ofrecer. Son datos públicos, no claves. */

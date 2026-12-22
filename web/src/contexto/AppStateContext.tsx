@@ -337,8 +337,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [selectedGeofenceId]);
 
   useEffect(() => {
-    saveGeofences(geofences);
-  }, [geofences]);
+    saveGeofences(geofenceDraft.saved);
+  }, [geofenceDraft.saved]);
 
   // Geocercas de clientes: se guardan en el servidor para los demás usuarios y los celulares
   const clientGeofenceSync = useClientGeofenceSync(geofences, setGeofences, geofenceDraft.id);

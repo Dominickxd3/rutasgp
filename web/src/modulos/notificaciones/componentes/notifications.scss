@@ -138,8 +138,9 @@
   background: #e5edfc;
   color: #1d4ed8;
 
-  &.is-retorno, &.is-senal { background: #e6f6eb; color: #15803d; }
-  &.is-sin-senal { background: #fde8e8; color: #c81e1e; }
+  &.is-retorno, &.is-senal, &.is-checklist { background: #e6f6eb; color: #15803d; }
+  &.is-checklist-fallas { background: #ffe8dc; color: #9a3412; }
+  &.is-sin-senal, &.is-checklist-riesgo { background: #fde8e8; color: #c81e1e; }
   // PrimeIcons no trae el wifi tachado
   &.is-sin-senal::after {
     content: ''; position: absolute; width: 21px; height: 2px; border-radius: 2px;

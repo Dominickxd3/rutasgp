@@ -84,6 +84,9 @@ export const loadToday = () => loadRange(limaDayStart(Date.now()) - OVERLAP_MS, 
 /** Lee el día completo que empieza en `start`. */
 export const loadDay = (start: number) => loadRange(start, Math.min(start + DAY_MS - 1, Date.now()));
 
+/** Checklists de hoy que ya entregó el servidor; null si todavía no respondió. */
+export const storedChecklists = () => (state.loaded ? stored.filter((item) => item.checklist) : null);
+
 export function addNotifications(alerts: FleetAlert[]): void {
   live = [...alerts.map((alert) => ({ ...alert, id: `vivo-${Date.now()}-${nextLive++}` })), ...live];
   refreshItems();

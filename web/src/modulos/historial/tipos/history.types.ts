@@ -88,7 +88,8 @@ export interface HistoryResult {
     coordinates: [number, number][];
     kind: 'matched' | 'estimated';
     confidence: number | null;
-    role?: 'junction-estimate';
+    /** `phone-cover`: camino que registró el celular a bordo, en lugar de uno estimado. */
+    role?: 'junction-estimate' | 'phone-cover';
   }>;
   departureEstimate?: {
     sedeNombre: string;

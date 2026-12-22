@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { answerConfirmation, dismissAlert, useAlerts, type Alert, type AlertTone } from './alerts.store';
+import { answerConfirmation, dismissAlert, dismissAllAlerts, useAlerts, type Alert, type AlertTone } from './alerts.store';
 import './alerts.scss';
 
 /** Ícono que se dibuja solo: el círculo primero y luego el signo. */
@@ -23,7 +23,7 @@ function Toast({ alert }: { alert: Alert }) {
   return (
     <div className={`toast toast--${alert.tone} ${leaving ? 'is-leaving' : ''}`}
       onAnimationEnd={(event) => {
-        // La barra marca el tiempo (se detiene con el mouse encima); al salir, se quita
+        // `toast__time` mide el tiempo (se detiene con el mouse encima); al salir, se quita
         if (event.animationName === 'toast-time') close();
         else if (event.animationName === 'toast-out') dismissAlert(alert.id);
       }}>
@@ -35,13 +35,10 @@ function Toast({ alert }: { alert: Alert }) {
         {alert.text && <p>{alert.text}</p>}
         {alert.action && (
           <button type="button" className="toast__action" onClick={() => { alert.action?.run(); close(); }}>
-            {alert.action.label}
+            {alert.action.label} <i className="pi pi-arrow-right" aria-hidden="true" />
           </button>
         )}
       </div>
-      <button type="button" className="toast__close" onClick={close} aria-label="Cerrar aviso">
-        <i className="pi pi-times" aria-hidden="true" />
-      </button>
       <span className="toast__time" />
     </div>
   );
@@ -82,8 +79,15 @@ export function AlertsHost() {
   const { alerts } = useAlerts();
   return (
     <>
-      <div className="toasts" role="log" aria-live="polite" aria-label="Avisos">
-        {alerts.map((alert) => <Toast key={alert.id} alert={alert} />)}
+      <div className={`toasts ${alerts.length ? 'has-alerts' : ''}`}>
+        <div role="log" aria-live="polite" aria-label="Avisos">
+          {alerts.map((alert) => <Toast key={alert.id} alert={alert} />)}
+        </div>
+        {alerts.length > 0 && (
+          <button type="button" className="toast__close" onClick={dismissAllAlerts} aria-label={alerts.length > 1 ? 'Cerrar avisos' : 'Cerrar aviso'}>
+            <i className="pi pi-times" aria-hidden="true" />
+          </button>
+        )}
       </div>
       <ConfirmationDialog />
     </>

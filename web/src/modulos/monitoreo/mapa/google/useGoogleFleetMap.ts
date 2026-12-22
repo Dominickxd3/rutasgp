@@ -39,6 +39,7 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
     units, onSelect, geofences, geofenceRecords, geofence, geofenceKeepsBox = false, draftVertices, placingShape,
     onPickPoint, onDraftVertexMove, onGeofenceChange, history, showGpsGaps, mobileLive = null, geofenceLabels = null, onGeofenceLabelSelect, unitPlaces,
     mapProvider = 'google', onMapProviderFailure, selectedStop = null, revealStop = false, onStopSelect, playback = null,
+    placePin = null, onPlacePinMove,
   } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [gmap, setGmap] = useState<GoogleMapInstance | null>(null);
@@ -69,7 +70,7 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   }, []);
 
   if (gmap) {
-    gmap.handlers = { onSelect, onPickPoint, onDraftVertexMove, onGeofenceChange };
+    gmap.handlers = { onSelect, onPickPoint, onDraftVertexMove, onGeofenceChange, onPlacePinMove };
   }
 
   useEffect(() => {
@@ -95,6 +96,8 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   useEffect(() => {
     gmap?.geofences.syncDraft(draftVertices, placingShape === 'polygon', null);
   }, [gmap, draftVertices, placingShape]);
+
+  useEffect(() => { gmap?.placePin.sync(placePin, placingShape !== null); }, [gmap, placePin, placingShape]);
 
   useEffect(() => { gmap?.mobile.update(mobileLive); }, [gmap, mobileLive]);
 
@@ -183,15 +186,15 @@ export function useGoogleFleetMap(props: FleetMapProps, ref: ForwardedRef<FleetM
   }, [gmap]);
 
   /** Encuadra un conjunto de puntos [lng, lat]; con uno solo, acerca el mapa a él. */
-  const fitPoints = useCallback((points: [number, number][], maxZoom = 17): void => {
+  const fitPoints = useCallback((points: [number, number][], maxZoom?: number): void => {
     if (!gmap || points.length === 0) return;
     if (points.length === 1) {
-      flyTo(gmap.map, points[0][0], points[0][1], 16);
+      flyTo(gmap.map, points[0][0], points[0][1], maxZoom ?? 16);
       return;
     }
     gmap.map.fitBounds(boundsOf(points), routePadding(gmap.element));
     google.maps.event.addListenerOnce(gmap.map, 'idle', () => {
-      if ((gmap.map.getZoom() ?? 0) > maxZoom) gmap.map.setZoom(maxZoom);
+      if ((gmap.map.getZoom() ?? 0) > (maxZoom ?? 17)) gmap.map.setZoom(maxZoom ?? 17);
     });
   }, [gmap]);
 

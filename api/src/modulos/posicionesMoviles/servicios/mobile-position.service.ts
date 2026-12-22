@@ -132,9 +132,20 @@ export class MobilePositionService {
           this.logger.warn(`No se pudo consolidar el recorrido móvil: ${error instanceof Error ? error.message : error}`),
         );
       }
+      await this.confirmTruck(batch.deviceId, insertedPositions);
     }
 
     this.logger.log(`Móvil ${batch.deviceId}: ${inserted} nuevas, ${duplicates} repetidas, ${rejected} simuladas.`);
     return { processedIds, inserted, duplicates, rejected };
+  }
+
+  /** El celular a bordo permite registrar antes la salida o llegada de su camión. Si falla, el lote ya está guardado. */
+  private async confirmTruck(deviceId: string, positions: InsertedPosition[]): Promise<void> {
+    try {
+      const result = await this.geofences.evaluateCompanion(deviceId, positions);
+      if (result?.events) await this.trips.consolidateVehicle(result.truckId);
+    } catch (error) {
+      this.logger.warn(`No se pudo confirmar la geocerca del camión con su celular: ${error instanceof Error ? error.message : error}`);
+    }
   }
 }

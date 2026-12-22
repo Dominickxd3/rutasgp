@@ -26,7 +26,7 @@ export class MapStylesService {
   async set(category: MapStyleCategory, color: string, user: string | null): Promise<MapStylesResponse> {
     const pool = await this.database.pool;
     if (!(await this.tableExists(pool))) {
-      throw new ServiceUnavailableException('Los estilos del mapa se guardan para todos al aplicar el script 030 en la base de datos.');
+      throw new ServiceUnavailableException('Todavía no se pueden cambiar los colores del mapa: falta que Sistemas active esta opción.');
     }
     await pool.request()
       .input('categoria', sql.VarChar(20), toDbCategory(category))

@@ -8,7 +8,7 @@ import type { WebUser } from '../tipos/web-access.types';
 
 /**
  * «Ingresar con Google» en la web: las mismas cuentas que un administrador aprueba en
- * Celulares GPS. Como con los usuarios del ERP, solo entran los administradores.
+ * Accesos a la app. Como con los usuarios del ERP, solo entran los administradores.
  */
 @Injectable()
 export class WebGoogleService {
@@ -17,11 +17,11 @@ export class WebGoogleService {
     private readonly config: ConfigService,
   ) {}
 
-  async login(idToken: string, keys?: ObtenerLlaves): Promise<WebUser> {
+  async login(idToken: string, keys?: ObtenerLlaves, ip: string | null = null): Promise<WebUser> {
     const identity = await identidadDeGoogle(this.config, idToken, keys);
     // Una cuenta nueva queda pendiente de aprobación; una conocida solo se lee.
     const account = await this.accounts.buscarPorSub(identity.subject)
-      ?? await this.accounts.registrarIntento(identity, null, null);
+      ?? await this.accounts.registrarIntento(identity, null, null, ip);
 
     if (account.status === 'PENDIENTE') {
       throw new ForbiddenException(

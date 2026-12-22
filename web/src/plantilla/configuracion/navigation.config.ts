@@ -25,7 +25,10 @@ export function createNavigation(
       key: 'gestion',
       label: 'Gestión',
       items: [
+        { path: '/monitoreo/checklist', label: 'Checklist', icon: 'pi pi-check-square' },
         { path: '/monitoreo/celulares', label: 'Celulares GPS', icon: 'pi pi-mobile' },
+        { path: '/monitoreo/accesos', label: 'Gestión de accesos', icon: 'pi pi-id-card',
+          badge: counts.pendingAccess || undefined },
         { path: '/monitoreo/geocercas', label: 'Geocercas', icon: 'pi pi-map-marker' },
       ],
     },

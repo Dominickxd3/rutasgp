@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import sql from 'mssql/msnodesqlv8';
 
 import type { GoogleIdentity } from '../../../comun/autenticacion/google-id-token';
+import type { AutorCambio } from '../tipos/access-audit.types';
+import { AccessValidityService } from './access-validity.service';
 import { DatabaseService } from '../../../baseDatos/database.service';
 
 export type EstadoCuentaGoogle = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
@@ -18,6 +20,8 @@ export interface CuentaGoogle {
   deviceId: string | null;
   deviceModel: string | null;
   plate: string | null;
+  /** false = el celular fue retirado y no puede usar la app. */
+  deviceActive: boolean;
   requestedAt: string;
   lastAttemptAt: string;
   reviewedAt: string | null;
@@ -33,6 +37,7 @@ interface CuentaRow {
   device_id: string | null;
   modelo: string | null;
   placa: string | null;
+  celular_activo: boolean | null;
   solicitado_utc: Date;
   ultimo_intento_utc: Date;
   revisado_utc: Date | null;
@@ -51,6 +56,7 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
     deviceId: r.device_id,
     deviceModel: r.modelo,
     plate: r.placa?.trim() || null,
+    deviceActive: r.celular_activo !== false,
     requestedAt: iso(r.solicitado_utc)!,
     lastAttemptAt: iso(r.ultimo_intento_utc)!,
     reviewedAt: iso(r.revisado_utc),
@@ -60,7 +66,7 @@ function aCuenta(r: CuentaRow): CuentaGoogle {
 
 const SELECT_CUENTAS = `
   SELECT c.id_cuenta, c.correo, c.nombre, c.estado, c.rol, c.device_id,
-         COALESCE(d.modelo, c.modelo) AS modelo, v.placa,
+         COALESCE(d.modelo, c.modelo) AS modelo, v.placa, CONVERT(bit, d.activo) AS celular_activo,
          c.solicitado_utc, c.ultimo_intento_utc, c.revisado_utc, c.revisado_por
   FROM dbo.GPS_CuentasGoogleMoviles c
   LEFT JOIN dbo.GPS_DispositivosMoviles d ON d.device_id = c.device_id
@@ -72,14 +78,14 @@ const SELECT_CUENTAS = `
  */
 @Injectable()
 export class MobileGoogleAccountsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly vigencia: AccessValidityService) {}
 
   /**
    * Registra el intento de ingreso (o lo crea como PENDIENTE) y devuelve la cuenta.
    * También da de alta el celular en GPS_DispositivosMoviles para que la web
    * pueda asignarle un camión antes de aprobar la cuenta.
    */
-  async registrarIntento(identidad: GoogleIdentity, deviceId: string | null, modelo: string | null): Promise<CuentaGoogle> {
+  async registrarIntento(identidad: GoogleIdentity, deviceId: string | null, modelo: string | null, ip: string | null): Promise<CuentaGoogle> {
     const pool = await this.database.pool;
     const result = await pool.request()
       .input('sub', sql.VarChar(64), identidad.subject.slice(0, 64))
@@ -87,7 +93,11 @@ export class MobileGoogleAccountsService {
       .input('nombre', sql.NVarChar(150), identidad.name?.slice(0, 150) ?? null)
       .input('deviceId', sql.VarChar(128), deviceId)
       .input('modelo', sql.NVarChar(120), modelo)
+      .input('ip', sql.VarChar(45), ip)
       .query<CuentaRow>(`
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @cambio TABLE (accion nvarchar(10));
         MERGE dbo.GPS_CuentasGoogleMoviles WITH (HOLDLOCK) AS c
         USING (SELECT @sub AS google_sub) AS s ON c.google_sub = s.google_sub
         WHEN MATCHED THEN UPDATE SET
@@ -97,11 +107,17 @@ export class MobileGoogleAccountsService {
           modelo = COALESCE(@modelo, c.modelo),
           ultimo_intento_utc = sysutcdatetime()
         WHEN NOT MATCHED THEN INSERT (google_sub, correo, nombre, device_id, modelo)
-          VALUES (@sub, @correo, @nombre, @deviceId, @modelo);
+          VALUES (@sub, @correo, @nombre, @deviceId, @modelo)
+        OUTPUT $action INTO @cambio;
+
+        IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
+          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, ip)
+          SELECT 'SOLICITUD', @correo, @deviceId, @ip FROM @cambio WHERE accion = 'INSERT';
 
         IF @deviceId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.GPS_DispositivosMoviles WHERE device_id = @deviceId)
           INSERT INTO dbo.GPS_DispositivosMoviles (device_id, modelo, ultimo_usuario)
           VALUES (@deviceId, @modelo, LEFT(@correo, 50));
+        COMMIT;
 
         ${SELECT_CUENTAS}
         WHERE c.google_sub = @sub;
@@ -139,8 +155,8 @@ export class MobileGoogleAccountsService {
     return result.recordset.map(aCuenta);
   }
 
-  /** Cambia el estado y, si se envía, el rol. Sin rol se conserva el actual. */
-  async setEstado(id: number, estado: unknown, revisadoPor: string | null, rol?: unknown): Promise<CuentaGoogle> {
+  /** Cambia el estado y, si se envía, el rol (sin rol se conserva el actual). El cambio y su auditoría se guardan juntos. */
+  async setEstado(id: number, estado: unknown, autor: AutorCambio, rol?: unknown): Promise<CuentaGoogle> {
     if (!ESTADOS.includes(estado as EstadoCuentaGoogle)) {
       throw new BadRequestException('status debe ser PENDIENTE, APROBADA o RECHAZADA.');
     }
@@ -151,16 +167,32 @@ export class MobileGoogleAccountsService {
     const result = await pool.request()
       .input('id', sql.Int, id)
       .input('estado', sql.VarChar(12), estado)
-      .input('revisadoPor', sql.VarChar(50), revisadoPor)
+      .input('revisadoPor', sql.VarChar(50), autor.usuario?.slice(0, 50) ?? null)
+      .input('autor', sql.NVarChar(150), autor.usuario)
+      .input('ip', sql.VarChar(45), autor.ip)
       .input('rol', sql.VarChar(12), (rol as string | null | undefined) ?? null)
       .query<CuentaRow>(`
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @cambio TABLE (correo varchar(150), device_id varchar(128), estado_antes varchar(12), estado varchar(12),
+                               rol_antes varchar(12), rol varchar(12));
         UPDATE dbo.GPS_CuentasGoogleMoviles
         SET estado = @estado, rol = COALESCE(@rol, rol), revisado_utc = sysutcdatetime(), revisado_por = @revisadoPor
+        OUTPUT inserted.correo, inserted.device_id, deleted.estado, inserted.estado, deleted.rol, inserted.rol INTO @cambio
         WHERE id_cuenta = @id;
+
+        IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
+          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, rol, detalle, realizado_por, ip)
+          SELECT CASE WHEN estado_antes <> estado THEN estado ELSE 'ROL' END, correo, device_id, rol,
+                 CASE WHEN ISNULL(rol_antes, '') <> ISNULL(rol, '') THEN N'Rol anterior: ' + ISNULL(rol_antes, 'ninguno') END, @autor, @ip
+          FROM @cambio
+          WHERE estado_antes <> estado OR ISNULL(rol_antes, '') <> ISNULL(rol, '');
+        COMMIT;
 
         ${SELECT_CUENTAS}
         WHERE c.id_cuenta = @id;
       `);
+    this.vigencia.olvidar();
     const row = result.recordset[0];
     if (!row) throw new NotFoundException('Cuenta de Google no encontrada.');
     return aCuenta(row);

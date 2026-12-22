@@ -74,6 +74,23 @@ export class PlantPresence {
     return this.firstOutside ? 'CERCA' : 'PLANTA';
   }
 
+  /** Cruce visto en una lectura que todavía espera confirmación. */
+  get awaiting(): { type: PlantEvent['type']; reading: PresenceReading } | null {
+    if (this.inPlant && this.firstOutside && this.lastInside && this.lastOutside) {
+      return { type: 'SALIDA', reading: this.lastOutside };
+    }
+    return this.inPlant === false && this.arrival && this.lastInside
+      ? { type: 'ENTRADA', reading: this.lastInside }
+      : null;
+  }
+
+  /** Da por confirmado el cruce pendiente. El evento y su hora son los mismos que daría la espera. */
+  confirm(): PlantEvent | null {
+    const type = this.awaiting?.type;
+    if (!type) return null;
+    return type === 'SALIDA' ? this.leave() : this.arrive();
+  }
+
   /** Procesa una lectura en orden de tiempo. Las repetidas o atrasadas se ignoran. */
   next(reading: PresenceReading): PlantEvent | null {
     if (reading.time <= this.lastTime) return null;
@@ -94,9 +111,11 @@ export class PlantPresence {
     }
     this.firstOutside ??= reading;
     this.farReadings = reading.distance >= ROUTE_METERS ? this.farReadings + 1 : 0;
-    if (this.farReadings < CONFIRMATIONS) return null;
+    return this.farReadings < CONFIRMATIONS ? null : this.leave();
+  }
 
-    const event = this.lastInside ? departure(this.lastInside, this.firstOutside) : null; // Nunca se le vio en planta: no se inventa una salida.
+  private leave(): PlantEvent | null {
+    const event = this.lastInside && this.firstOutside ? departure(this.lastInside, this.firstOutside) : null; // Nunca se le vio en planta: no se inventa una salida.
     this.inPlant = false;
     this.firstOutside = null;
     this.farReadings = 0;
@@ -114,7 +133,11 @@ export class PlantPresence {
     const stayed = reading.time - this.arrival.first.time >= DWELL_SECONDS * 1_000;
     if (this.arrival.covered < CONFIRMATIONS && !(stayed && this.arrival.readings >= CONFIRMATIONS)) return null;
 
-    const event = arrivalEvent(this.arrival.first, this.arrival.outside);
+    return this.arrive();
+  }
+
+  private arrive(): PlantEvent | null {
+    const event = this.arrival && arrivalEvent(this.arrival.first, this.arrival.outside);
     this.inPlant = true;
     this.arrival = null;
     return event;

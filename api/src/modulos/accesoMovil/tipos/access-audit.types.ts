@@ -1,0 +1,31 @@
+export type AccionAcceso =
+  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO'
+  | 'CELULAR_RETIRADO' | 'CELULAR_REACTIVADO';
+
+/** Quién hace un cambio desde la web y desde qué IP. */
+export interface AutorCambio { usuario: string | null; ip: string | null }
+
+export interface EventoAcceso {
+  id: number;
+  at: string;
+  action: AccionAcceso;
+  /** null = celular sin cuenta vinculada. */
+  account: string | null;
+  name: string | null;
+  deviceId: string | null;
+  deviceModel: string | null;
+  role: string | null;
+  detail: string | null;
+  /** Administrador que decidió; null si fue la propia persona o no quedó registrado. */
+  by: string | null;
+  ip: string | null;
+}
+
+export interface AuditoriaAccesos {
+  /** false = falta la tabla: solo se conoce la solicitud y la última decisión de cada cuenta. */
+  recording: boolean;
+  events: EventoAcceso[];
+  total: number;
+  /** Para pedir los anteriores (?before=); null si no hay más. */
+  nextBefore: number | null;
+}

@@ -7,6 +7,7 @@ import { HistoryLayer } from './google-history';
 import { loadMapsLibraries } from '../../../../compartido/mapas/google-loader';
 import { MobileLayer } from './google-mobile';
 import { GeofenceLabelLayer } from './google-geofence-labels';
+import { PlacePinLayer } from './google-place-pin';
 import { UnitLayer } from './google-units';
 
 /** Lo que el mapa le avisa a React; se reemplaza en cada render sin tocar el mapa. */
@@ -15,6 +16,7 @@ export interface MapHandlers {
   onPickPoint?: (point: LatLng) => void;
   onDraftVertexMove?: (index: number, point: LatLng) => void;
   onGeofenceChange?: (geofence: Geofence) => void;
+  onPlacePinMove?: (point: LatLng) => void;
 }
 
 export interface GoogleMapInstance {
@@ -26,6 +28,7 @@ export interface GoogleMapInstance {
   mobile: MobileLayer;
   /** Nombres de las geocercas (pantalla de ubicaciones). */
   labels: GeofenceLabelLayer;
+  placePin: PlacePinLayer;
   handlers: MapHandlers;
   placing: 'circle' | 'polygon' | null;
 }
@@ -91,6 +94,7 @@ async function create(): Promise<GoogleMapInstance> {
     history: new HistoryLayer(map),
     mobile: new MobileLayer(map),
     labels: new GeofenceLabelLayer(map),
+    placePin: new PlacePinLayer(map, (point) => result.handlers.onPlacePinMove?.(point)),
   };
   map.addListener('click', (event: google.maps.MapMouseEvent) => {
     if (!event.latLng) return;

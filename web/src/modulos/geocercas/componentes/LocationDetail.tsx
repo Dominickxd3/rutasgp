@@ -136,7 +136,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
                 {historyOpen && (
                   <div id="ficha-historial">
                     {audit === null ? <p className="ubicacion-ficha__muted" role="status">Cargando…</p>
-                      : !audit.available ? <p className="ubicacion-ficha__muted">Se empieza a registrar al aplicar el script 029 en la base de datos.</p>
+                      : !audit.available ? <p className="ubicacion-ficha__muted">El historial de cambios aún no está activado.</p>
                         : audit.entries.length === 0 ? <p className="ubicacion-ficha__muted">Sin cambios registrados.</p>
                           : (
                             <ul className="ubicacion-ficha__audit">

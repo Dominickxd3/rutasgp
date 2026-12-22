@@ -4,14 +4,17 @@ import { useNavigate } from 'react-router-dom';
 import { notify, type AlertTone } from '../../../compartido/alertas/alerts.store';
 import { useAppState } from '../../../contexto/AppStateContext';
 import { locateUnits, placeKind } from '../../flota/utilidades/unit-location.utils';
-import { alertText, detectFleetAlerts, type FleetAlertKind, type FleetMemory } from '../utilidades/fleet-alerts';
-import { addNotifications, isQuiet, loadToday, openNotifications } from './fleet-notifications.store';
+import { alertText, detectFleetAlerts, type FleetAlert, type FleetAlertKind, type FleetMemory } from '../utilidades/fleet-alerts';
+import { addNotifications, isQuiet, loadToday, openNotifications, storedChecklists } from './fleet-notifications.store';
 
 export const alertStyle: Record<FleetAlertKind, { tone: AlertTone; icon: string }> = {
   salida: { tone: 'info', icon: 'pi-sign-out' },
   retorno: { tone: 'success', icon: 'pi-sign-in' },
   'sin-senal': { tone: 'error', icon: 'pi-wifi' },
   senal: { tone: 'success', icon: 'pi-wifi' },
+  checklist: { tone: 'success', icon: 'pi-check-square' },
+  'checklist-fallas': { tone: 'warning', icon: 'pi-exclamation-circle' },
+  'checklist-riesgo': { tone: 'error', icon: 'pi-exclamation-triangle' },
 };
 
 const HISTORY_REFRESH_MS = 60_000;
@@ -35,21 +38,50 @@ export function useShowUnit(): (unitId: string) => void {
   }, [navigate, focusUnit]);
 }
 
+/** Abre el checklist del aviso en su pantalla. */
+export function useShowChecklist(): (alert: Pick<FleetAlert, 'plate' | 'checklist'>) => void {
+  const navigate = useNavigate();
+  return useCallback(({ plate, checklist }) => {
+    if (checklist) navigate(`/monitoreo/checklist?${new URLSearchParams({ id: checklist.id, placa: plate, fecha: checklist.date })}`);
+  }, [navigate]);
+}
+
 /** Vigila la flota y avisa salidas y retornos a sede, y pérdidas de señal. */
 export function useFleetAlerts(): void {
   const { snapshot, geofences, plantGeofenceSync, error } = useAppState();
   const showUnit = useShowUnit();
+  const showChecklist = useShowChecklist();
+  const seenChecklists = useRef<Set<string> | null>(null);
   const memory = useRef<FleetMemory>(new Map());
   const sedesKey = useRef('');
 
   // Historial de hoy guardado en el servidor: incluye lo que pasó con la web cerrada
   useEffect(() => {
-    void loadToday();
-    const timer = window.setInterval(() => { if (!document.hidden) void loadToday(); }, HISTORY_REFRESH_MS);
-    const onVisible = () => { if (!document.hidden) void loadToday(); };
+    const refresh = async () => {
+      if (!(await loadToday())) return;
+      const received = storedChecklists() ?? [];
+      const known = seenChecklists.current;
+      seenChecklists.current = new Set([...(known ?? []), ...received.map(({ id }) => id)]);
+      // La primera lectura solo se memoriza: al abrir la web no se avisa de lo que ya había llegado
+      const fresh = known ? received.filter(({ id }) => !known.has(id)) : [];
+      if (!fresh.length || isQuiet()) return;
+      if (fresh.length > MAX_SEPARATE) {
+        notify({ tone: 'info', icon: 'pi-check-square', title: `${fresh.length} inspecciones recibidas`,
+          action: { label: 'Ver notificaciones', run: openNotifications } });
+        return;
+      }
+      fresh.forEach((alert) => {
+        const { title, text } = alertText(alert);
+        notify({ ...alertStyle[alert.kind], title: `${title} · ${alert.plate}`, text,
+          action: { label: 'Ver inspección', run: () => showChecklist(alert) } });
+      });
+    };
+    void refresh();
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, HISTORY_REFRESH_MS);
+    const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, []);
+  }, [showChecklist]);
 
   useEffect(() => {
     // Con datos atrasados o sin las sedes cargadas no se puede afirmar nada
@@ -74,7 +106,7 @@ export function useFleetAlerts(): void {
     alerts.forEach((alert) => {
       const { title, text } = alertText(alert);
       notify({
-        ...alertStyle[alert.kind], title: `${title}: ${alert.plate}`, text,
+        ...alertStyle[alert.kind], title: `${title} · ${alert.plate}`, text,
         action: { label: 'Ver vehículo', run: () => showUnit(alert.unitId) },
       });
     });

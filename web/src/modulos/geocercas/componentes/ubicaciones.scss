@@ -405,11 +405,6 @@ $red-soft: #fee2e2;
 }
 
 .ubicacion-ficha__note { margin: 0; padding: 8px 12px; border-radius: 8px; background: $soft; color: $muted; }
-.ubicacion-editor__shape {
-  display: grid; gap: 8px; padding: 12px; border: 1px solid $line; border-radius: 12px; background: $soft;
-  > span { font-size: 0.88rem; font-weight: 600; }
-  p { margin: 0; color: $muted; font-size: 0.8rem; line-height: 1.45; }
-}
 .ubicacion-ficha__muted { margin: 0; color: $muted; font-size: 0.8rem; }
 
 .ubicacion-ficha__actions {
@@ -421,26 +416,6 @@ $red-soft: #fee2e2;
 
 .ubicacion-editor {
   h2 { margin: 0; font-size: 1.05rem; }
-}
-
-.ubicacion-editor__kind {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  legend { margin-bottom: 6px; color: $muted; font-size: 0.78rem; }
-  label {
-    display: grid;
-    grid-template-columns: 20px 1fr;
-    gap: 0 6px;
-    padding: 8px 10px;
-    border: 1px solid $line;
-    border-radius: 8px;
-    cursor: pointer;
-    &:has(input:checked) { border-color: $ink; }
-    small { grid-column: 2; color: $muted; font-size: 0.75rem; }
-  }
 }
 
 .ubicacion-editor__field {
@@ -464,28 +439,6 @@ $red-soft: #fee2e2;
 }
 
 .ubicacion-editor__color input { width: 56px; height: 34px; padding: 2px; border: 1px solid $line; border-radius: 8px; }
-
-.ubicacion-editor__tools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  button {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 6px;
-    border: 1px solid $line;
-    border-radius: 8px;
-    background: #ffffff;
-    color: $ink;
-    font: inherit;
-    cursor: pointer;
-    &:hover:not(:disabled) { border-color: $ink; }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
-    &[aria-pressed='true'] { border-color: $ink; background: $ink; color: #ffffff; }
-  }
-}
 
 .ubicacion-editor__placing {
   display: flex;

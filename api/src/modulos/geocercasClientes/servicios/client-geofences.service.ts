@@ -7,6 +7,7 @@ import { DatabaseService } from '../../../baseDatos/database.service';
 import type {
   ClientGeofence, ClientGeofenceGeometry, ClientGeofenceInput, LocationKind,
 } from '../validaciones/client-geofences.validation';
+import { ErpCustomersService } from './erp-customers.service';
 import { LocationAuditService } from './location-audit.service';
 import { LocationSchemaService } from './location-schema.service';
 import {
@@ -47,6 +48,7 @@ export class ClientGeofencesService {
     private readonly database: DatabaseService,
     private readonly schema: LocationSchemaService,
     private readonly audit: LocationAuditService,
+    private readonly erp: ErpCustomersService,
   ) {}
 
   /**
@@ -111,25 +113,6 @@ export class ClientGeofencesService {
     return { created: ids.length, ids };
   }
 
-  /** Busca clientes en la copia local del ERP (dbo.ERP_Clientes, solo lectura). */
-  async searchCustomers(query: string): Promise<Array<{ id: number; name: string; classification: CustomerClassification | null }>> {
-    const term = query.trim();
-    const pool = await this.database.pool;
-    const numeric = /^\d{1,9}$/.test(term) ? Number(term) : null;
-    const rows = (await pool.request()
-      .input('like', sql.NVarChar(160), `%${term.replace(/[%_[]/g, (c) => `[${c}]`)}%`)
-      .input('id', sql.Int, numeric)
-      .query<{ id_cliente_erp: number; nombre: string; tipo_cliente_codigo: string | null }>(`
-        SELECT TOP (25) id_cliente_erp, RTRIM(nombre) AS nombre, tipo_cliente_codigo
-        FROM dbo.ERP_Clientes
-        WHERE nombre IS NOT NULL AND (nombre LIKE @like OR id_cliente_erp = @id)
-        ORDER BY nombre;
-      `)).recordset;
-    return rows.map((row) => ({
-      id: Number(row.id_cliente_erp), name: row.nombre, classification: erpClassification(row.tipo_cliente_codigo),
-    }));
-  }
-
   /** Nombres de clientes del ERP por id, para mostrarlos en el directorio. */
   async customerNames(ids: number[]): Promise<Record<number, string>> {
     const unique = [...new Set(ids)].filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 2_000);
@@ -140,7 +123,12 @@ export class ClientGeofencesService {
       SELECT id_cliente_erp, RTRIM(nombre) AS nombre FROM dbo.ERP_Clientes
       WHERE id_cliente_erp IN (${unique.join(',')});
     `)).recordset;
-    return Object.fromEntries(rows.map((row) => [Number(row.id_cliente_erp), row.nombre]));
+    // El maestro del ERP manda; la copia local solo cubre si no responde
+    const current = await this.erp.byId(unique);
+    return Object.fromEntries([
+      ...rows.map((row) => [Number(row.id_cliente_erp), row.nombre] as const),
+      ...[...current].map(([id, customer]) => [id, customer.name] as const),
+    ]);
   }
 
   private async write(request: sql.Request, id: string, input: ClientGeofenceInput): Promise<void> {
@@ -181,7 +169,7 @@ export class ClientGeofencesService {
   private async query(where: string, bind: (request: sql.Request) => sql.Request): Promise<DirectoryLocation[]> {
     const { zones, classification } = await this.schema.get();
     const pool = await this.database.pool;
-    // La clasificación de los clientes vinculados se lee del ERP (copia local, solo lectura)
+    // La clasificación de los clientes vinculados es la del ERP; la copia local es el respaldo
     const rows = (await bind(pool.request()).query<Row>(`
       SELECT g.id_geocerca, g.id_cliente_erp, g.nombre, g.color, g.geometria_json, g.activo,
              ${zones ? 'g.tipo_ubicacion' : "'CLIENTE'"} AS tipo,
@@ -191,7 +179,9 @@ export class ClientGeofencesService {
       LEFT JOIN dbo.ERP_Clientes c ON c.id_cliente_erp = g.id_cliente_erp
       ${where} ORDER BY g.nombre;
     `)).recordset;
+    const customers = await this.erp.byId(rows.flatMap((row) => (row.id_cliente_erp === null ? [] : [Number(row.id_cliente_erp)])));
     return rows.flatMap((row) => {
+      const current = customers.get(Number(row.id_cliente_erp));
       try {
         return [{
           id: row.id_geocerca,
@@ -200,7 +190,7 @@ export class ClientGeofencesService {
           color: row.color,
           clienteId: row.id_cliente_erp === null ? null : Number(row.id_cliente_erp),
           classification: ((value) => (isCustomerClassification(value) ? value : null))(row.clasificacion?.trim().toLowerCase()),
-          erpClassification: erpClassification(row.tipo_cliente_codigo),
+          erpClassification: current ? current.classification : erpClassification(row.tipo_cliente_codigo),
           geometry: JSON.parse(row.geometria_json) as ClientGeofenceGeometry,
           active: Boolean(row.activo),
           createdAt: new Date(row.fecha_creacion_utc).toISOString(),

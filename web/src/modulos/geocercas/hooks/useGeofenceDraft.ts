@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import type { GeofenceRecord } from '../tipos/geofence.types';
-
-interface Draft {
-  id: string;
-  /** Versión guardada antes de editar; null = ubicación nueva; undefined = aún no llega (recién activada). */
-  original: GeofenceRecord | null | undefined;
-}
+import { savedGeofences, type GeofenceDraft } from '../utilidades/saved-geofences';
 
 /**
  * Edición en borrador de una geocerca: mientras está abierta en el editor, sus cambios
@@ -17,7 +12,7 @@ export function useGeofenceDraft(
   geofences: GeofenceRecord[],
   setGeofences: Dispatch<SetStateAction<GeofenceRecord[]>>,
 ) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<GeofenceDraft | null>(null);
   const geofencesRef = useRef(geofences);
   geofencesRef.current = geofences;
   const draftRef = useRef(draft);
@@ -51,6 +46,7 @@ export function useGeofenceDraft(
     setDraft(null);
   }, [setGeofences]);
 
+  const saved = useMemo(() => savedGeofences(geofences, draft), [geofences, draft]);
   const record = draft ? geofences.find((item) => item.id === draft.id) : undefined;
   const dirty = Boolean(draft && record
     && (draft.original === null || (draft.original !== undefined && JSON.stringify(record) !== JSON.stringify(draft.original))));
@@ -60,8 +56,10 @@ export function useGeofenceDraft(
     id: draft?.id ?? null,
     isNew: draft?.original === null,
     dirty,
+    /** Geocercas sin los cambios del borrador. */
+    saved,
     begin,
     commit,
     discard,
-  }), [draft, dirty, begin, commit, discard]);
+  }), [draft, dirty, saved, begin, commit, discard]);
 }

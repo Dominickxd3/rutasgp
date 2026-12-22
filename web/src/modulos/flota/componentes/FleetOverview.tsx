@@ -23,10 +23,6 @@ const cards: Array<{ filter: FleetFilter; label: string; icon: string }> = [
   { filter: 'sede', label: 'En sede', icon: 'pi-building' },
 ];
 
-function percent(value: number, total: number): string {
-  return `${total ? ((value / total) * 100).toFixed(1) : '0.0'}%`;
-}
-
 /** Cabecera de Monitoreo en vivo: cada indicador filtra la lista (otro clic lo quita). */
 export function FleetOverview({
   units, updatedAt, stale, isRefreshing, onRefresh, filter, onFilterChange,
@@ -72,18 +68,6 @@ export function FleetOverview({
             <span>{card.label}</span>
           </button>
         ))}
-      </div>
-
-      <div className="fleet-overview__share" aria-hidden={counts.all === 0}>
-        <div className="fleet-overview__track">
-          <i className="is-moving" style={{ width: percent(counts.moving, counts.all) }} />
-          <i className="is-idle" style={{ width: percent(counts.idle, counts.all) }} />
-          <i className="is-stopped" style={{ width: percent(counts.stopped, counts.all) }} />
-        </div>
-        <div className="fleet-overview__share-text">
-          <span>{percent(counts.moving, counts.all)} en movimiento</span>
-          <span>{percent(counts.stopped, counts.all)} con motor apagado</span>
-        </div>
       </div>
     </header>
   );

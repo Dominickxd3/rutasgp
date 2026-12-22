@@ -16,6 +16,8 @@ import { tripFocus, useTripFocus } from '../../recorridos/hooks/tripFocus.store'
 import { buildTimeline, followRoad, positionAt } from '../../recorridos/utilidades/trip-playback';
 import { useUnitPlaces } from '../../flota/hooks/useUnitPlaces';
 import { buildGeofenceLabels, geofenceLabelPoint } from '../../geocercas/utilidades/geofence-labels';
+import { movePin } from '../../geocercas/utilidades/place-pin';
+import { PlaceBar } from '../../geocercas/componentes/PlaceBar';
 import { LocationsMapLegend } from '../../geocercas/componentes/LocationsMapLegend';
 import { locationCategory, resolveColor } from '../../geocercas/utilidades/location-category';
 import type { MapStyleCategory } from '../../geocercas/configuracion/map-styles.config';
@@ -64,6 +66,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
     handleDraftVertexMove,
     handleGeofenceChange,
     geofenceMode,
+    geofenceDraft,
     handleCancelPlacement,
     handleUndoDraftVertex,
     handleFinishPolygon,
@@ -187,6 +190,9 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   }, [followTruck, matchingUnit?.latitud, matchingUnit?.longitud, mapRef]);
 
   const phoneCoverage = history?.result.coverage?.coveredCuts ? history.result.coverage : null;
+  // Cortes cubiertos o tramos estimados que el celular a bordo completó
+  const showPhoneLegend = phoneCoverage !== null
+    || Boolean(history?.result.roadSegments?.some((segment) => segment.role === 'phone-cover'));
   // Parada elegida y posición del reproductor, compartidas con el panel de Recorridos
   const tripFocusState = useTripFocus();
   const playbackTimeline = useMemo(() => {
@@ -201,6 +207,10 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
   const showLocationsLegend = canEditGeofence && locationsBridge !== null;
   const showVehicleLegend = layers.vehiculos && !editingPerimeter && !history && displayedUnits.length > 0;
   const showRouteLegend = Boolean(history && filterSelectedTrip);
+
+  // Lugar buscado: al dibujar la geocerca nueva, sus puntos de edición reemplazan al marcador
+  const place = canEditGeofence ? locationsBridge?.place ?? null : null;
+  const pinVisible = place !== null && !(geofence && geofenceDraft.isNew);
 
   /** Encuadra todas las ubicaciones visibles. */
   const fitLocations = () => {
@@ -283,9 +293,20 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
             mapRef.current?.showPlaceInfo?.({ title: record.name || 'Geocerca', position,
               detail: record.purpose === 'cliente' ? 'Ubicación de cliente' : record.sedeNombre || 'Zona' });
           }}
+        placePin={pinVisible ? place : null}
+        onPlacePinMove={(point) => { if (place) locationsBridge?.setPlace(movePin(place, point)); }}
         mapProvider={baseMap.provider}
         onMapProviderFailure={baseMap.handleFailure}
       />
+
+      {place && (
+        <PlaceBar place={place} delimited={geofence !== null} movable={pinVisible && !placingShape}
+          onRestore={(restored) => {
+            locationsBridge?.setPlace(restored);
+            mapRef.current?.panTo?.([restored.longitude, restored.latitude]);
+          }}
+          onCenter={(zoom) => mapRef.current?.fitPoints?.([[place.longitude, place.latitude]], zoom)} />
+      )}
 
       {baseMap.notice && (
         <div className="map-provider-notice" role="status">
@@ -317,7 +338,7 @@ export function MonitoringMap({ focusedLocationId = null, locationsBridge = null
               {layers.paradas && <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--stop" />} label="Parada" />}
               <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--departure" />} label="Salida de planta" />
               <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--arrival" />} label="Retorno a planta" />
-              {phoneCoverage && (
+              {showPhoneLegend && (
                 <LegendRow swatch={<i className="map-legend-box__swatch map-legend-box__swatch--phone" />} label="Cubierto por celular" />
               )}
             </div>

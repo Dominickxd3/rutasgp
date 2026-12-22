@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
+import { ConsultaService } from '../../checklist/checklist.module';
 import type { FleetNotification } from '../tipos/notification.types';
+import { checklistNotification } from '../utilidades/checklist-notification';
 import { collectorOutages, SIGNAL_LOST_MS, signalChanges } from '../utilidades/signal-gaps';
 
 const CACHE_MS = 20_000;
@@ -17,9 +19,10 @@ interface Truck { vehicleId: number; unitId: string; plate: string }
  */
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
   private readonly cache = new Map<string, { expiresAt: number; result: Promise<FleetNotification[]> }>();
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly inspecciones: ConsultaService) {}
 
   list(from: Date, to: Date): Promise<FleetNotification[]> {
     const key = `${from.getTime()}|${Math.floor(to.getTime() / CACHE_MS)}`;
@@ -33,8 +36,18 @@ export class NotificationsService {
   }
 
   private async read(from: Date, to: Date): Promise<FleetNotification[]> {
-    const [movements, signal] = await Promise.all([this.movements(from, to), this.signal(from, to)]);
-    return [...movements, ...signal].sort((a, b) => b.at.localeCompare(a.at));
+    const [movements, signal, checklists] = await Promise.all([this.movements(from, to), this.signal(from, to), this.checklists(from, to)]);
+    return [...movements, ...signal, ...checklists].sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /** Una falla aquí no deja sin avisos de los camiones. */
+  private async checklists(from: Date, to: Date): Promise<FleetNotification[]> {
+    try {
+      return (await this.inspecciones.recibidas(from, to)).map(checklistNotification);
+    } catch (error) {
+      this.logger.warn(`Sin avisos de checklist: ${error instanceof Error ? error.message : 'error desconocido'}`);
+      return [];
+    }
   }
 
   private async movements(from: Date, to: Date): Promise<FleetNotification[]> {

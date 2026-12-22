@@ -3,25 +3,18 @@ import { AutoComplete } from 'primereact/autocomplete';
 
 import { askConfirmation } from '../../../compartido/alertas/alerts.store';
 import { MAX_GEOFENCE_RADIUS, MIN_GEOFENCE_RADIUS } from '../../../utilidades/geo';
-import type { MapStyles } from '../configuracion/map-styles.config';
-import { searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
+import { CATEGORY_ICON, type MapStyles } from '../configuracion/map-styles.config';
+import { customerDetail, searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
 import type { GeofenceAppearance, GeofenceShape } from '../tipos/geofence.types';
 import type { LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
+import type { PlacePin } from '../tipos/locations-map.types';
 import type { PlaceResult } from '../servicios/place-search.service';
 import type { ShapeMode } from '../utilidades/shape-mode';
 import { LocationStyleFields } from './LocationStyleFields';
 import { PlaceSearch } from './PlaceSearch';
-
-type Tool = 'box' | 'circle' | 'polygon';
-
-const MODES: Array<{ mode: ShapeMode; label: string; icon: string; help: string }> = [
-  { mode: 'box', label: 'Caja', icon: 'pi-stop',
-    help: 'Arrastra una esquina o un lado para cambiar el tamaño: siempre queda como rectángulo.' },
-  { mode: 'circle', label: 'Círculo', icon: 'pi-circle', help: 'Arrastra un punto del borde para cambiar el radio.' },
-  { mode: 'free', label: 'Libre', icon: 'pi-pencil',
-    help: 'Arrastra cada esquina por separado; un punto del medio agrega otra esquina.' },
-];
+import { ShapeTools, shapeHelp } from './ShapeTools';
+import './nueva-geocerca.scss';
 
 interface Props {
   /** null = nueva ubicación. */
@@ -48,12 +41,20 @@ interface Props {
   /** Lleva el mapa a una ubicación registrada o a un lugar encontrado en Google. */
   onGoToLocation: (row: LocationRow) => void;
   onGoToPlace: (place: PlaceResult) => void;
+  /** Lugar buscado, marcado en rojo en el mapa. */
+  place: PlacePin | null;
+  onClearPlace: () => void;
+  onAdjustPlace: () => void;
+  /** Vuelve al punto que dio Google. */
+  onResetPlace: () => void;
+  /** Las sedes no se crean aquí: se abre la que ya existe. */
+  onEditSede: (row: LocationRow) => void;
 }
 
-/** Alta y edición: datos de la ubicación y forma (caja, círculo o dibujo libre) sobre el mapa. */
+/** Alta y edición de una geocerca: dirección, tipo, datos y forma sobre el mapa. */
 export function LocationEditor({
   row, rows, placing, zonesOnServer, syncText, styles, isNew, geometryDirty, mode, onModeChange, onStart, onCancelPlacement, onSave, onRadiusChange, onBack,
-  onGoToLocation, onGoToPlace,
+  onGoToLocation, onGoToPlace, place, onClearPlace, onAdjustPlace, onResetPlace, onEditSede,
 }: Props) {
   const [initial] = useState<GeofenceAppearance>(() => ({
     name: row?.name ?? '', purpose: row?.kind === 'zona' ? 'zona' : 'cliente',
@@ -62,13 +63,14 @@ export function LocationEditor({
   }));
   const [value, setValue] = useState<GeofenceAppearance>(initial);
   const [suggestions, setSuggestions] = useState<ErpCustomer[]>([]);
-  const [customerText, setCustomerText] = useState<string | ErpCustomer>(row?.clienteId ? row.subtitle : '');
+  /** Eligió «Sede» en una geocerca nueva. */
+  const [sedeChosen, setSedeChosen] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
   // Sede: solo nombre y forma (dbo.GPS_Geocercas); no tiene cliente ni tipo que elegir
   const isSede = row?.kind === 'sede';
-  const isClient = !isSede && value.purpose === 'cliente';
+  const isClient = !isSede && !sedeChosen && value.purpose === 'cliente';
   const valid = value.name.trim().length > 0;
   const overlaps = row ? findOverlaps(row, rows) : [];
   const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
@@ -82,7 +84,15 @@ export function LocationEditor({
     }))) return;
     onBack();
   };
-  const start = (tool: Tool) => onStart(tool === 'polygon' ? 'polygon' : 'circle', { ...value, name: value.name.trim() }, tool === 'box');
+  const pickShape = (next: ShapeMode) => {
+    if (row) { onModeChange(next); return; }
+    onStart(next === 'free' ? 'polygon' : 'circle', { ...value, name: value.name.trim() }, next === 'box');
+  };
+  const sedes = rows.filter((item) => item.kind === 'sede' && item.active);
+
+  const pickCustomer = (customer: ErpCustomer) => update({
+    name: customer.name.slice(0, 120), clienteId: customer.id, erpClassification: customer.classification ?? null,
+  });
 
   const search = (query: string) => {
     abort.current?.abort();
@@ -97,36 +107,32 @@ export function LocationEditor({
       <button type="button" className="ubicacion-ficha__back" onClick={() => void back()} disabled={placing !== null}>
         <i className="pi pi-arrow-left" aria-hidden="true" /> {row && !isNew ? 'Volver a la ficha' : 'Ubicaciones'}
       </button>
-      <h2 id="editor-titulo">{row && !isNew ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
-
-      {row && (
-        <div className="ubicacion-editor__shape">
-          <span id="editor-forma">Forma en el mapa</span>
-          <div className="ubicacion-editor__tools" role="group" aria-labelledby="editor-forma">
-            {MODES.map((item) => (
-              <button key={item.mode} type="button" aria-pressed={mode === item.mode} disabled={mode === null}
-                onClick={() => { if (mode !== item.mode) onModeChange(item.mode); }}>
-                <i className={`pi ${item.icon}`} aria-hidden="true" /> {item.label}
-              </button>
-            ))}
-          </div>
-          <p role="status">{MODES.find((item) => item.mode === mode)?.help} Arrastra el centro para moverla entera.</p>
-        </div>
-      )}
+      <h2 id="editor-titulo">{row && !isNew ? 'Editar geocerca' : 'Nueva geocerca'}</h2>
 
       <div className="ubicacion-editor__field">
-        <span>Buscar el lugar</span>
+        <span>Buscar dirección</span>
         <PlaceSearch rows={rows} disabled={placing === 'polygon'} includeCustomers={isClient}
+          located={place?.name ?? null} onClear={onClearPlace}
           onGoToLocation={onGoToLocation}
           onGoToPlace={(place) => {
             if (!value.name.trim()) update({ name: place.name.slice(0, 120) });
             onGoToPlace(place);
           }}
-          onPickCustomer={(customer) => {
-            setCustomerText(customer);
-            update({ clienteId: customer.id, erpClassification: customer.classification ?? null,
-              name: value.name.trim() ? value.name : customer.name });
-          }} />
+          onPickCustomer={pickCustomer} />
+        {place && (
+          <div className="geo-place" role="status">
+            <i className="pi pi-map-marker" aria-hidden="true" />
+            <div>
+              <strong>{place.name}</strong>
+              {place.address && <small>{place.address}</small>}
+              <em>{place.previous.length ? 'Punto ajustado a mano' : 'Ubicación localizada'}</em>
+              {!row && <button type="button" onClick={onAdjustPlace}>Ajustar punto en el mapa</button>}
+              {!row && place.previous.length > 0 && (
+                <button type="button" onClick={onResetPlace} disabled={placing !== null}>Volver al punto de Google</button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {isSede && (
@@ -137,41 +143,68 @@ export function LocationEditor({
         </p>
       )}
 
-      {!isSede && <fieldset className="ubicacion-editor__kind" disabled={placing !== null}>
+      {!isSede && <fieldset className="geo-section geo-kind" disabled={placing !== null}>
         <legend>Tipo de ubicación</legend>
-        <label><input type="radio" name="kind" checked={isClient}
-          onChange={() => update({ purpose: 'cliente' })} /> Cliente
-          <small>Lugar de entrega; se vincula con el ERP</small></label>
-        <label><input type="radio" name="kind" checked={!isClient}
-          onChange={() => update({ purpose: 'zona', clienteId: null, classification: null })} /> Zona operativa
-          <small>{zonesOnServer ? 'Cochera, zona de carga, taller…' : 'Se guarda solo en este navegador hasta aplicar el script 029'}</small></label>
+        <div className="geo-options">
+          <button type="button" className="geo-option" aria-pressed={isClient}
+            onClick={() => { setSedeChosen(false); update({ purpose: 'cliente' }); }}>
+            <i className={CATEGORY_ICON.sin_clasificar} aria-hidden="true" /> Cliente
+          </button>
+          {!row && (
+            <button type="button" className="geo-option" aria-pressed={sedeChosen} onClick={() => setSedeChosen(true)}>
+              <i className={CATEGORY_ICON.sede} aria-hidden="true" /> Sede
+            </button>
+          )}
+          <button type="button" className="geo-option" aria-pressed={!isClient && !sedeChosen}
+            onClick={() => { setSedeChosen(false); update({ purpose: 'zona', clienteId: null, classification: null }); }}>
+            <i className={CATEGORY_ICON.zona} aria-hidden="true" /> Zona
+          </button>
+        </div>
+        {!isClient && !sedeChosen && (
+          <small>Lugar propio que no es cliente ni sede: cochera, taller, zona de carga…{!zonesOnServer && ' Por ahora solo se verá en este navegador.'}</small>
+        )}
       </fieldset>}
 
-      {isClient && (
-        <label className="ubicacion-editor__field" htmlFor="editor-cliente">Cliente del ERP
-          <AutoComplete inputId="editor-cliente" value={customerText} suggestions={suggestions} field="name" delay={300}
-            minLength={2} disabled={placing !== null} placeholder="Buscar por nombre o código…"
-            itemTemplate={(customer: ErpCustomer) => <span>{customer.name} <small>· {customer.id}</small></span>}
+      {sedeChosen && (
+        <div className="geo-sede" role="note">
+          <p>Con la sede se detectan las salidas y los ingresos de los camiones, por eso no se crea otra desde aquí. Puedes cambiar la forma de la actual.</p>
+          {sedes.map((sede) => (
+            <button key={sede.id} type="button" onClick={() => onEditSede(sede)}>
+              <i className="pi pi-pencil" aria-hidden="true" /> Editar «{sede.name}»
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!sedeChosen && <>
+      {/* Un solo campo: lo que se elige del ERP es el nombre que se muestra */}
+      {isClient ? (
+        <label className="ubicacion-editor__field" htmlFor="editor-nombre">Cliente
+          <AutoComplete inputId="editor-nombre" value={value.name} suggestions={suggestions} field="name" delay={300}
+            minLength={3} maxLength={120} disabled={placing !== null} placeholder="Buscar por nombre, código o RUC…"
+            showEmptyMessage emptyMessage="No está en el ERP: quedará solo como nombre, sin vincular"
+            itemTemplate={(customer: ErpCustomer) => (
+              <span className="geo-customer"><strong>{customer.name}</strong><small>{customerDetail(customer)}</small></span>
+            )}
             completeMethod={(event) => search(event.query)}
-            onChange={(event) => setCustomerText(event.value as string | ErpCustomer)}
-            onSelect={(event) => {
-              const customer = event.value as ErpCustomer;
-              update({ clienteId: customer.id, erpClassification: customer.classification ?? null,
-                name: value.name.trim() ? value.name : customer.name });
+            onChange={(event) => {
+              const next = event.value as string | ErpCustomer | null;
+              if (next && typeof next === 'object') pickCustomer(next);
+              // Al escribir otro nombre deja de estar vinculado al cliente anterior
+              else update({ name: next ?? '', clienteId: null, erpClassification: null });
             }} />
-          <small>{value.clienteId ? `Vinculado al cliente ERP ${value.clienteId}` : 'Sin vincular: elige el cliente para cruzarlo con sus guías.'}</small>
+          <small>{value.clienteId ? `Vinculado al cliente ERP ${value.clienteId}` : 'Sin vincular: elige el cliente de la lista para cruzarlo con sus guías.'}</small>
+        </label>
+      ) : (
+        <label className="ubicacion-editor__field" htmlFor="editor-nombre">Nombre
+          <input id="editor-nombre" value={value.name} maxLength={120} disabled={placing !== null}
+            placeholder="Ej. Cochera Ate" onChange={(event) => update({ name: event.target.value })} />
         </label>
       )}
 
-      <label className="ubicacion-editor__field" htmlFor="editor-nombre">Nombre
-        <input id="editor-nombre" value={value.name} maxLength={120} disabled={placing !== null}
-          placeholder={isClient ? 'Se completa al elegir el cliente' : 'Ej. Cochera Ate'}
-          onChange={(event) => update({ name: event.target.value })} />
-      </label>
-
       <LocationStyleFields kind={isSede ? 'sede' : isClient ? 'cliente' : 'zona'} linked={Boolean(value.clienteId)}
         erpClassification={value.erpClassification ?? null} classification={value.classification ?? null}
-        color={value.color} styles={styles} disabled={placing !== null}
+        color={value.color} styles={styles} disabled={placing !== null} showColor={row !== null && !isNew}
         onChange={(change) => update(change)} />
 
       {row && row.geometry.shape === 'circle' && (
@@ -184,20 +217,13 @@ export function LocationEditor({
         </label>
       )}
 
-      {!row && <div className="ubicacion-editor__field">
-        <span>Dibuja la forma en el mapa</span>
-          <div className="ubicacion-editor__tools" role="group" aria-label="Herramienta de dibujo">
-            <button type="button" disabled={!valid || placing !== null} onClick={() => start('box')}>
-              <i className="pi pi-stop" aria-hidden="true" /> Caja
-            </button>
-            <button type="button" disabled={!valid || placing !== null} onClick={() => start('circle')}>
-              <i className="pi pi-circle" aria-hidden="true" /> Círculo
-            </button>
-            <button type="button" disabled={!valid || placing !== null} onClick={() => start('polygon')}>
-              <i className="pi pi-pencil" aria-hidden="true" /> Dibujo
-            </button>
-          </div>
-        {!valid && <small>Escribe el nombre para habilitar las herramientas.</small>}
+      <div className="geo-section">
+        <h3 id="editor-forma">Delimitar geocerca</h3>
+        <ShapeTools mode={row ? mode : null} labelledBy="editor-forma" onPick={pickShape}
+          disabled={row ? mode === null : !valid || placing !== null} />
+        {row ? <small role="status">{shapeHelp(mode)} Arrastra el centro para moverla entera.</small>
+          : !valid ? <small>Busca una dirección o escribe el nombre para habilitar las formas.</small>
+            : !placing && <small>{place ? 'Rectángulo y círculo se dibujan alrededor del marcador rojo.' : 'Elige una forma y toca el mapa.'}</small>}
         {placing && (
           <p className="ubicacion-editor__placing" role="status">
             {placing === 'polygon' ? 'Haz clic en el mapa para cada vértice y pulsa Enter para terminar.'
@@ -205,7 +231,7 @@ export function LocationEditor({
             <button type="button" onClick={onCancelPlacement}>Cancelar</button>
           </p>
         )}
-      </div>}
+      </div>
 
       {overlaps.length > 0 && (
         <p className="ubicacion-ficha__warning" role="note">
@@ -214,19 +240,22 @@ export function LocationEditor({
         </p>
       )}
 
-      {row && (
-        <div className="ubicacion-ficha__actions">
-          <button type="button" className="ubicaciones__primary" disabled={!valid || !dirty || placing !== null}
-            onClick={() => onSave({ ...value, name: value.name.trim() })}>
-            <i className="pi pi-check" aria-hidden="true" /> Guardar cambios
-          </button>
+      </>}
+
+      <div className="ubicacion-ficha__actions geo-actions">
+        <button type="button" className="ubicaciones__primary" disabled={!row || !valid || !dirty || placing !== null}
+          title={row ? undefined : 'Primero delimita la geocerca en el mapa'}
+          onClick={() => onSave({ ...value, name: value.name.trim() })}>
+          {row && !isNew ? 'Guardar cambios' : 'Guardar geocerca'}
+        </button>
+        {row && (
           <button type="button" className="ubicaciones__secondary" onClick={() => void back()} disabled={placing !== null}>
             {dirty ? 'Descartar' : 'Cerrar'}
           </button>
-        </div>
-      )}
+        )}
+      </div>
       <small className="ubicacion-ficha__muted" role="status">
-        {row && dirty ? 'Cambios sin guardar: no se aplican hasta pulsar «Guardar cambios». ' : ''}{syncText}
+        {row && dirty ? 'Cambios sin guardar: no se aplican hasta pulsar «Guardar». ' : ''}{syncText}
       </small>
     </section>
   );

@@ -1,0 +1,76 @@
+import { request } from '../../celulares/servicios/mobile-devices.service';
+
+export type GoogleAccountStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+export type GoogleAccountRole = 'CONDUCTOR' | 'SUPERVISOR' | 'ADMIN';
+
+/** Cuenta de Google que pidió entrar a la app (separada de los usuarios del ERP). */
+export interface GoogleAccount {
+  id: number;
+  email: string;
+  name: string | null;
+  status: GoogleAccountStatus;
+  /** Rol con el que entra a la app; se elige al aprobar. */
+  role: GoogleAccountRole;
+  deviceId: string | null;
+  deviceModel: string | null;
+  plate: string | null;
+  /** false = el celular fue retirado y no puede usar la app. */
+  deviceActive: boolean;
+  requestedAt: string;
+  lastAttemptAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+
+export function fetchGoogleAccounts(): Promise<GoogleAccount[]> {
+  return request<GoogleAccount[]>('/mobile/google-accounts');
+}
+
+export function setGoogleAccountStatus(
+  id: number,
+  status: GoogleAccountStatus,
+  role?: GoogleAccountRole,
+): Promise<GoogleAccount> {
+  return request<GoogleAccount>(`/mobile/google-accounts/${id}/status`, {
+    method: 'PUT',
+    body: JSON.stringify(role ? { status, role } : { status }),
+  });
+}
+
+export type AccessAction =
+  | 'SOLICITUD' | 'APROBADA' | 'RECHAZADA' | 'PENDIENTE' | 'ROL' | 'LIBERADA' | 'INGRESO' | 'INGRESO_RECHAZADO'
+  | 'CELULAR_RETIRADO' | 'CELULAR_REACTIVADO';
+
+export interface AccessEvent {
+  id: number;
+  at: string;
+  action: AccessAction;
+  /** null = celular sin cuenta vinculada. */
+  account: string | null;
+  name: string | null;
+  deviceId: string | null;
+  deviceModel: string | null;
+  role: string | null;
+  detail: string | null;
+  /** Administrador que decidió; null si fue la propia persona o no quedó registrado. */
+  by: string | null;
+  /** null en lo anterior a la auditoría: no se guardaba. */
+  ip: string | null;
+}
+
+export interface AccessAudit {
+  /** false = falta la tabla: solo se ve la solicitud y la última decisión de cada cuenta. */
+  recording: boolean;
+  events: AccessEvent[];
+  total: number;
+  nextBefore: number | null;
+}
+
+export function fetchAccessAudit(before?: number): Promise<AccessAudit> {
+  return request<AccessAudit>(`/mobile/access-audit${before ? `?before=${before}` : ''}`);
+}
+
+/** Todos los movimientos de la cuenta (o el celular) de un evento, el más reciente primero. */
+export function fetchEventHistory(id: number): Promise<AccessEvent[]> {
+  return request<AccessEvent[]>(`/mobile/access-audit/${id}/history`);
+}

@@ -16,4 +16,6 @@ export interface NavSection {
 export interface NavigationCounts {
   units: number;
   activeTrips: number;
+  /** Cuentas que esperan aprobación para entrar a la app. */
+  pendingAccess: number;
 }

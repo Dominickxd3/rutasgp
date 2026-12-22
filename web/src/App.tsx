@@ -20,6 +20,8 @@ const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').th
 const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
 const OrdersPage = lazy(() => import('./modulos/pedidos/paginas/OrdersPage').then((page) => ({ default: page.OrdersPage })));
 const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
+const AccessPage = lazy(() => import('./modulos/accesosApp/paginas/AccessPage').then((page) => ({ default: page.AccessPage })));
+const ChecklistPage = lazy(() => import('./modulos/checklist/paginas/ChecklistPage').then((page) => ({ default: page.ChecklistPage })));
 const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
 
 /** Tope de la pantalla de carga: si el GPS tarda más, la web ya muestra sus propios avisos. */
@@ -83,6 +85,8 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
               <Route path="historial" element={<Navigate to="/monitoreo/recorridos" replace />} />
               <Route path="geocercas" element={<GeofencesPage />} />
               <Route path="celulares" element={<MobileDevicesPage />} />
+              <Route path="accesos" element={<AccessPage />} />
+              <Route path="checklist" element={<ChecklistPage />} />
             </Route>
             <Route path="distribucion">
               <Route

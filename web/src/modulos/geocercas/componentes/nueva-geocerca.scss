@@ -1,0 +1,235 @@
+// Nueva geocerca: tarjetas de opción, lugar localizado y barra flotante sobre el mapa.
+
+$ink: #18181b;
+$muted: #5e5e5e;
+$line: #e4e4e7;
+$green: #166534;
+$green-soft: #dcfce7;
+$red: #dc2626;
+
+.ubicacion-editor .geo-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid $line;
+  h3 { margin: 0; font-size: 0.92rem; }
+  legend { float: left; margin: 0; padding: 0; color: $muted; font-size: 0.78rem; }
+  small { color: $muted; font-size: 0.78rem; line-height: 1.4; }
+}
+// Con `float`, la leyenda queda dentro del borde y no lo corta
+.ubicacion-editor .geo-kind > .geo-options { clear: both; }
+
+.geo-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+
+.geo-option {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 11px 6px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #ffffff;
+  color: $ink;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  .pi { font-size: 1.05rem; }
+  &:hover:not(:disabled) { border-color: #a1a1aa; }
+  &[aria-pressed='true'] { border-color: $ink; box-shadow: inset 0 0 0 1px $ink; font-weight: 600; }
+  &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  &:disabled { color: #8a8a8a; cursor: not-allowed; }
+}
+
+.geo-place {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  > .pi { margin-top: 2px; color: $green; font-size: 1rem; }
+  > div { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+  strong { color: $ink; font-size: 0.88rem; overflow-wrap: anywhere; }
+  small { color: $muted; font-size: 0.78rem; overflow-wrap: anywhere; }
+  em { padding: 2px 8px; border-radius: 999px; background: $green-soft; color: $green; font-size: 0.72rem; font-style: normal; font-weight: 600; }
+  button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  }
+}
+
+.geo-sede {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  p { margin: 0; color: #1e3a5f; font-size: 0.82rem; line-height: 1.45; }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #ffffff;
+    color: $ink;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+  }
+}
+
+.ubicaciones-page .geo-actions .ubicaciones__primary { justify-content: center; border-radius: 10px; }
+.ubicaciones-page .geo-actions .ubicaciones__secondary { border-radius: 10px; }
+
+// Sugerencia del ERP: el código y el último pedido distinguen registros repetidos
+.geo-customer {
+  display: grid;
+  gap: 2px;
+  white-space: normal;
+  strong { font-size: 0.84rem; font-weight: 600; }
+  small { color: $muted; font-size: 0.76rem; }
+}
+
+// ---- Sobre el mapa ----
+.place-bar {
+  position: absolute;
+  top: 66px;
+  left: 16px;
+  z-index: 490;
+  width: min(360px, calc(100% - 32px));
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  color: $ink;
+  p { margin: 0; padding: 0 14px 12px; color: $muted; font-size: 0.78rem; }
+}
+
+.place-bar__info {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  > div { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+  strong, small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  strong { font-size: 0.88rem; }
+  small { color: $muted; font-size: 0.78rem; }
+  em {
+    margin-top: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ffedd5;
+    color: #9a3412;
+    font-size: 0.72rem;
+    font-style: normal;
+    font-weight: 600;
+    &.is-done { background: $green-soft; color: $green; }
+  }
+}
+
+.place-bar__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: $red;
+}
+
+.place-bar__actions {
+  display: flex;
+  margin: 0 14px;
+  border-top: 1px solid $line;
+  button {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    font: inherit;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover, &[aria-pressed='true'] { font-weight: 600; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+  }
+}
+
+// Aviso con salida: un arrastre sin querer se corrige aquí mismo
+.place-bar__moved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin: 0 14px;
+  border-top: 1px solid $line;
+  span { color: $muted; font-size: 0.78rem; }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    .pi { font-size: 0.8rem; }
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+  }
+}
+
+@media (max-width: 900px) {
+  // Abajo están la leyenda y el zoom; arriba, dos filas de controles
+  .place-bar { top: 104px; left: 8px; width: calc(100% - 16px); }
+}
+
+// Nombre encima del marcador rojo (el elemento lo crea el propio mapa)
+.place-pin-label {
+  max-width: 240px;
+  padding: 4px 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-pin-label--maplibre {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: $ink;
+  font-size: 12px;
+  font-weight: 600;
+}

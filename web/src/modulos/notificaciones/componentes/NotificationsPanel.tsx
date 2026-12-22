@@ -4,16 +4,18 @@ import { dismissAllAlerts } from '../../../compartido/alertas/alerts.store';
 import {
   closeNotifications, loadDay, markAllRead, markRead, setMuted, useFleetNotifications, type FleetNotification,
 } from '../hooks/fleet-notifications.store';
-import { alertStyle, useShowUnit } from '../hooks/useFleetAlerts';
-import { alertText } from '../utilidades/fleet-alerts';
+import { alertStyle, useShowChecklist, useShowUnit } from '../hooks/useFleetAlerts';
+import { alertText, type FleetAlertKind } from '../utilidades/fleet-alerts';
 import { DAY_MS, groupByDay, limaDayStart, timeAgo } from '../utilidades/notification-dates';
 import './notifications.scss';
 
-type Filter = 'todas' | 'sin-leer' | 'alertas';
+type Filter = 'todas' | 'sin-leer' | 'alertas' | 'checklist';
+const ALERTS: FleetAlertKind[] = ['sin-senal', 'checklist-fallas', 'checklist-riesgo'];
 const FILTERS: Array<{ id: Filter; label: string; empty: string }> = [
-  { id: 'todas', label: 'Todas', empty: 'Ningún camión salió, regresó ni dejó de comunicarse.' },
+  { id: 'todas', label: 'Todas', empty: 'Ningún camión salió, regresó ni dejó de comunicarse, y no llegó ningún checklist.' },
   { id: 'sin-leer', label: 'Sin leer', empty: 'Ya leíste todas las notificaciones.' },
-  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha dejó de comunicarse.' },
+  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha dejó de comunicarse ni tuvo fallas en su checklist.' },
+  { id: 'checklist', label: 'Checklist', empty: 'No se recibió ningún checklist.' },
 ];
 const exactTime = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' });
 
@@ -28,6 +30,7 @@ export function NotificationsPanel() {
 function OpenPanel() {
   const { items, unread, muted, loading, error, loaded } = useFleetNotifications();
   const showUnit = useShowUnit();
+  const showChecklist = useShowChecklist();
   const [filter, setFilter] = useState<Filter>('todas');
   const [now, setNow] = useState(Date.now);
   /** Día elegido (AAAA-MM-DD); vacío = lo reciente, desde `since`. */
@@ -51,7 +54,7 @@ function OpenPanel() {
   const today = new Date(limaDayStart(now)).toISOString().slice(0, 10);
   const from = day ? Date.parse(`${day}T00:00:00-05:00`) : since;
   const visible = items.filter((item) => item.at >= from && (!day || item.at < from + DAY_MS)
-    && (filter === 'todas' || (filter === 'sin-leer' ? !item.read : item.kind === 'sin-senal')));
+    && (filter === 'todas' || (filter === 'sin-leer' ? !item.read : filter === 'checklist' ? Boolean(item.checklist) : ALERTS.includes(item.kind))));
   const pickDay = (value: string) => {
     setDay(value);
     if (value) void loadDay(Date.parse(`${value}T00:00:00-05:00`));
@@ -64,7 +67,8 @@ function OpenPanel() {
     markRead(item.id);
     // Se cierra para no tapar el camión en el mapa
     closeNotifications();
-    showUnit(item.unitId);
+    if (item.checklist) showChecklist(item);
+    else showUnit(item.unitId);
   };
 
   return (
@@ -128,8 +132,8 @@ function OpenPanel() {
                       <button type="button" className="notification__unread" title="Marcar como leída"
                         aria-label={`Marcar como leída: ${title}, ${item.plate}`} onClick={() => markRead(item.id)} />
                     )}
-                    <button type="button" className="notification__show" aria-label={`Ver vehículo ${item.plate}`} onClick={() => show(item)}>
-                      Ver vehículo <i className="pi pi-arrow-up-right" aria-hidden="true" />
+                    <button type="button" className="notification__show" aria-label={`${item.checklist ? 'Ver inspección de' : 'Ver vehículo'} ${item.plate}`} onClick={() => show(item)}>
+                      {item.checklist ? 'Ver inspección' : 'Ver vehículo'} <i className="pi pi-arrow-up-right" aria-hidden="true" />
                     </button>
                   </li>
                 );

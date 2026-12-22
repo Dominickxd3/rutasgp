@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import './place-search.scss';
 
-import { searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
+import { customerDetail, searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
 import { placeErrorText, searchPlaces, type PlaceResult } from '../servicios/place-search.service';
 import type { LocationRow } from '../tipos/location.types';
 
@@ -10,6 +10,9 @@ interface Props {
   disabled?: boolean;
   /** Mostrar clientes del ERP (solo al registrar una ubicación de cliente). */
   includeCustomers: boolean;
+  /** Lugar de Google ya elegido: se ocultan los resultados y se puede limpiar. */
+  located: string | null;
+  onClear: () => void;
   onGoToLocation: (row: LocationRow) => void;
   onGoToPlace: (place: PlaceResult) => void;
   onPickCustomer: (customer: ErpCustomer) => void;
@@ -25,8 +28,8 @@ const MAX_INTERNAL = 5;
  * (ubicaciones registradas y clientes del ERP) y solo consulta Google Places al pulsar
  * Enter o «Buscar»: nunca por cada letra escrita.
  */
-export function PlaceSearch({ rows, disabled, includeCustomers, onGoToLocation, onGoToPlace, onPickCustomer }: Props) {
-  const [query, setQuery] = useState('');
+export function PlaceSearch({ rows, disabled, includeCustomers, located, onClear, onGoToLocation, onGoToPlace, onPickCustomer }: Props) {
+  const [query, setQuery] = useState(located ?? '');
   const [searched, setSearched] = useState<string | null>(null);
   const [internal, setInternal] = useState<LocationRow[]>([]);
   const [customers, setCustomers] = useState<ErpCustomer[]>([]);
@@ -66,16 +69,28 @@ export function PlaceSearch({ rows, disabled, includeCustomers, onGoToLocation, 
     if (ownMatches.length === 0 && erp.length === 0) await runGoogle(text);
   };
 
+  const clear = () => {
+    abort.current?.abort();
+    setQuery('');
+    setSearched(null);
+    onClear();
+  };
+
   const hasResults = searched !== null;
   return (
     <div className="place-search">
       <form className="place-search__form" role="search" onSubmit={(event) => void submit(event)}>
-        <label className="visually-hidden" htmlFor="place-search-input">Buscar ubicación</label>
+        <label className="visually-hidden" htmlFor="place-search-input">Buscar dirección</label>
         <i className="pi pi-search" aria-hidden="true" />
-        <input id="place-search-input" type="search" value={query} disabled={disabled} maxLength={120}
+        <input id="place-search-input" type="text" enterKeyHint="search" value={query} disabled={disabled} maxLength={120}
           placeholder="Cliente, dirección o lugar…" autoComplete="off"
           onChange={(event) => setQuery(event.target.value)} />
-        <button type="submit" disabled={disabled || query.trim().length < 3}>Buscar</button>
+        {query && (
+          <button type="button" className="place-search__clear" aria-label="Limpiar búsqueda" disabled={disabled} onClick={clear}>
+            <i className="pi pi-times" aria-hidden="true" />
+          </button>
+        )}
+        {query.trim() !== located && <button type="submit" disabled={disabled || query.trim().length < 3}>Buscar</button>}
       </form>
 
       {hasResults && (
@@ -95,7 +110,7 @@ export function PlaceSearch({ rows, disabled, includeCustomers, onGoToLocation, 
               {customers.map((customer) => (
                 <button key={customer.id} type="button" onClick={() => onPickCustomer(customer)}>
                   <i className="pi pi-user" aria-hidden="true" />
-                  <span><strong>{customer.name}</strong><small>Código {customer.id} · sin ubicación: elige el punto en el mapa</small></span>
+                  <span><strong>{customer.name}</strong><small>{customerDetail(customer)}. Elige el punto en el mapa</small></span>
                 </button>
               ))}
             </ResultGroup>
@@ -104,7 +119,8 @@ export function PlaceSearch({ rows, disabled, includeCustomers, onGoToLocation, 
             <ResultGroup title="Google Maps">
               {google.places.length === 0 && <p className="place-search__empty">Google no encontró «{searched}».</p>}
               {google.places.map((place) => (
-                <button key={place.id} type="button" onClick={() => onGoToPlace(place)}>
+                <button key={place.id} type="button" 
+                  onClick={() => { setQuery(place.name); setSearched(null); onGoToPlace(place); }}>
                   <i className="pi pi-globe" aria-hidden="true" />
                   <span><strong>{place.name}</strong><small>{place.address}</small></span>
                 </button>

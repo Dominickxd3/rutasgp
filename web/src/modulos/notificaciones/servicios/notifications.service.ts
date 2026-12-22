@@ -12,6 +12,7 @@ export async function fetchNotifications(from: number, to: number): Promise<Stor
   if (!response.ok) throw new Error(`No se pudo leer el historial de notificaciones (HTTP ${response.status}).`);
   const rows = (await response.json()) as Array<{
     id: string; kind: FleetAlertKind; unitId: string; plate: string; sede: string | null; at: string;
+    checklist?: StoredAlert['checklist'];
   }>;
   return rows.map((row) => ({ ...row, at: Date.parse(row.at) }));
 }

@@ -19,7 +19,6 @@
   .fleet-stat { transition: border-color 0.15s ease, box-shadow 0.15s ease, translate 0.18s ease; }
   .fleet-stat:hover { translate: 0 -2px; }
   .fleet-stat strong { animation: motion-tick 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
-  .fleet-overview__track i { transition: width 0.6s ease; }
 
   .vehicle-row .vehicle-row__go { transition: transform 0.18s ease; }
   .vehicle-row:hover .vehicle-row__go { transform: translateX(3px); }

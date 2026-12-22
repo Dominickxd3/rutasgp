@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
-import { ERP_LINKED_SERVER } from '../consultas/erp-server';
+import { ERP_LINKED_SERVER } from '../../../comun/erp/erp-server';
 import type { Shipment } from '../tipos/shipment.types';
 
 interface DriverRow {

@@ -83,7 +83,7 @@ export function ImportLocationsDialog({ visible, zonesOnServer, onHide, onImport
         <label>Importar como
           <select value={kind} onChange={(event) => setKind(event.target.value as 'cliente' | 'zona')}>
             <option value="cliente">Clientes</option>
-            <option value="zona" disabled={!zonesOnServer}>Zonas operativas{zonesOnServer ? '' : ' (requiere script 029)'}</option>
+            <option value="zona" disabled={!zonesOnServer}>Zonas operativas{zonesOnServer ? '' : ' (aún no disponible)'}</option>
           </select>
         </label>
       </div>

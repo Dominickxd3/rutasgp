@@ -71,7 +71,7 @@ export interface AssignableVehicle {
   active: boolean;
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await apiFetch(`${API_BASE_URL}${path}`, {
@@ -237,39 +237,4 @@ export function limaDayRange(date: string): { from: Date; to: Date } {
   const end = new Date(from.getTime() + 24 * 60 * 60 * 1000 - 1);
   const now = new Date();
   return { from, to: end.getTime() > now.getTime() ? now : end };
-}
-
-export type GoogleAccountStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
-export type GoogleAccountRole = 'CONDUCTOR' | 'SUPERVISOR' | 'ADMIN';
-
-/** Cuenta de Google que pidió entrar a la app (separada de los usuarios del ERP). */
-export interface GoogleAccount {
-  id: number;
-  email: string;
-  name: string | null;
-  status: GoogleAccountStatus;
-  /** Rol con el que entra a la app; se elige al aprobar. */
-  role: GoogleAccountRole;
-  deviceId: string | null;
-  deviceModel: string | null;
-  plate: string | null;
-  requestedAt: string;
-  lastAttemptAt: string;
-  reviewedAt: string | null;
-  reviewedBy: string | null;
-}
-
-export function fetchGoogleAccounts(): Promise<GoogleAccount[]> {
-  return request<GoogleAccount[]>('/mobile/google-accounts');
-}
-
-export function setGoogleAccountStatus(
-  id: number,
-  status: GoogleAccountStatus,
-  role?: GoogleAccountRole,
-): Promise<GoogleAccount> {
-  return request<GoogleAccount>(`/mobile/google-accounts/${id}/status`, {
-    method: 'PUT',
-    body: JSON.stringify(role ? { status, role } : { status }),
-  });
 }

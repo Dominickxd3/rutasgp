@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Post, 
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
 import { ClientGeofencesService } from '../servicios/client-geofences.service';
+import { ErpCustomersService } from '../servicios/erp-customers.service';
 import { LocationAuditService } from '../servicios/location-audit.service';
 import { ZoneActivityService } from '../servicios/zone-activity.service';
 import { parseClientGeofence, parseGeofenceId } from '../validaciones/client-geofences.validation';
@@ -15,6 +16,7 @@ export class ClientGeofencesController {
     private readonly service: ClientGeofencesService,
     private readonly audit: LocationAuditService,
     private readonly activity: ZoneActivityService,
+    private readonly erp: ErpCustomersService,
   ) {}
 
   @Get()
@@ -36,9 +38,9 @@ export class ClientGeofencesController {
 
   @Get('customers')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Buscar clientes en ERP_Clientes (copia local del ERP)' })
+  @ApiOperation({ summary: 'Buscar clientes en el maestro de analíticas del ERP (solo lectura)' })
   customers(@Query('q') query = '') {
-    return query.trim().length < 2 ? [] : this.service.searchCustomers(query.slice(0, 80));
+    return this.erp.search(query.slice(0, 80));
   }
 
   @Post('import')

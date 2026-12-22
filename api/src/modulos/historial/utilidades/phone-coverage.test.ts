@@ -28,6 +28,11 @@ test('no cubre si el celular estaba lejos, sin datos o con su propio corte', () 
   assert.equal(phoneReadingsForGap(before, after, cut), null);
 });
 
+test('un celular quieto que reporta poco no se toma como un corte', () => {
+  const parked = [at(0, -12, 0), at(10, -12, 0), at(900, -12, 0), at(910, -12, 0)];
+  assert.equal(phoneReadingsForGap(before, at(910, -12, 0), parked)?.length, 4);
+});
+
 test('la cobertura separa la señal del camión de la que aporta el celular', () => {
   const points = [before, after, at(700, -12.007), at(1_000, -12.02)];
   const covered = new Map([[before.time, phoneTrack(0, 600)]]);

@@ -1,4 +1,4 @@
-import { ERP_LINKED_SERVER } from './erp-server';
+import { ERP_LINKED_SERVER } from '../../../comun/erp/erp-server';
 
 // Solo SELECT. Estas consultas nunca utilizan las tablas de copia local.
 export interface LiveOrderFilter { from: string; until: string; after: number }

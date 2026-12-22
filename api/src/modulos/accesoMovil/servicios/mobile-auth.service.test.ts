@@ -15,8 +15,12 @@ function vinculos(vinculado: 'este' | 'otro' = 'este') {
 function service(secret: string, onDatabase: () => void) {
   const config = { get: (key: string, fallback?: unknown) => (key === 'auth.secret' ? secret : fallback) };
   const database = { get pool() { onDatabase(); return Promise.reject(new Error('sin BD en la prueba')); } };
-  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos());
+  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos(), auditoria, vigencia);
 }
+
+/** Los ingresos se anotan aparte; aquí no interesa. */
+const auditoria = { async registrarIngreso() {} } as never;
+const vigencia = { async celularRetirado() { return false; } } as never;
 
 test('sin AUTH_SECRET el login móvil responde 503 y no consulta usuarios', async () => {
   let consultoBd = false;
@@ -41,7 +45,7 @@ function refreshService(rows: Array<{ userActive: number; deviceBlocked: number 
   const config = { get: (key: string, fallback?: unknown) => (key in values ? values[key] : fallback) };
   const request = { input() { return request; }, query: async () => ({ recordset: rows }) };
   const database = { get pool() { onDatabase(); return Promise.resolve({ request: () => request }); } };
-  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos(vinculado));
+  return new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos(vinculado), auditoria, vigencia);
 }
 
 const day = 24 * 60 * 60 * 1_000;
@@ -79,7 +83,7 @@ test('con 3 contraseñas incorrectas el login responde 429 y no consulta la BD',
   const config = { get: (key: string, fallback?: unknown) => (key in values ? values[key] : fallback) };
   const request = { input() { return request; }, query: async () => ({ recordset: [] }) };
   const database = { get pool() { consultas += 1; return Promise.resolve({ request: () => request }); } };
-  const svc = new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos());
+  const svc = new MobileAuthService(database as unknown as DatabaseService, config as unknown as ConfigService, {} as never, vinculos(), auditoria, vigencia);
   const intento = () => svc.login({ username: 'dortiz', password: 'mala', deviceId: 'cel1' });
   await assert.rejects(intento(), /Le quedan 2 intentos/);
   await assert.rejects(intento(), /Le queda 1 intento/);

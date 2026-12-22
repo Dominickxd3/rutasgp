@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Header, Headers, HttpCode, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import { ClientIp } from '../../../comun/http/client-ip';
 import { Public } from '../../../comun/decoradores/public.decorator';
 import { WebAccessService } from '../servicios/web-access.service';
 import { parseGoogleLogin, parseWebLogin } from '../validaciones/web-access.validation';
@@ -29,8 +30,8 @@ export class WebAccessController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Iniciar sesión en la web con una cuenta de Google aprobada como administrador' })
-  async google(@Body() body: unknown, @Res({ passthrough: true }) reply: CookieReply) {
-    const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body));
+  async google(@Body() body: unknown, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
+    const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body), ip);
     reply.header('Set-Cookie', cookie);
     return { user };
   }

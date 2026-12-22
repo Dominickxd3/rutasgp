@@ -7,6 +7,7 @@ import type { Geofence, GeofenceShape, GeofenceRecord } from '../../geocercas/ti
 import type { HistoryVisualization } from '../../historial/tipos/history.types';
 import type { MobileLiveResult } from '../../celulares/servicios/mobile-devices.service';
 import type { MapProviderId } from '../tipos/map-provider.types';
+import type { PlacePin } from '../../geocercas/tipos/locations-map.types';
 import type { GeofenceMapLabel } from '../../geocercas/utilidades/geofence-labels';
 import type { PlaybackPosition } from '../../recorridos/utilidades/trip-playback';
 export interface PlaceInfo { title: string; detail: string; position: LatLng }
@@ -17,7 +18,7 @@ export interface FleetMapHandle {
   fitAll: () => void;
   resize: () => void;
   panTo?: (lngLat: [number, number]) => void;
-  /** Encuadra los puntos [lng, lat] sin pasar de `maxZoom`; con uno solo, acerca el mapa a él. */
+  /** Encuadra los puntos [lng, lat] sin pasar de `maxZoom`; con uno solo, acerca el mapa hasta `maxZoom` (16). */
   fitPoints?: (points: [number, number][], maxZoom?: number) => void;
   /** Centra el mapa en el punto [lng, lat] y lo acerca un nivel. */
   zoomInAt?: (lngLat: [number, number], minZoom?: number) => void;
@@ -25,6 +26,9 @@ export interface FleetMapHandle {
   showPlaceInfo?: (info: PlaceInfo) => void;
 }
 export interface FleetMapProps {
+  /** Marcador rojo provisional del lugar buscado; se arrastra para corregirlo. */
+  placePin?: PlacePin | null;
+  onPlacePinMove?: (point: LatLng) => void;
   units: FleetUnit[];
   onSelect?: (unit: FleetUnit) => void;
   geofences: Geofence[];

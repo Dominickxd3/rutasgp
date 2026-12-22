@@ -50,7 +50,7 @@ export function historyCollections(history: HistoryVisualization | null) {
         },
         geometry: { type: 'LineString', coordinates },
       };
-      if (road.kind === 'matched') observedFeatures.push(feature);
+      if (road.kind === 'matched' && road.role !== 'phone-cover') observedFeatures.push(feature);
       else gapFeatures.push(feature);
       remaining -= count;
     }

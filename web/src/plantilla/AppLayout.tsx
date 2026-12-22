@@ -7,15 +7,18 @@ import { createNavigation } from './configuracion/navigation.config';
 import { useSidebarLayout } from './hooks/useSidebarLayout';
 import { NotificationsPanel } from '../modulos/notificaciones/componentes/NotificationsPanel';
 import { useFleetAlerts } from '../modulos/notificaciones/hooks/useFleetAlerts';
+import { pendingAccess, useAccessAccounts, useAccessPolling } from '../modulos/accesosApp/hooks/access-accounts.store';
 import { MobileNavigationBar } from './componentes/MobileNavigationBar';
 import { FleetOverview } from '../modulos/flota/componentes/FleetOverview';
 import type { FleetFilter } from '../modulos/flota/tipos/fleet.types';
-import type { LocationMapRequest, LocationsMapBridge } from '../modulos/geocercas/tipos/locations-map.types';
+import type { LocationMapRequest, LocationsMapBridge, PlacePin } from '../modulos/geocercas/tipos/locations-map.types';
 import type { LocationCategoryFilter } from '../modulos/geocercas/utilidades/locations.utils';
 
 export function AppLayout() {
   const location = useLocation();
   useFleetAlerts();
+  useAccessPolling();
+  const accessCount = pendingAccess(useAccessAccounts().accounts);
   const {
     snapshot,
     units,
@@ -60,13 +63,15 @@ export function AppLayout() {
     setLocationRequest({ ...request, at: Date.now() });
   }, []);
   const clearLocationRequest = useCallback(() => setLocationRequest(null), []);
+  const [place, setPlace] = useState<PlacePin | null>(null);
   const locationsBridge = useMemo<LocationsMapBridge>(() => ({
     category: locationCategory, setCategory: setLocationCategory,
     request: locationRequest, send: sendLocationRequest, clear: clearLocationRequest,
-  }), [locationCategory, locationRequest, sendLocationRequest, clearLocationRequest]);
+    place, setPlace,
+  }), [place, locationCategory, locationRequest, sendLocationRequest, clearLocationRequest]);
   // Celulares GPS: la tabla completa usa todo el ancho; la lista y la ficha van junto al mapa
   const [devicesFull, setDevicesFull] = useState(false);
-  const fullPanel = (isLocations && locationsFull) || (location.pathname.startsWith('/monitoreo/celulares') && devicesFull);
+  const fullPanel = location.pathname.startsWith('/monitoreo/accesos') || location.pathname.startsWith('/monitoreo/checklist') || (isLocations && locationsFull) || (location.pathname.startsWith('/monitoreo/celulares') && devicesFull);
   const revealMap = useCallback(() => { if (!isDesktop) setPanelOpen(false); }, [isDesktop]);
   const hideMap = (isDispatch && !dispatchMap && panelOpen) || (fullPanel && panelOpen);
 
@@ -76,9 +81,10 @@ export function AppLayout() {
         {
           units: units.length,
           activeTrips: activeTripsCount,
+          pendingAccess: accessCount,
         },
       ),
-    [units.length, activeTripsCount],
+    [units.length, activeTripsCount, accessCount],
   );
 
   return (

@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
+import type { AutorCambio } from '../tipos/access-audit.types';
 import { DatabaseService } from '../../../baseDatos/database.service';
 
 export interface VinculoCuenta {
@@ -110,12 +111,24 @@ export class AccountDeviceLinkService {
   }
 
   /** Libera la cuenta: podrá entrar desde otro celular (y quedará vinculada a ese). */
-  async liberar(cuenta: string): Promise<{ released: true }> {
+  async liberar(cuenta: string, autor: AutorCambio): Promise<{ released: true }> {
     const pool = await this.database.pool;
     const result = await pool.request()
       .input('cuenta', sql.VarChar(150), cuenta.trim().toLowerCase().slice(0, 150))
-      .query('DELETE FROM dbo.GPS_VinculoCuentaCelular WHERE cuenta = @cuenta;');
-    if (!result.rowsAffected?.[0]) throw new NotFoundException('Esa cuenta no está vinculada a ningún celular.');
+      .input('autor', sql.NVarChar(150), autor.usuario)
+      .input('ip', sql.VarChar(45), autor.ip)
+      .query<{ cuenta: string }>(`
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @libre TABLE (cuenta varchar(150), device_id varchar(128));
+        DELETE FROM dbo.GPS_VinculoCuentaCelular OUTPUT deleted.cuenta, deleted.device_id INTO @libre WHERE cuenta = @cuenta;
+        IF OBJECT_ID(N'dbo.GPS_AuditoriaAccesos', N'U') IS NOT NULL
+          INSERT INTO dbo.GPS_AuditoriaAccesos (accion, cuenta, device_id, realizado_por, ip)
+          SELECT 'LIBERADA', cuenta, device_id, @autor, @ip FROM @libre;
+        COMMIT;
+        SELECT cuenta FROM @libre;
+      `);
+    if (!result.recordset[0]) throw new NotFoundException('Esa cuenta no está vinculada a ningún celular.');
     return { released: true };
   }
 

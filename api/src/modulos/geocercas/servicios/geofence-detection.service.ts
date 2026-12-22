@@ -3,6 +3,7 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { StoredGeofence } from '../tipos/geofence.types';
 import { distanceToSede,groupBySede } from '../utilidades/geofence-geometry';
+import { PhoneWitness,type WitnessReading } from '../utilidades/phone-witness';
 import { PlantPresence,type PlantEvent } from '../utilidades/plant-presence';
 import { GeofencesService } from './geofences.service';
 
@@ -21,6 +22,9 @@ const REPLAY_HOURS = 12;
 export class GeofenceDetectionService {
   private readonly logger = new Logger(GeofenceDetectionService.name);
   private readonly presences = new Map<string, PlantPresence>();
+  /** Celular de cada camión y última lectura del camión, por camión y sede. */
+  private readonly witnesses = new Map<string, PhoneWitness>();
+  private readonly lastReadings = new Map<string, WitnessReading>();
 
   constructor(
     private readonly database: DatabaseService,
@@ -47,8 +51,49 @@ export class GeofenceDetectionService {
         const event = this.advance(presence, point, geofences);
         if (event && await this.save(vehicleId, sedeId, event)) created += 1;
       }
+      const last = readings[readings.length - 1];
+      this.lastReadings.set(key, this.witnessReading(last, geofences));
+      if (await this.confirmWithPhone(vehicleId, sedeId)) created += 1;
     }
     return created;
+  }
+
+  /**
+   * Suma las lecturas del celular a bordo para confirmar antes una salida o llegada de su camión.
+   * No crea eventos por sí solo: el camión debe haber reportado ya el cruce.
+   */
+  async evaluateCompanion(deviceId: string, points: DetectionPoint[]): Promise<{ truckId: number; events: number } | null> {
+    const pool = await this.database.pool;
+    const assigned = await pool.request().input('deviceId', sql.VarChar(128), deviceId).query<{ truckId: number }>(`
+      SELECT id_vehiculo AS truckId FROM dbo.GPS_DispositivosMoviles
+      WHERE device_id = @deviceId AND activo = 1 AND id_vehiculo IS NOT NULL;
+    `);
+    if (!assigned.recordset[0]) return null;
+    const truckId = Number(assigned.recordset[0].truckId);
+    let events = 0;
+    for (const [sedeId, geofences] of groupBySede(await this.geofences.getActiveGeofences())) {
+      const key = `${truckId}-${sedeId}`;
+      const witness = this.witnesses.get(key) ?? new PhoneWitness();
+      this.witnesses.set(key, witness);
+      witness.add(points.map((point) => this.witnessReading(point, geofences)));
+      if (await this.confirmWithPhone(truckId, sedeId)) events += 1;
+    }
+    return { truckId, events };
+  }
+
+  private async confirmWithPhone(truckId: number, sedeId: number): Promise<boolean> {
+    const key = `${truckId}-${sedeId}`;
+    const presence = this.presences.get(key);
+    const truck = this.lastReadings.get(key);
+    const event = presence && truck ? this.witnesses.get(key)?.confirm(presence, truck) : null;
+    return event ? this.save(truckId, sedeId, event) : false;
+  }
+
+  private witnessReading(point: DetectionPoint, geofences: StoredGeofence[]): WitnessReading {
+    return {
+      latitude: point.latitude, longitude: point.longitude,
+      time: point.gpsDate.getTime(), distance: distanceToSede(point, geofences).distance,
+    };
   }
 
   private advance(presence: PlantPresence, point: DetectionPoint, geofences: StoredGeofence[]): PlantEvent | null {

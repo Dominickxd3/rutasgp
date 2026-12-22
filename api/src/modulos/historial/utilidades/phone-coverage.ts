@@ -5,6 +5,9 @@ import {
 /** Misma regla que la cobertura del recorrido: quieto no es un corte. */
 const STATIONARY_METERS = 40;
 const STATIONARY_KMH = 3;
+/** Un celular quieto reporta poco: si reaparece en el mismo sitio, no perdió el camino. */
+const STILL_PHONE_MS = 30 * 60_000;
+const STILL_PHONE_METERS = 60;
 
 export interface CoverageSummary {
   /** % del recorrido con señal del camión. */
@@ -36,7 +39,13 @@ export function phoneReadingsForGap(before: TrackPoint, after: TrackPoint, phone
   if (distanceMeters(start, before) > TOGETHER_RADIUS_M || distanceMeters(end, after) > TOGETHER_RADIUS_M) return null;
 
   const readings = phone.filter((point) => point.time >= start.time && point.time <= end.time);
-  const continuous = readings.every((point, index) => index === 0 || point.time - readings[index - 1].time <= SEGMENT_GAP_MS);
+  const continuous = readings.every((point, index) => {
+    if (index === 0) return true;
+    const previous = readings[index - 1];
+    const silence = point.time - previous.time;
+    return silence <= SEGMENT_GAP_MS
+      || (silence <= STILL_PHONE_MS && distanceMeters(previous, point) <= STILL_PHONE_METERS);
+  });
   return readings.length > 2 && continuous ? readings : null;
 }
 

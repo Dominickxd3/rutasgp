@@ -6,7 +6,9 @@ import test from 'node:test';
 import type { ConfigService } from '@nestjs/config';
 
 import type { DatabaseService } from '../../../baseDatos/database.service';
+import type { Conformidad } from '../utilidades/conformidad';
 import { carpetaDelDia, nombreSeguro, pdfInspeccion, type Registro } from '../utilidades/carpeta';
+import { LOGO } from '../utilidades/logo';
 import { CarpetaService, type FotoPendiente, type InspeccionPendiente } from './carpeta.service';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -25,6 +27,10 @@ const registro: Registro = {
   signature: [[[0.1, 0.8], [0.5, 0.2], [0.9, 0.7]]],
 };
 
+const FIRMA: Conformidad = {
+  usuario: 'super', nombre: 'Rosa Supervisora', observacion: 'Cambiar llanta', firma: [[[0.1, 0.1], [0.9, 0.9]]], firmada: Date.UTC(2027, 0, 1, 13, 0),
+};
+
 class ServicioPrueba extends CarpetaService {
   readonly guardada: InspeccionPendiente = {
     deviceId: 'cel1', id: ID, fecha: '2026-12-31', placa: 'AFT-456', json: JSON.stringify(registro),
@@ -39,7 +45,10 @@ class ServicioPrueba extends CarpetaService {
   protected override async inspeccionesPendientes() { return this.inspecciones; }
   protected override async fotosPendientes() { return this.fotos; }
   protected override async buscarInspeccion() { return this.guardada; }
-  protected override async marcarInspeccion() { this.inspecciones = []; }
+  firma: Conformidad | null = null;
+  alMarcar = () => {};
+  protected override async conformidad() { return this.firma; }
+  protected override async marcarInspeccion() { this.inspecciones = []; this.alMarcar(); }
   protected override async marcarFoto() { this.fotos = []; }
 }
 async function conCarpeta(prueba: (base: string) => Promise<void>) {
@@ -64,6 +73,49 @@ test('crea placa, mes y día con el PDF y las fotos aparte; sin red queda pendie
   const foto = '01 Estado de neumáticos - FALLA (1).jpg';
   assert.deepEqual(await readdir(join(dia, 'Fotos 00-10 Ana Núñez Peña')), [foto]);
   assert.equal(await readFile(join(dia, 'Fotos 00-10 Ana Núñez Peña', foto), 'utf8'), 'foto');
+}));
+
+test('el PDF sale de inmediato y se completa cuando llega la foto', () => conCarpeta(async (base) => {
+  const servicio = new ServicioPrueba(base, join(base, 'local'));
+  const [foto] = servicio.fotos;
+  servicio.firma = FIRMA; // Así «Pendiente de» solo puede referirse a la foto.
+  servicio.fotos = []; // El celular aún no la envía.
+  assert.equal(await servicio.copiarPendientes(), 1);
+  const ruta = join(base, 'AFT-456', '2026-12 Diciembre', '31', 'Checklist 00-10 Ana Núñez Peña.pdf');
+  const antes = await readFile(ruta);
+  assert.ok(antes.includes('Pendiente de'));
+
+  await mkdir(join(base, 'local', '2026-12-31', ID), { recursive: true });
+  await writeFile(join(base, 'local', '2026-12-31', ID, `${FOTO}.jpg`), LOGO);
+  servicio.fotos = [foto];
+  await servicio.copiarPendientes();
+  const despues = await readFile(ruta);
+  assert.ok(!despues.includes('Pendiente de') && despues.length > antes.length + LOGO.length - 500);
+  assert.equal(despues.toString('latin1').match(/Subtype \/Image/g)?.length, 2);
+  assert.equal(servicio.fotos.length, 0);
+}));
+
+test('el segundo checklist del día lleva número y motivo arriba, sin repetirlos en observaciones', () => {
+  const segundo = { ...registro, numeroDelDia: 2, motivo: 'Cambio de conductor', notes: 'Checklist 2 del día. Motivo: cambio de conductor. Ruido al frenar' };
+  const pdf = pdfInspeccion(segundo).toString('latin1');
+  assert.ok(pdf.includes('(2 del día)') && pdf.includes('(Cambio de conductor)') && pdf.includes('(Ruido al frenar)'));
+  assert.ok(!pdf.includes('Motivo: cambio'));
+  assert.ok(!pdfInspeccion(registro).toString('latin1').includes('del día)'));
+});
+
+test('el PDF muestra la conformidad pendiente y luego la firma del supervisor', () => {
+  assert.ok(pdfInspeccion(registro).toString('latin1').includes('(Pendiente de conformidad)'));
+  const pdf = pdfInspeccion(registro, new Map(), FIRMA).toString('latin1');
+  assert.ok(pdf.includes('(Rosa Supervisora)') && pdf.includes('(01/01/2027 08:00)') && pdf.includes('Cambiar llanta'));
+  assert.ok(!pdf.includes('Pendiente de conformidad'));
+});
+test('si el supervisor firma mientras se escribe el PDF, la conformidad no se pierde', () => conCarpeta(async (base) => {
+  const servicio = new ServicioPrueba(base, join(base, 'no-existe'));
+  servicio.fotos = [];
+  servicio.alMarcar = () => { servicio.firma = FIRMA; };
+  await servicio.copiarPendientes();
+  const pdf = await readFile(join(base, 'AFT-456', '2026-12 Diciembre', '31', 'Checklist 00-10 Ana Núñez Peña.pdf'), 'latin1');
+  assert.ok(pdf.includes('Rosa Supervisora'));
 }));
 
 test('una foto con problemas no detiene el PDF', () => conCarpeta(async (base) => {

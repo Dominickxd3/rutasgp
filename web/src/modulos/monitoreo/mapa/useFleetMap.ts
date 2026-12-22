@@ -43,6 +43,7 @@ import type { FleetMapHandle, FleetMapProps } from './map.types';
 import { useBaseMap } from './useBaseMap';
 import { useMapGeofences } from './useMapGeofences';
 import { addMobileLayers, hasMobileLayers, setMobileSources } from './mobile.layers';
+import { MapLibrePlacePin } from './place-pin.layers';
 import { MapLibreGeofenceLabels } from './geofence-labels.layers';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 /** Margen al encuadrar una ruta: deja libre la ficha inferior, que si no tapa al camión. */
@@ -74,6 +75,8 @@ export function useFleetMap(
     showGpsGaps,
     mobileLive = null,
     geofenceLabels = null,
+    placePin = null,
+    onPlacePinMove,
     onGeofenceLabelSelect,
     mapProvider = 'osm',
     onMapProviderFailure,
@@ -451,6 +454,15 @@ export function useFleetMap(
   useEffect(() => {
     labelsLayerRef.current?.sync(geofenceLabels);
   }, [geofenceLabels]);
+
+  const placePinRef = useRef<MapLibrePlacePin | null>(null);
+  const onPlacePinMoveRef = useRef(onPlacePinMove);
+  onPlacePinMoveRef.current = onPlacePinMove;
+  useEffect(() => {
+    if (!mapRef.current || (!placePin && !placePinRef.current)) return;
+    placePinRef.current ??= new MapLibrePlacePin(mapRef.current, (point) => onPlacePinMoveRef.current?.(point));
+    placePinRef.current.sync(placePin, placingShape !== null);
+  }, [placePin, placingShape]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -561,16 +573,16 @@ export function useFleetMap(
   }, []);
 
   /** Encuadra un conjunto de puntos [lng, lat]; con uno solo, acerca el mapa a él. */
-  const fitPoints = useCallback((points: [number, number][], maxZoom = 17): void => {
+  const fitPoints = useCallback((points: [number, number][], maxZoom?: number): void => {
     const map = mapRef.current;
     if (!map || points.length === 0) return;
     if (points.length === 1) {
-      map.flyTo({ center: points[0], zoom: Math.max(map.getZoom(), 16), duration: 900, essential: true });
+      map.flyTo({ center: points[0], zoom: Math.max(map.getZoom(), maxZoom ?? 16), duration: 900, essential: true });
       return;
     }
     const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
     points.forEach((point) => bounds.extend(point));
-    map.fitBounds(bounds, { padding: routePadding(map), maxZoom, duration: 900 });
+    map.fitBounds(bounds, { padding: routePadding(map), maxZoom: maxZoom ?? 17, duration: 900 });
   }, []);
 
   useImperativeHandle(ref, () => ({ focusUnit, fitAll, resize, panTo, fitPoints }), [

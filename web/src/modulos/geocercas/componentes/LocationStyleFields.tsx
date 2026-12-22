@@ -17,13 +17,15 @@ interface Props {
   color: string | null;
   styles: MapStyles;
   disabled: boolean;
+  /** En una geocerca nueva el color es el de su categoría; se personaliza al editarla. */
+  showColor: boolean;
   onChange: (change: { classification?: CustomerClassification | null; color?: string | null }) => void;
 }
 
 const CLASSES: CustomerClassification[] = ['principal', 'directo', 'tercero'];
 
 /** Clasificación del cliente y color de la ubicación (automático por categoría o propio). */
-export function LocationStyleFields({ kind, linked, erpClassification, classification, color, styles, disabled, onChange }: Props) {
+export function LocationStyleFields({ kind, linked, erpClassification, classification, color, styles, disabled, showColor, onChange }: Props) {
   const [customOpen, setCustomOpen] = useState(color !== null);
   const effective = kind === 'cliente' ? (linked ? erpClassification : classification) : null;
   const category: MapStyleCategory = kind === 'sede' ? 'sede' : kind === 'zona' ? 'zona' : effective ?? 'sin_clasificar';
@@ -52,13 +54,13 @@ export function LocationStyleFields({ kind, linked, erpClassification, classific
             {linked
               ? erpClassification
                 ? 'Viene del ERP (tipo de cliente). Para cambiarla, se cambia en el ERP.'
-                : 'El cliente no tiene tipo en el ERP: queda sin clasificar.'
+                : 'En el ERP no figura como Principal, Directo ni Tercero: queda sin clasificar.'
               : 'Sin cliente del ERP: elige la clasificación a mano.'}
           </small>
         </fieldset>
       )}
 
-      <div className="ubicacion-editor__field">
+      {showColor && <div className="ubicacion-editor__field">
         <span>Color en el mapa</span>
         <div className="ubicacion-editor__color-card">
           <i className="ubicacion-editor__color-swatch" style={{ background: shown }} aria-hidden="true" />
@@ -82,7 +84,7 @@ export function LocationStyleFields({ kind, linked, erpClassification, classific
         {kind !== 'sede' && (customOpen || color) && (
           <ColorSwatchPicker value={shown} disabled={disabled} onChange={(next) => onChange({ color: next })} />
         )}
-      </div>
+      </div>}
     </>
   );
 }

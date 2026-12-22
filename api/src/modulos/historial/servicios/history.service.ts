@@ -299,7 +299,9 @@ export class HistoryService {
     }
     if (segment.length > 1) continuousSegments.push(segment);
 
-    const roadSegments = roads ? await this.osrm.matchSegments(continuousSegments) : [];
+    const roadSegments = roads
+      ? await this.phoneCoverage.coverEstimated(vehicleId, await this.osrm.matchSegments(continuousSegments), trackPoints)
+      : [];
 
     const response = {
       vehicleId,
@@ -319,7 +321,7 @@ export class HistoryService {
         applied: roadSegments.some((item) => item.kind === 'matched'),
         provider: 'OSRM',
         matchedSegments: roadSegments.filter((item) => item.kind === 'matched').length,
-        estimatedSegments: roadSegments.filter((item) => item.kind === 'estimated').length,
+        estimatedSegments: roadSegments.filter((item) => item.kind === 'estimated' && item.role !== 'phone-cover').length,
       },
       // id_posicion es BIGINT y llega como texto: se envía como número, igual que en los eventos
       points: points.map((point) => ({ ...point, id: Number(point.id), gpsDate: point.gpsDate.toISOString() })),

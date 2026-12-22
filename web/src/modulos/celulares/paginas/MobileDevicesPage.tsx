@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 
 import { useAppState } from '../../../contexto/AppStateContext';
 import { DeviceDetail } from '../componentes/DeviceDetail';
 import { DeviceDialogs, type DeviceDialog } from '../componentes/DeviceDialogs';
 import type { DeviceAction } from '../componentes/DeviceMenu';
 import { DevicesDirectory } from '../componentes/DevicesDirectory';
-import { GoogleAccountsList } from '../componentes/GoogleAccountsList';
 import { focusedDevice } from '../hooks/focusedDevice.store';
 import { useApkVersion } from '../hooks/useApkVersion';
 import { useMobileDevices } from '../hooks/useMobileDevices';
@@ -34,15 +33,14 @@ export function MobileDevicesPage() {
   // El celular abierto queda en la dirección (?celular=id): sobrevive a una recarga
   const [params, setParams] = useSearchParams();
   const openId = params.get('celular');
-  const [view, setView] = useState<'devices' | 'google'>('devices');
-  const [googlePending, setGooglePending] = useState(0);
+  const navigate = useNavigate();
   const [table, setTable] = useState(false);
   const [filters, setFilters] = useState<DeviceFilters>({
     scope: 'todos', query: '', condition: 'todas', sort: 'prioridad', retired: false,
   });
   const [dialog, setDialog] = useState<{ type: DeviceDialog; deviceId: string } | null>(null);
 
-  const device = view === 'devices' && openId ? devices.find((item) => item.deviceId === openId) ?? null : null;
+  const device = openId ? devices.find((item) => item.deviceId === openId) ?? null : null;
   const dialogDevice = dialog ? devices.find((item) => item.deviceId === dialog.deviceId) ?? null : null;
 
   const open = (deviceId: string | null) => setParams((current) => {
@@ -52,7 +50,7 @@ export function MobileDevicesPage() {
   }, { replace: true });
 
   const setDevicesFull = layout?.setDevicesFull;
-  const full = table && view === 'devices' && !device;
+  const full = table && !device;
   useEffect(() => { setDevicesFull?.(full); }, [setDevicesFull, full]);
   useEffect(() => () => setDevicesFull?.(false), [setDevicesFull]);
 
@@ -107,38 +105,19 @@ export function MobileDevicesPage() {
             </div>
           </header>
 
-          <div className="celulares__tabs" role="tablist" aria-label="Celulares y cuentas">
-            <button type="button" role="tab" aria-selected={view === 'devices'} onClick={() => setView('devices')}>Dispositivos</button>
-            <button type="button" role="tab" aria-selected={view === 'google'} onClick={() => setView('google')}>
-              Cuentas Google
-              {googlePending > 0 && (
-                <span className="celulares__pending">{googlePending}<span className="celulares__sr"> pendientes</span></span>
-              )}
-            </button>
-          </div>
-
-          {view === 'devices' && (openId && loading && !devices.length
+          {openId && loading && !devices.length
             ? <p className="celulares__empty" role="status">Cargando el celular…</p>
             : <DevicesDirectory devices={devices} now={now} loading={loading} saving={saving} error={api.error} table={table}
                 filters={filters} onFiltersChange={(change) => setFilters((current) => ({ ...current, ...change }))}
-                onTableChange={setTable} onOpen={(target) => open(target.deviceId)} onAction={act} />)}
+                onTableChange={setTable} onOpen={(target) => open(target.deviceId)} onAction={act} />}
         </section>
       )}
-
-      {/* Siempre montada: así se conoce cuántas solicitudes hay pendientes */}
-      <GoogleAccountsList hidden={view !== 'google'} onPendingChange={setGooglePending}
-        onAssignTruck={(deviceId) => {
-          setView('devices');
-          open(deviceId);
-          setDialog({ type: 'vehicle', deviceId });
-          void api.load();
-        }} />
 
       {dialog && dialogDevice && (
         <DeviceDialogs key={`${dialog.type}-${dialog.deviceId}`} dialog={dialog.type} device={dialogDevice} devices={devices}
           vehicles={api.vehicles} saving={saving} onClose={() => setDialog(null)} onAssign={api.assign}
           onSaveIdentity={api.saveIdentity} onReleaseAccount={api.releaseAccount}
-          onOpenAccounts={() => { setDialog(null); open(null); setView('google'); }} />
+          onOpenAccounts={() => navigate('/monitoreo/accesos')} />
       )}
     </div>
   );

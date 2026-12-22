@@ -3,6 +3,7 @@
 // Buscador de ubicaciones del editor: primero lo propio (ubicaciones y ERP), luego Google.
 .place-search {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -40,6 +41,18 @@
     cursor: pointer;
 
     &:disabled { opacity: 0.4; cursor: default; }
+  }
+
+  .place-search__clear {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: transparent;
+    color: $muted;
+    .pi { font-size: 0.8rem; }
+    &:hover { color: $ink; }
   }
 
   &:focus-within { border-color: $ink; }

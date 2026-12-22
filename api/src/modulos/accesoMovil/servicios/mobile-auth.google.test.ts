@@ -46,9 +46,10 @@ test('rechaza firma alterada, otra audiencia, otro emisor y token vencido', asyn
 type Estado = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 
 /** Servicio con una tabla de cuentas falsa en memoria. */
-function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE', rol = 'CONDUCTOR', celularVinculado?: string) {
+function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE', rol = 'CONDUCTOR', celularVinculado?: string, retirado = false) {
   const config = { get: (k: string, def?: unknown) => (k in valores ? valores[k] : def) };
   const registros: Array<{ sub: string; email: string; deviceId: string | null; modelo: string | null }> = [];
+  const auditados: Array<{ accion: string; cuenta: string }> = [];
   const cuentas = {
     async registrarIntento(id: GoogleIdentity, deviceId: string | null, modelo: string | null) {
       registros.push({ sub: id.subject, email: id.email, deviceId, modelo });
@@ -62,8 +63,10 @@ function servicio(valores: Record<string, unknown>, estado: Estado = 'PENDIENTE'
     config as unknown as ConfigService,
     cuentas as unknown as MobileGoogleAccountsService,
     { async vincular(_c: string, deviceId: string) { return { deviceId: celularVinculado ?? deviceId }; } } as never,
+    { async registrarIngreso(accion: string, cuenta: string) { auditados.push({ accion, cuenta }); } } as never,
+    { async celularRetirado() { return retirado; } } as never,
   );
-  return { svc, registros };
+  return { svc, registros, auditados };
 }
 
 const base = { 'auth.secret': 'secreto', 'auth.googleClientIds': [CLIENTE], 'auth.tokenTtlHours': 720 };
@@ -138,4 +141,22 @@ test('una cuenta registrada en otro celular no entra; un administrador sí', asy
   );
   const admin = await servicio(base, 'APROBADA', 'ADMIN', 'otro-celular').svc.loginGoogle(token, llaves);
   assert.equal(admin.user.isAdmin, true);
+});
+
+test('la auditoría anota el ingreso aprobado y el rechazado, no la espera de aprobación', async () => {
+  const intento = async (estado: Estado, vinculado?: string) => {
+    const { svc, auditados } = servicio(base, estado, 'CONDUCTOR', vinculado);
+    await svc.loginGoogle({ idToken: tokenGoogle({}), deviceId: 'abc123', deviceModel: null }, llaves).catch(() => undefined);
+    return auditados.map((item) => item.accion);
+  };
+  assert.deepEqual(await intento('APROBADA'), ['INGRESO']);
+  assert.deepEqual(await intento('RECHAZADA'), ['INGRESO_RECHAZADO']);
+  assert.deepEqual(await intento('APROBADA', 'otro'), ['INGRESO_RECHAZADO']);
+  assert.deepEqual(await intento('PENDIENTE'), []);
+});
+
+test('un celular retirado no puede volver a ingresar, ni siquiera un administrador', async () => {
+  const { svc, auditados } = servicio(base, 'APROBADA', 'ADMIN', undefined, true);
+  await assert.rejects(svc.loginGoogle({ idToken: tokenGoogle({}), deviceId: 'abc123', deviceModel: null }, llaves), /celular fue retirado/);
+  assert.deepEqual(auditados.map((item) => item.accion), ['INGRESO_RECHAZADO']);
 });

@@ -86,7 +86,7 @@ export function MapStylesPanel({ styles, stored, error, counts, onChange, onBack
       {!stored && (
         <p className="ubicacion-ficha__warning" role="note">
           <i className="pi pi-info-circle" aria-hidden="true" />
-          Se usan los colores predeterminados. Para cambiarlos y que valgan para todos hay que aplicar el script 030 en la base de datos.
+          Se usan los colores predeterminados. Todavía no se pueden cambiar: falta que Sistemas active esta opción.
         </p>
       )}
       {error && <p className="ubicaciones__error" role="alert">{error}</p>}

@@ -14,7 +14,10 @@ export interface RoadSegment {
   coordinates: [number, number][];
   kind: 'matched' | 'estimated';
   confidence: number | null;
-  role?: 'junction-estimate';
+  role?: 'junction-estimate' | 'phone-cover';
+  /** Hora (epoch ms) de la primera y la última lectura que cubre el tramo, si se conocen. */
+  from?: number;
+  to?: number;
   evidence?: { version:string; inputPositionIds: Array<number|null>; discardedPositionIds:Array<number|null>; parameters:unknown; response:unknown; status:string };
 }
 
@@ -62,6 +65,13 @@ export function isDetour(points: OsrmPoint[], payload: MatchResponse): boolean {
   const observed = points.slice(1).reduce((sum, point, index) => sum + gpsDistanceMeters(points[index], point), 0);
   const routed = (payload.matchings ?? []).reduce((sum, matching) => sum + (matching.distance ?? 0), 0);
   return routed > observed * 1.8 + 300;
+}
+
+/** Horas de las lecturas extremas de un tramo; vacío si alguna no trae fecha. */
+function timeRange(points: OsrmPoint[]): Pick<RoadSegment, 'from' | 'to'> {
+  const from = points[0]?.gpsDate?.getTime();
+  const to = points.at(-1)?.gpsDate?.getTime();
+  return from === undefined || to === undefined ? {} : { from, to };
 }
 
 /** Dos ajustes de la misma lectura pueden separarse como máximo dos radios GPS. */
@@ -154,6 +164,7 @@ export class OsrmService {
         const coordinates=junctionGeometry(from,to,route);
         if(!coordinates) return null;
         return {coordinates,kind:'estimated',confidence:null,role:'junction-estimate',
+          ...(previous.to!==undefined && next.from!==undefined ? {from:previous.to,to:next.from} : {}),
           evidence:{version:'junction-v2',inputPositionIds:rawSegment.map(p=>p.id??null),
             discardedPositionIds:[],parameters:{from,to,service:'route'},
             response:{coordinates},status:'ESTIMATED_NOT_OBSERVED'}};
@@ -171,6 +182,7 @@ export class OsrmService {
       coordinates: points.map((point) => [point.longitude, point.latitude]),
       kind: 'estimated',
       confidence: null,
+      ...timeRange(points),
     }];
   }
 
@@ -239,8 +251,13 @@ export class OsrmService {
       if (detour) return [];
       const minimumConfidence = this.config.get<number>('osrm.minimumConfidence', 0.35);
       return (payload.matchings ?? [])
-        .filter((matching) => matching.geometry?.coordinates?.length)
-        .map((matching) => ({
+        .map((matching, index) => ({
+          matching,
+          range: timeRange(points.filter((_, at) => payload.tracepoints?.[at]?.matchings_index === index)),
+        }))
+        .filter(({ matching }) => matching.geometry?.coordinates?.length)
+        .map(({ matching, range }) => ({
+          ...range,
           coordinates: matching.geometry!.coordinates,
           kind: nearReadings && (matching.confidence ?? 0) >= minimumConfidence ? ('matched' as const) : ('estimated' as const),
           confidence: matching.confidence ?? null,
