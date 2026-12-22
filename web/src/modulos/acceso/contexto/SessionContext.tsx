@@ -72,7 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     // Si el servidor no responde la cookie sigue viva: se avisa en lugar de fingir la salida.
-    await logout(await obtenerPunto({ preguntar: false, esperaMs: 4_000 }));
+    await logout(await obtenerPunto({ preguntar: false, esperaMs: 3_000 }));
     setNotice('');
     setUser(null);
   }, []);

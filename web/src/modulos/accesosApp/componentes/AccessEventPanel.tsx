@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { parseModel } from '../../celulares/utilidades/device-format';
+import { addressNear } from '../../geocercas/servicios/place-search.service';
 import { fetchEventHistory, type AccessEvent, type GoogleAccount } from '../servicios/access.service';
 import { actionInfo, detailText, displayName, eventAuthor, formatDate, initials, noDevice, roleLabel, webLabel } from '../utilidades/access-format';
-import { locationText } from '../utilidades/access-location';
+import { hasPlace, locationText } from '../utilidades/access-location';
 
 const AccessMap = lazy(() => import('./AccessMap').then((module) => ({ default: module.AccessMap })));
-const withPlace = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO', 'SALIDA'];
 
 interface Props { event: AccessEvent; account: GoogleAccount | null; onClose: () => void }
 
@@ -16,6 +16,7 @@ const statusText = { PENDIENTE: 'Por aprobar', APROBADA: 'Persona permitida', RE
 export function AccessEventPanel({ event, account, onClose }: Props) {
   const [history, setHistory] = useState<AccessEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [near, setNear] = useState<string | null>(null);
   const panel = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -27,6 +28,15 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
     );
     return () => { active = false; };
   }, [event.id]);
+
+  // Una consulta a Google por evento abierto; con un margen grande la calle no diría nada cierto
+  useEffect(() => {
+    const { location } = event;
+    if (!location || (location.accuracyM ?? 0) > 500) return undefined;
+    let active = true;
+    addressNear(location).then((found) => { if (active) setNear(found?.address ?? null); }, () => undefined);
+    return () => { active = false; };
+  }, [event]);
 
   const info = actionInfo[event.action];
   const name = displayName(event.name, event.account);
@@ -58,7 +68,7 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
         </dl>
       </div>
 
-      {withPlace.includes(event.action) && (
+      {hasPlace(event) && (
         <div className="accesos__panel-block">
           <h4>Dónde fue</h4>
           {event.location && (
@@ -66,7 +76,12 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
               <AccessMap location={event.location} label={`Mapa: ${info.title.toLowerCase()} de ${name}`} />
             </Suspense>
           )}
+          {near && <p className="accesos__near"><strong>{near}</strong><small>Calle más cercana según Google</small></p>}
           <p className="accesos__place">{locationText(event)}</p>
+          {event.location && (
+            <a href={`https://www.google.com/maps/search/?api=1&query=${event.location.latitude},${event.location.longitude}`}
+              target="_blank" rel="noreferrer">Abrir en Google Maps</a>
+          )}
         </div>
       )}
 

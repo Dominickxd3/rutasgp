@@ -4,6 +4,7 @@ import { formatClock, formatDay, parseModel } from '../../celulares/utilidades/d
 import type { useAccessAudit } from '../hooks/useAccessAudit';
 import type { AccessEvent, GoogleAccount } from '../servicios/access.service';
 import { actionInfo, displayName, eventAuthor, filterEvents, noDevice, periodOf, type AuditFilter } from '../utilidades/access-format';
+import { locationSummary } from '../utilidades/access-location';
 import { AccessEventPanel } from './AccessEventPanel';
 
 const filters: Array<{ value: AuditFilter; label: string }> = [
@@ -48,11 +49,12 @@ export function AccessAuditList({ source, accounts }: Props) {
         {events.length > 0 && (
           <>
             <div className="accesos__event accesos__event--head" aria-hidden="true">
-              <span>Fecha y hora</span><span>Cuenta / Dispositivo</span><span>Evento</span><span>Responsable</span><span />
+              <span>Fecha y hora</span><span>Cuenta / Dispositivo</span><span>Evento</span><span>Ubicación</span><span>Responsable</span><span />
             </div>
             <ul className="accesos__events" aria-label="Eventos">
               {events.map((event) => {
                 const info = actionInfo[event.action];
+                const place = locationSummary(event);
                 const phone = event.deviceModel ? parseModel(event.deviceModel) : null;
                 return (
                   <li key={event.id}>
@@ -64,8 +66,13 @@ export function AccessAuditList({ source, accounts }: Props) {
                         <small>{phone?.name ?? noDevice(event)}</small>
                         {phone?.system && <small>{phone.system}</small>}
                       </span>
-                      <span className="accesos__cell-tag"><em className={`accesos__tag is-${info.tone}`}>{info.tag}</em>
-                        {event.location && <i className="pi pi-map-marker accesos__pin" role="img" aria-label="Con ubicación" title="Con ubicación en el mapa" />}</span>
+                      <span className="accesos__cell-tag"><em className={`accesos__tag is-${info.tone}`}>{info.tag}</em></span>
+                      <span className={`accesos__cell-place${event.location ? '' : ' is-empty'}`}>
+                        {place ? <>
+                          <span>{event.location && <i className="pi pi-map-marker accesos__pin" aria-hidden="true" />}{place.title}</span>
+                          <small>{place.note}{event.location && ' · Ver mapa'}</small>
+                        </> : <span aria-label="No aplica">—</span>}
+                      </span>
                       <span className="accesos__cell-by"><span>{eventAuthor(event)}</span>{event.ip && <small>IP {event.ip}</small>}</span>
                       <i className="pi pi-chevron-right" aria-hidden="true" />
                     </button>

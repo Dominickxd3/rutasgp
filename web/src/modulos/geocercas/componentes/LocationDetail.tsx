@@ -115,7 +115,7 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
               <section aria-label="Dirección">
                 <h3>Dirección</h3>
                 <p className={row.address ? 'ubicacion-ficha__place' : 'ubicacion-ficha__muted'}>
-                  {row.address ?? 'Todavía no tiene dirección escrita. Agrégala con «Editar datos y forma».'}</p>
+                  {row.address ?? 'Todavía no tiene dirección. Pulsa «Editar datos y forma»: se toma del mapa y la guardas.'}</p>
                 {row.place && (
                   <dl className="ubicacion-ficha__details">
                     <div><dt>Departamento</dt><dd>{row.place.departamento ?? 'Sin registrar'}</dd></div>

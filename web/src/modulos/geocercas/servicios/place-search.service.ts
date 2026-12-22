@@ -1,6 +1,8 @@
 import { loadPlacesLibrary } from '../../../compartido/mapas/google-loader';
 
 import type { Lugar } from '../tipos/geofence.types';
+import type { LatLng } from '../../../utilidades/geo';
+import { direccionCercana, type DireccionCercana } from '../utilidades/direccion-cercana';
 import { lugarDeGoogle } from '../utilidades/lugar-google';
 
 export { placeErrorText } from '../utilidades/place-errors';
@@ -46,4 +48,21 @@ export async function searchPlaces(query: string): Promise<PlaceResult[]> {
       lugar: lugarDeGoogle(place.addressComponents ?? []),
     }];
   });
+}
+
+/** Radio en el que se busca una calle conocida alrededor de la geocerca. */
+const NEARBY_RADIUS = 150;
+
+/** Dirección aproximada de un punto, según los lugares de Google más cercanos. */
+export async function addressNear(point: LatLng): Promise<DireccionCercana | null> {
+  const { Place, SearchNearbyRankPreference } = await loadPlacesLibrary();
+  const { places } = await Place.searchNearby({
+    fields: ['addressComponents'],
+    locationRestriction: { center: { lat: point.latitude, lng: point.longitude }, radius: NEARBY_RADIUS },
+    maxResultCount: MAX_RESULTS,
+    rankPreference: SearchNearbyRankPreference.DISTANCE,
+    language: 'es',
+    region: 'pe',
+  });
+  return direccionCercana(places.map((place) => place.addressComponents ?? []));
 }

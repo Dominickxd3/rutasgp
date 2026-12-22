@@ -78,18 +78,26 @@ export class WebAccessService {
   }
 
   /** Anota la salida; si la sesión ya había vencido no hay nada que anotar. */
-  async recordLogout(cookieHeader: unknown, ip: string | null, point: WebPoint | null = null): Promise<void> {
+  async recordLogout(cookieHeader: unknown, ip: string | null, point: WebPoint | null = null, motivo: string | null = null): Promise<void> {
     const session = readWebSession(cookieHeader, this.secret());
     if (!session) return;
     await this.auditoria.registrarIngreso('SALIDA', session.username, null, ip, 'Cerró sesión', 'WEB');
     // Un fallo al guardar el punto no debe impedir que la persona salga
     if (point) await this.auditoria.guardarUbicacion('SALIDA', session.username, point).catch(() => false);
+    else if (motivo) await this.auditoria.anotarSinUbicacion('SALIDA', session.username, motivo).catch(() => false);
   }
 
   async saveLocation(cookieHeader: unknown, point: WebPoint): Promise<boolean> {
     const user = await this.current(cookieHeader);
     if (!user) throw new UnauthorizedException('Inicia sesión para continuar.');
     return this.auditoria.guardarUbicacion('INGRESO', user.username, point);
+  }
+
+  /** Anota por qué el último ingreso quedó sin punto. */
+  async saveNoLocation(cookieHeader: unknown, motivo: string): Promise<boolean> {
+    const user = await this.current(cookieHeader);
+    if (!user) throw new UnauthorizedException('Inicia sesión para continuar.');
+    return this.auditoria.anotarSinUbicacion('INGRESO', user.username, motivo);
   }
 
   /** Cookie vacía que cierra la sesión en el navegador. */

@@ -6,6 +6,7 @@ import { MAX_GEOFENCE_RADIUS, MIN_GEOFENCE_RADIUS } from '../../../utilidades/ge
 import { CATEGORY_ICON, type MapStyles } from '../configuracion/map-styles.config';
 import type { ErpCustomer } from '../servicios/client-geofences.service';
 import type { GeofenceAppearance, GeofenceShape, PlaceCustomer } from '../tipos/geofence.types';
+import { useNearbyAddress } from '../hooks/useNearbyAddress';
 import type { LocationRow } from '../tipos/location.types';
 import { clasificacionComun } from '../utilidades/clientes-lugar';
 import { findOverlaps, findRegistered } from '../utilidades/geofence-overlap';
@@ -97,6 +98,10 @@ export function LocationEditor({
   const repeated = (!row || isNew) && registered.some((item) => item.sameClient && item.samePlace);
   const overlaps = row ? findOverlaps(row, rows).filter((other) => !registered.some(({ location }) => location.id === other.id)) : [];
   const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
+  const nearby = useNearbyAddress(row?.geometry ?? null, withAddress && !isSede && !value.address, (found, automatic) =>
+    // Si mientras tanto se escribió una dirección, se respeta
+    setValue((current) => (automatic && current.address ? current
+      : { ...current, address: found.address, ...(withPlace ? { place: found.lugar } : {}) })));
   // Nada se guarda solo: hay cambios pendientes si se movió la forma o se tocó algún dato
   const dirty = geometryDirty || isNew || JSON.stringify(value) !== JSON.stringify(initial);
   const back = async () => {
@@ -229,12 +234,20 @@ export function LocationEditor({
       )}
 
       {withAddress && !isSede && (
-        <label className="ubicacion-editor__field" htmlFor="editor-direccion">Dirección
+        <div className="ubicacion-editor__field">
+          <label htmlFor="editor-direccion">Dirección</label>
           <input id="editor-direccion" value={value.address ?? ''} maxLength={250} disabled={placing !== null}
             placeholder="Ej. Jr. Los Pinos 123, San Juan de Lurigancho, Lima"
             onChange={(event) => update({ address: event.target.value || null })} />
-          <small>Es el texto que se ve en la ficha. Corrígelo si Google no dio la dirección exacta.</small>
-        </label>
+          {row && (
+            <button type="button" className="geo-nearby" onClick={nearby.take} disabled={placing !== null || nearby.status === 'loading'}>
+              <i className="pi pi-map-marker" aria-hidden="true" /> {nearby.status === 'loading' ? 'Buscando la dirección…' : 'Tomar la dirección del mapa'}
+            </button>
+          )}
+          <small role="status">{nearby.error ?? (nearby.status === 'found'
+            ? 'Aproximada: es la calle más cercana en Google. Corrige el número y guarda.'
+            : 'Es el texto que se ve en la ficha. Corrígelo si Google no dio la dirección exacta.')}</small>
+        </div>
       )}
 
       {withPlace && !isSede && (

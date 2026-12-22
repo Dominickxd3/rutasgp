@@ -114,7 +114,7 @@ $line: #e4e4e7;
 .accesos__events { margin: -12px 0 0; padding: 0; list-style: none; }
 .accesos__event {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) 16px;
+  grid-template-columns: 84px minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 16px;
   gap: 16px;
   align-items: start;
   width: 100%;
@@ -159,6 +159,13 @@ button.accesos__event {
   color: $muted;
   font-size: 0.8rem;
 }
+
+.accesos__cell-place {
+  .accesos__pin { margin: 0 4px 0 0; }
+  &.is-empty { color: $muted; }
+  small::first-letter { text-transform: uppercase; }
+}
+.accesos__near { margin: 0; strong { font-weight: 600; } }
 
 // ---- Detalle de un evento ----
 .accesos__dialog {
@@ -244,13 +251,14 @@ button.accesos__event {
   .accesos__card { padding: 12px 10px; }
   .accesos__event--head { display: none; }
   button.accesos__event {
-    grid-template: 'who tag chevron' 'by date chevron' / minmax(0, 1fr) auto 16px;
+    grid-template: 'who tag chevron' 'by date chevron' 'place place chevron' / minmax(0, 1fr) auto 16px;
     gap: 4px 10px;
     padding: 12px 0;
     > i { grid-area: chevron; }
   }
   .accesos__cell-date { grid-area: date; text-align: right; strong, small { display: inline; font-size: 0.78rem; font-weight: 400; color: $muted; } small { margin-left: 4px; } }
   .accesos__cell-who { grid-area: who; }
+  .accesos__cell-place { grid-area: place; font-size: 0.78rem; }
   .accesos__cell-tag { grid-area: tag; text-align: right; }
   .accesos__cell-by { grid-area: by; color: $muted; font-size: 0.78rem; }
 }

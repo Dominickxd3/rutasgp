@@ -32,6 +32,19 @@ export function parseUbicacion(value: unknown): WebPoint {
   return { latitude, longitude, accuracyM: within(accuracy, 20_000_000) && accuracy >= 0 ? Math.round(accuracy) : null };
 }
 
+/** Por qué el navegador no dio el punto; así el administrador sabe qué corregir. */
+const MOTIVOS = {
+  BLOQUEADA: 'la persona tiene bloqueado el permiso en su navegador',
+  SIN_ACEPTAR: 'la persona no aceptó compartirla',
+  NO_DISPONIBLE: 'el equipo no la pudo obtener (ubicación apagada o sin señal)',
+  TIEMPO: 'el equipo tardó demasiado en obtenerla',
+} as const;
+
+export function parseMotivo(value: unknown): string | null {
+  const motivo = value && typeof value === 'object' ? (value as { motivo?: unknown }).motivo : undefined;
+  return typeof motivo === 'string' && Object.hasOwn(MOTIVOS, motivo) ? MOTIVOS[motivo as keyof typeof MOTIVOS] : null;
+}
+
 /** Al salir el punto es opcional: si falta o no es válido se sale igual, sin ubicación. */
 export function parsePuntoOpcional(value: unknown): WebPoint | null {
   try { return parseUbicacion(value); } catch { return null; }

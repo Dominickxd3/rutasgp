@@ -27,6 +27,8 @@ interface EventoRow {
 }
 
 const PAGINA = 100;
+/** Separa, en el detalle, el motivo por el que un evento no tiene punto. */
+const SIN_UBICACION = ' · Sin ubicación: ';
 
 const DE_LA_PERSONA: readonly AccionAcceso[] = ['SOLICITUD', 'INGRESO', 'INGRESO_RECHAZADO', 'SALIDA'];
 
@@ -127,10 +129,28 @@ export class AccessAuditService {
       .input('latitud', sql.Decimal(9, 6), punto.latitude)
       .input('longitud', sql.Decimal(9, 6), punto.longitude)
       .input('precision', sql.Int, punto.accuracyM)
-      .query(`UPDATE dbo.GPS_AuditoriaAccesos SET latitud = @latitud, longitud = @longitud, precision_m = @precision
+      .input('marca', sql.NVarChar(30), SIN_UBICACION)
+      .query(`UPDATE dbo.GPS_AuditoriaAccesos SET latitud = @latitud, longitud = @longitud, precision_m = @precision,
+                detalle = CASE WHEN CHARINDEX(@marca, detalle) > 0 THEN LEFT(detalle, CHARINDEX(@marca, detalle) - 1) ELSE detalle END
               WHERE id_auditoria = (SELECT TOP (1) id_auditoria FROM dbo.GPS_AuditoriaAccesos
                                     WHERE cuenta = @cuenta AND origen = 'WEB' AND accion = @accion ORDER BY id_auditoria DESC)
                 AND latitud IS NULL AND fecha_utc > DATEADD(minute, -10, sysutcdatetime());`);
+    return (result.rowsAffected[0] ?? 0) > 0;
+  }
+
+  /** Deja escrito por qué el último ingreso o salida de la web no tiene punto. Si luego llega el punto, se borra. */
+  async anotarSinUbicacion(accion: 'INGRESO' | 'SALIDA', cuenta: string, motivo: string): Promise<boolean> {
+    if (!(await hayColumnasWeb(this.database)) || !(await this.hayPunto())) return false;
+    const result = await (await this.database.pool).request()
+      .input('accion', sql.VarChar(20), accion)
+      .input('cuenta', sql.VarChar(150), cuenta.slice(0, 150))
+      .input('marca', sql.NVarChar(30), SIN_UBICACION)
+      .input('motivo', sql.NVarChar(150), motivo)
+      .query(`UPDATE dbo.GPS_AuditoriaAccesos SET detalle = LEFT(ISNULL(detalle, N'') + @marca + @motivo, 300)
+              WHERE id_auditoria = (SELECT TOP (1) id_auditoria FROM dbo.GPS_AuditoriaAccesos
+                                    WHERE cuenta = @cuenta AND origen = 'WEB' AND accion = @accion ORDER BY id_auditoria DESC)
+                AND latitud IS NULL AND CHARINDEX(@marca, ISNULL(detalle, N'')) = 0
+                AND fecha_utc > DATEADD(minute, -10, sysutcdatetime());`);
     return (result.rowsAffected[0] ?? 0) > 0;
   }
 

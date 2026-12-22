@@ -283,3 +283,20 @@ $red: #dc2626;
   > :last-child { grid-column: 1 / -1; }
   input { min-width: 0; width: 100%; }
 }
+
+.ubicacion-editor .geo-nearby {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  &:disabled { opacity: .6; cursor: default; }
+}
