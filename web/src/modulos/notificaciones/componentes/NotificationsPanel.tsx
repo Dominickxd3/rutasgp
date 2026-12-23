@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 
 import { dismissAllAlerts } from '../../../compartido/alertas/alerts.store';
 import {
-  closeNotifications, loadDay, markAllRead, markRead, setMuted, useFleetNotifications, type FleetNotification,
+  closeNotifications, loadDay, markAllRead, markRead, setMuted, setSound, useFleetNotifications, type FleetNotification,
 } from '../hooks/fleet-notifications.store';
-import { alertStyle, useShowChecklist, useShowUnit } from '../hooks/useFleetAlerts';
+import { alertStyle, useShowCancelled, useShowChecklist, useShowUnit } from '../hooks/useFleetAlerts';
 import { alertText, type FleetAlertKind } from '../utilidades/fleet-alerts';
 import { DAY_MS, groupByDay, limaDayStart, timeAgo } from '../utilidades/notification-dates';
 import './notifications.scss';
 
 type Filter = 'todas' | 'sin-leer' | 'alertas' | 'checklist';
-const ALERTS: FleetAlertKind[] = ['sin-senal', 'checklist-fallas', 'checklist-riesgo'];
+const ALERTS: FleetAlertKind[] = ['sin-senal', 'pedido-anulado', 'checklist-fallas', 'checklist-riesgo'];
 const FILTERS: Array<{ id: Filter; label: string; empty: string }> = [
   { id: 'todas', label: 'Todas', empty: 'Ningún camión salió, regresó ni dejó de comunicarse, y no llegó ningún checklist.' },
   { id: 'sin-leer', label: 'Sin leer', empty: 'Ya leíste todas las notificaciones.' },
-  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha dejó de comunicarse ni tuvo fallas en su checklist.' },
+  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha dejó de comunicarse, tuvo fallas en su checklist ni perdió un pedido anulado.' },
   { id: 'checklist', label: 'Checklist', empty: 'No se recibió ningún checklist.' },
 ];
 const exactTime = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' });
@@ -28,9 +28,10 @@ export function NotificationsPanel() {
 }
 
 function OpenPanel() {
-  const { items, unread, muted, loading, error, loaded } = useFleetNotifications();
+  const { items, unread, muted, sound, loading, error, loaded } = useFleetNotifications();
   const showUnit = useShowUnit();
   const showChecklist = useShowChecklist();
+  const showCancelled = useShowCancelled();
   const [filter, setFilter] = useState<Filter>('todas');
   const [now, setNow] = useState(Date.now);
   /** Día elegido (AAAA-MM-DD); vacío = lo reciente, desde `since`. */
@@ -68,6 +69,7 @@ function OpenPanel() {
     // Se cierra para no tapar el camión en el mapa
     closeNotifications();
     if (item.checklist) showChecklist(item);
+    else if (item.order) showCancelled();
     else showUnit(item.unitId);
   };
 
@@ -135,8 +137,8 @@ function OpenPanel() {
                       <button type="button" className="notification__unread" title="Marcar como leída"
                         aria-label={`Marcar como leída: ${title}, ${item.plate}`} onClick={() => markRead(item.id)} />
                     )}
-                    <button type="button" className="notification__show" aria-label={`${item.checklist ? 'Ver inspección de' : 'Ver vehículo'} ${item.plate}`} onClick={() => show(item)}>
-                      {item.checklist ? 'Ver inspección' : 'Ver vehículo'} <i className="pi pi-arrow-up-right" aria-hidden="true" />
+                    <button type="button" className="notification__show" aria-label={`${item.checklist ? 'Ver inspección de' : item.order ? 'Ver pedidos anulados de' : 'Ver vehículo'} ${item.plate}`} onClick={() => show(item)}>
+                      {item.checklist ? 'Ver inspección' : item.order ? 'Ver anulados' : 'Ver vehículo'} <i className="pi pi-arrow-up-right" aria-hidden="true" />
                     </button>
                   </li>
                 );
@@ -154,6 +156,10 @@ function OpenPanel() {
       <label className="notifications-panel__mute">
         <input type="checkbox" checked={!muted} onChange={(event) => setMuted(!event.target.checked)} />
         Mostrar avisos en pantalla
+      </label>
+      <label className="notifications-panel__mute">
+        <input type="checkbox" checked={sound} onChange={(event) => setSound(event.target.checked)} />
+        Sonido al llegar un aviso
       </label>
     </aside>
   );

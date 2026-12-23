@@ -33,11 +33,15 @@ export class DispatchController {
         'SELECT id_pvt,id_analit FROM dbGP_2024_GP.dbo.FA001020 ' +
         "WHERE emp_codigo='003' AND pvt_fecreg='" + period.from + "' AND st_anulado='0'" +
       '), items AS (' +
-        "SELECT DISTINCT p.id_pvt,RTRIM(COALESCE(NULLIF(RTRIM(m.pro_abrevi),''),m.pro_descri)) AS nombre " +
+        // Unidades pesadas, no las pedidas: es lo que sube al camión
+        "SELECT p.id_pvt,RTRIM(COALESCE(NULLIF(RTRIM(m.pro_abrevi),''),m.pro_descri)) AS nombre,SUM(w.unidades) AS unidades " +
         'FROM pedidos p JOIN dbGP_2024_GP.dbo.FA001021 d ON d.id_pvt=p.id_pvt ' +
-        'JOIN dbGP_2024_GP.dbo.MA001110 m ON m.id_producto=d.id_producto' +
+        'JOIN dbGP_2024_GP.dbo.MA001110 m ON m.id_producto=d.id_producto ' +
+        'OUTER APPLY (SELECT SUM(x.Pro_Unid) AS unidades FROM dbGP_2024_GP.dbo.FA001022 x WHERE x.id_pvtdet=d.id_pvtdet) w ' +
+        "GROUP BY p.id_pvt,RTRIM(COALESCE(NULLIF(RTRIM(m.pro_abrevi),''),m.pro_descri))" +
       '), productos AS (' +
-        "SELECT id_pvt,LEFT(STRING_AGG(CONVERT(nvarchar(max),nombre),N' · '),500) AS productos FROM items GROUP BY id_pvt" +
+        "SELECT id_pvt,LEFT(STRING_AGG(CONVERT(nvarchar(max),nombre+CASE WHEN unidades>0 THEN N' ('+FORMAT(unidades,'0.##')+N' und.)' ELSE N'' END),N' · '),500) " +
+        'AS productos FROM items GROUP BY id_pvt' +
       ') SELECT p.id_pvt,RTRIM(c.Ana_Descri) cliente_nombre,prod.productos FROM pedidos p ' +
       'LEFT JOIN dbGP_2024_GP.dbo.MA001090 c ON c.Id_Analit=p.id_analit ' +
       'LEFT JOIN productos prod ON prod.id_pvt=p.id_pvt',

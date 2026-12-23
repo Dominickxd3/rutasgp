@@ -36,8 +36,9 @@ export class NotificationsService {
   }
 
   private async read(from: Date, to: Date): Promise<FleetNotification[]> {
-    const [movements, signal, checklists] = await Promise.all([this.movements(from, to), this.signal(from, to), this.checklists(from, to)]);
-    return [...movements, ...signal, ...checklists].sort((a, b) => b.at.localeCompare(a.at));
+    const [movements, signal, cancelled, checklists] = await Promise.all([
+      this.movements(from, to), this.signal(from, to), this.cancelledOrders(from, to), this.checklists(from, to)]);
+    return [...movements, ...signal, ...cancelled, ...checklists].sort((a, b) => b.at.localeCompare(a.at));
   }
 
   /** Una falla aquí no deja sin avisos de los camiones. */
@@ -48,6 +49,19 @@ export class NotificationsService {
       this.logger.warn(`Sin avisos de checklist: ${error instanceof Error ? error.message : 'error desconocido'}`);
       return [];
     }
+  }
+
+  /** Pedidos anulados en el ERP que salieron de su camión. */
+  private async cancelledOrders(from: Date, to: Date): Promise<FleetNotification[]> {
+    const { recordset } = await (await this.request(from, to)).query<{ id: number; number: string; unitId: string; plate: string; at: Date }>(`
+      SELECT a.id_pedido_erp AS id, RTRIM(a.numero) AS number, CONVERT(varchar(40), v.id_unidad_proveedor) AS unitId,
+        RTRIM(v.placa) AS plate, a.fecha_deteccion_utc AS at
+      FROM dbo.Distribucion_PedidoAnulado a
+      JOIN dbo.Vehiculos v ON v.id_vehiculo = a.id_vehiculo_anterior
+      WHERE a.fecha_deteccion_utc >= @from AND a.fecha_deteccion_utc <= @to;
+    `);
+    return recordset.map((row) => ({ id: `pedido-anulado-${row.id}-${row.at.getTime()}`, kind: 'pedido-anulado',
+      unitId: row.unitId, plate: row.plate, sede: null, at: row.at.toISOString(), order: { number: row.number } }));
   }
 
   private async movements(from: Date, to: Date): Promise<FleetNotification[]> {

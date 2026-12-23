@@ -21,6 +21,7 @@ const FleetPage = lazy(() => import('./modulos/flota/paginas/FleetPage').then((p
 const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').then((page) => ({ default: page.TripsPage })));
 const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
 const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
+const DispatchPage = lazy(() => import('./modulos/asignacionPedidos/paginas/DispatchPage').then((page) => ({ default: page.DispatchPage })));
 const AccessPage = lazy(() => import('./modulos/accesosApp/paginas/AccessPage').then((page) => ({ default: page.AccessPage })));
 const ChecklistPage = lazy(() => import('./modulos/checklist/paginas/ChecklistPage').then((page) => ({ default: page.ChecklistPage })));
 const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
@@ -106,6 +107,7 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
                 path="asignacion"
                 element={<OrderAssignmentPage />}
               />
+              <Route path="despacho" element={<DispatchPage />} />
             </Route>
             <Route
               path="*"

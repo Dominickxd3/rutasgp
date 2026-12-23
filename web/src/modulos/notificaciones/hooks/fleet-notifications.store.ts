@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { fetchNotifications } from '../servicios/notifications.service';
+import { sonarAviso, tocarTimbre } from '../servicios/sonido.service';
 import type { FleetAlert } from '../utilidades/fleet-alerts';
 import { DAY_MS, limaDayStart } from '../utilidades/notification-dates';
 import {
@@ -10,6 +11,7 @@ import {
 export interface FleetNotification extends StoredAlert { read: boolean }
 
 const MUTED_KEY = 'gp.notificaciones.silencio';
+const SOUND_KEY = 'gp.notificaciones.sonido';
 const READ_KEY = 'gp.notificaciones.leidas';
 /** Cubre lo que el servidor confirma tarde al cambiar de día. */
 const OVERLAP_MS = 60 * 60_000;
@@ -40,6 +42,9 @@ let nextLive = 1;
 
 let state = {
   items: [] as FleetNotification[], unread: 0, muted: load(MUTED_KEY) === '1', open: false,
+  sound: load(SOUND_KEY) !== '0',
+  /** Veces que llegó algo nuevo: mueve la campana. */
+  rings: 0,
   /** Días que se están pidiendo al servidor. */
   loading: 0, error: null as string | null, loaded: false,
 };
@@ -84,12 +89,17 @@ export const loadToday = () => loadRange(limaDayStart(Date.now()) - OVERLAP_MS, 
 /** Lee el día completo que empieza en `start`. */
 export const loadDay = (start: number) => loadRange(start, Math.min(start + DAY_MS - 1, Date.now()));
 
-/** Checklists de hoy que ya entregó el servidor; null si todavía no respondió. */
-export const storedChecklists = () => (state.loaded ? stored.filter((item) => item.checklist) : null);
+/** Checklists y pedidos anulados de hoy, que solo conoce el servidor; null si todavía no respondió. */
+export const storedReceived = () => (state.loaded ? stored.filter((item) => item.checklist || item.order) : null);
 
 export function addNotifications(alerts: FleetAlert[]): void {
   live = [...alerts.map((alert) => ({ ...alert, id: `vivo-${Date.now()}-${nextLive++}` })), ...live];
   refreshItems();
+}
+/** Llegó una novedad: la campana se mueve y, si no está en silencio, suena. */
+export function ring(): void {
+  update({ rings: state.rings + 1 });
+  if (state.sound) sonarAviso();
 }
 export const markRead = (id: string) => setRead(withRead(read, id));
 export const markAllRead = () => setRead({ until: Date.now(), ids: [] });
@@ -101,4 +111,10 @@ export const isQuiet = () => state.muted || state.open;
 export function setMuted(muted: boolean): void {
   save(MUTED_KEY, muted ? '1' : '0');
   update({ muted });
+}
+export function setSound(sound: boolean): void {
+  save(SOUND_KEY, sound ? '1' : '0');
+  update({ sound });
+  // Al activarlo se escucha cómo suena
+  if (sound) tocarTimbre();
 }

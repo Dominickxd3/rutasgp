@@ -5,13 +5,15 @@ import { notify, type AlertTone } from '../../../compartido/alertas/alerts.store
 import { useAppState } from '../../../contexto/AppStateContext';
 import { locateUnits, placeKind } from '../../flota/utilidades/unit-location.utils';
 import { alertText, detectFleetAlerts, type FleetAlert, type FleetAlertKind, type FleetMemory } from '../utilidades/fleet-alerts';
-import { addNotifications, isQuiet, loadToday, openNotifications, storedChecklists } from './fleet-notifications.store';
+import { prepararSonido } from '../servicios/sonido.service';
+import { addNotifications, isQuiet, loadToday, openNotifications, ring, storedReceived } from './fleet-notifications.store';
 
 export const alertStyle: Record<FleetAlertKind, { tone: AlertTone; icon: string }> = {
   salida: { tone: 'info', icon: 'pi-sign-out' },
   retorno: { tone: 'success', icon: 'pi-sign-in' },
   'sin-senal': { tone: 'error', icon: 'pi-wifi' },
   senal: { tone: 'success', icon: 'pi-wifi' },
+  'pedido-anulado': { tone: 'warning', icon: 'pi-ban' },
   checklist: { tone: 'success', icon: 'pi-check-square' },
   'checklist-fallas': { tone: 'warning', icon: 'pi-exclamation-circle' },
   'checklist-riesgo': { tone: 'error', icon: 'pi-exclamation-triangle' },
@@ -46,34 +48,44 @@ export function useShowChecklist(): (alert: Pick<FleetAlert, 'plate' | 'checklis
   }, [navigate]);
 }
 
+/** Abre los pedidos anulados en Asignación de pedidos. */
+export function useShowCancelled(): () => void {
+  const navigate = useNavigate();
+  return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'cancelled' } }), [navigate]);
+}
+
 /** Vigila la flota y avisa salidas y retornos a sede, y pérdidas de señal. */
 export function useFleetAlerts(): void {
   const { snapshot, geofences, plantGeofenceSync, error } = useAppState();
   const showUnit = useShowUnit();
   const showChecklist = useShowChecklist();
-  const seenChecklists = useRef<Set<string> | null>(null);
+  const showCancelled = useShowCancelled();
+  const seenReceived = useRef<Set<string> | null>(null);
   const memory = useRef<FleetMemory>(new Map());
   const sedesKey = useRef('');
+
+  useEffect(() => prepararSonido(), []);
 
   // Historial de hoy guardado en el servidor: incluye lo que pasó con la web cerrada
   useEffect(() => {
     const refresh = async () => {
       if (!(await loadToday())) return;
-      const received = storedChecklists() ?? [];
-      const known = seenChecklists.current;
-      seenChecklists.current = new Set([...(known ?? []), ...received.map(({ id }) => id)]);
+      const received = storedReceived() ?? [];
+      const known = seenReceived.current;
+      seenReceived.current = new Set([...(known ?? []), ...received.map(({ id }) => id)]);
       // La primera lectura solo se memoriza: al abrir la web no se avisa de lo que ya había llegado
       const fresh = known ? received.filter(({ id }) => !known.has(id)) : [];
+      if (fresh.length) ring();
       if (!fresh.length || isQuiet()) return;
       if (fresh.length > MAX_SEPARATE) {
-        notify({ tone: 'info', icon: 'pi-check-square', title: `${fresh.length} inspecciones recibidas`,
+        notify({ tone: 'info', icon: 'pi-bell', title: `${fresh.length} novedades recibidas`,
           action: { label: 'Ver notificaciones', run: openNotifications } });
         return;
       }
       fresh.forEach((alert) => {
         const { title, text } = alertText(alert);
         notify({ ...alertStyle[alert.kind], title: `${title} · ${alert.plate}`, text,
-          action: { label: 'Ver inspección', run: () => showChecklist(alert) } });
+          action: alert.order ? { label: 'Ver anulados', run: showCancelled } : { label: 'Ver inspección', run: () => showChecklist(alert) } });
       });
     };
     void refresh();
@@ -81,7 +93,7 @@ export function useFleetAlerts(): void {
     const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [showChecklist]);
+  }, [showChecklist, showCancelled]);
 
   useEffect(() => {
     // Con datos atrasados o sin las sedes cargadas no se puede afirmar nada
@@ -97,6 +109,7 @@ export function useFleetAlerts(): void {
     const { alerts } = result;
     if (alerts.length === 0) return;
     addNotifications(alerts);
+    ring();
     if (isQuiet()) return;
     if (alerts.length > MAX_SEPARATE) {
       notify({ tone: 'info', icon: 'pi-truck', title: `${alerts.length} novedades de camiones`,

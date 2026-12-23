@@ -16,6 +16,7 @@ import { HealthController } from './modulos/salud/controladores/health.controlle
 import { HistoryModule } from './modulos/historial/history.module';
 import { TripsModule } from './modulos/recorridos/trips.module';
 import { OrdersModule } from './modulos/pedidos/orders.module';
+import { ProgramacionDespachoModule } from './modulos/programacionDespacho/programacion-despacho.module';
 import { WebAccessModule } from './modulos/accesoWeb/web-access.module';
 import { MobileAuthModule } from './modulos/accesoMovil/mobile-auth.module';
 import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-position.module';
@@ -53,6 +54,7 @@ import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
     GeofencesModule,
     TripsModule,
     OrdersModule,
+    ProgramacionDespachoModule,
     WebAccessModule,
     MobileAuthModule,
     MobilePositionModule,

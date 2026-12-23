@@ -2,7 +2,7 @@ import type { FleetUnit } from '../../flota/tipos/fleet.types';
 import type { UnitPlace } from '../../flota/utilidades/unit-location.utils';
 import { communicationState } from '../../flota/utilidades/unit-status.utils';
 
-export type FleetAlertKind = 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
+export type FleetAlertKind = 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
 
 export interface FleetAlert {
   kind: FleetAlertKind;
@@ -12,6 +12,8 @@ export interface FleetAlert {
   sede: string | null;
   /** Hora del reporte GPS (o de la detección, si se perdió la señal). */
   at: number;
+  /** Solo en «pedido-anulado», que siempre viene del servidor. */
+  order?: { number: string };
   /** Solo en los avisos de checklist, que siempre vienen del servidor. */
   checklist?: { id: string; date: string; inspector: string; findings: number };
 }
@@ -87,12 +89,13 @@ export function detectFleetAlerts(
 }
 
 /** Qué pasó y el detalle; la placa se muestra aparte. */
-export function alertText({ kind, sede, checklist }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist'>): { title: string; text: string } {
+export function alertText({ kind, sede, checklist, order }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order'>): { title: string; text: string } {
   switch (kind) {
     case 'salida': return { title: 'Salida de sede', text: sede ?? 'Está fuera de la sede.' };
     case 'retorno': return { title: 'Ingreso a sede', text: sede ?? 'Está en la sede.' };
     case 'sin-senal': return { title: 'Sin comunicación GPS', text: 'No se reciben posiciones del vehículo.' };
     case 'senal': return { title: 'Comunicación GPS recuperada', text: 'El vehículo volvió a enviar su posición.' };
+    case 'pedido-anulado': return { title: 'Pedido anulado', text: `El pedido ${order?.number ?? ''} se anuló en el ERP y salió de este camión.` };
     case 'checklist': return { title: 'Inspección conforme', text: checklist?.inspector ?? 'Conductor no informado' };
     case 'checklist-fallas':
     case 'checklist-riesgo': {

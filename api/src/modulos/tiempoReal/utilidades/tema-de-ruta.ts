@@ -6,7 +6,7 @@ const RUTAS: ReadonlyArray<[RegExp, TemaCambio]> = [
   [/^\/api\/(acceso\/(login|google|salir|ubicacion)|mobile\/auth\/(login|google)|mobile\/(google-accounts|account-links))(\/|$)/, 'accesos'],
   [/^\/api\/mobile\/devices\//, 'celulares'],
   [/^\/api\/mobile\/checklist\/(inspecciones|fotos|supervision\/conformidad)$/, 'checklist'],
-  [/^\/api\/orders\/(dispatch|order-links)\//, 'pedidos'],
+  [/^\/api\/orders\/(dispatch|order-links|schedule)\//, 'pedidos'],
 ];
 
 /** Tema que cambia al escribir en esa ruta; null = no hay que avisar a nadie. */

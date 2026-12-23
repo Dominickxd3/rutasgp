@@ -17,7 +17,7 @@
 
   &:hover, &[aria-expanded='true'] { background: $soft; }
   > i { width: 20px; font-size: 1.1rem; text-align: center; }
-  > i.is-ringing { transform-origin: 50% 10%; animation: bell-ring 0.9s ease-in-out; }
+  > i.is-ringing { transform-origin: 50% 10%; animation: bell-ring 0.9s ease-in-out, bell-pending 6s ease-in-out 3s infinite; }
   > b {
     position: absolute;
     top: -3px;
@@ -140,7 +140,7 @@
   color: #1d4ed8;
 
   &.is-retorno, &.is-senal, &.is-checklist { background: #e6f6eb; color: #15803d; }
-  &.is-checklist-fallas { background: #ffe8dc; color: #9a3412; }
+  &.is-checklist-fallas, &.is-pedido-anulado { background: #ffe8dc; color: #9a3412; }
   &.is-sin-senal, &.is-checklist-riesgo { background: #fde8e8; color: #c81e1e; }
   // PrimeIcons no trae el wifi tachado
   &.is-sin-senal::after {
@@ -184,6 +184,12 @@
 @keyframes bell-ring {
   15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); }
   60% { transform: rotate(-7deg); } 80% { transform: rotate(3deg); }
+}
+// Mientras queden avisos sin leer, un movimiento corto cada 6 s
+@keyframes bell-pending {
+  0%, 12%, 100% { transform: rotate(0); }
+  2% { transform: rotate(14deg); } 4% { transform: rotate(-12deg); } 6% { transform: rotate(9deg); }
+  8% { transform: rotate(-6deg); } 10% { transform: rotate(3deg); }
 }
 @keyframes badge-pop { from { transform: scale(0.3); } }
 @keyframes notifications-in { from { opacity: 0; transform: translateX(48px); } }

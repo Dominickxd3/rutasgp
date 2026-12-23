@@ -77,7 +77,7 @@ export function AppLayout() {
   }), [place, locationCategory, locationRequest, sendLocationRequest, clearLocationRequest]);
   // Celulares GPS: la tabla completa usa todo el ancho; la lista y la ficha van junto al mapa
   const [devicesFull, setDevicesFull] = useState(false);
-  const fullPanel = location.pathname.startsWith('/monitoreo/accesos') || location.pathname.startsWith('/monitoreo/checklist') || (isLocations && locationsFull) || (location.pathname.startsWith('/monitoreo/celulares') && devicesFull);
+  const fullPanel = location.pathname.startsWith('/distribucion/despacho') || location.pathname.startsWith('/monitoreo/accesos') || location.pathname.startsWith('/monitoreo/checklist') || (isLocations && locationsFull) || (location.pathname.startsWith('/monitoreo/celulares') && devicesFull);
   const revealMap = useCallback(() => { if (!isDesktop) setPanelOpen(false); }, [isDesktop]);
   const hideMap = (isDispatch && !dispatchMap && panelOpen) || (fullPanel && panelOpen);
 
