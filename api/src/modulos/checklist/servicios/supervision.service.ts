@@ -9,6 +9,7 @@ import { isAbsolute, join } from 'node:path';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { leerFirma } from '../utilidades/conformidad';
 import { leerUuid } from '../utilidades/inspeccion';
+import { buscarProgramados, comparar } from '../utilidades/programado';
 import { sesionCelular, type SesionCelular } from '../utilidades/sesion';
 
 export interface ResumenChecklist {
@@ -32,7 +33,8 @@ export class SupervisionService {
     await this.autorizar(authorization);
     if (estado !== 'pendientes' && estado !== 'firmados') throw new BadRequestException('Estado inválido.');
     const filas = await this.intentar('consultar los checklists', () => this.buscarLista(estado === 'firmados'));
-    return { checklists: filas.map((f) => ({ ...f, id: f.id.toLowerCase(), cerrada: f.cerrada.getTime(), firmada: f.firmada?.getTime() ?? null })) };
+    const salidas = await buscarProgramados(this.database, filas.map((f) => f.fecha));
+    return { checklists: filas.map((f) => ({ ...f, programado: comparar(salidas, f.placa, f.fecha, f.inspector), id: f.id.toLowerCase(), cerrada: f.cerrada.getTime(), firmada: f.firmada?.getTime() ?? null })) };
   }
 
   async detalle(celular: unknown, id: unknown, authorization?: string) {

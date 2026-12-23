@@ -63,3 +63,23 @@ test('solo las escrituras de pantallas compartidas avisan, y la espera va a la c
   assert.equal(needsPrimary('GET', '/api/cambios?desde=x.1'), true);
   assert.equal(leerPestana('<script>'), null);
 });
+
+test('el celular despierta solo con los temas que le importan', async () => {
+  const cambios = new CambiosService();
+  const { cursor, actualizar } = await cambios.esperarTemas(['pedidos'], undefined, 1_000);
+  assert.equal(actualizar, false);
+  const espera = cambios.esperarTemas(['pedidos'], cursor, 5_000);
+  let listo = false;
+  void espera.then(() => { listo = true; });
+  cambios.publicar({ tema: 'accesos', usuario: null, pestana: null });
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(listo, false);
+  cambios.publicar({ tema: 'pedidos', usuario: null, pestana: null });
+  assert.equal((await espera).actualizar, true);
+  // Sin novedades vence el plazo; al apagar la API no queda ninguna consulta abierta
+  const { cursor: fin } = await cambios.esperarTemas(['pedidos'], undefined, 0);
+  assert.equal((await cambios.esperarTemas(['pedidos'], fin, 30)).actualizar, false);
+  const abierta = cambios.esperarTemas(['pedidos'], fin, 60_000);
+  cambios.onModuleDestroy();
+  assert.equal((await abierta).actualizar, false);
+});

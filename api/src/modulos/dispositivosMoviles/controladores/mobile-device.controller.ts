@@ -1,10 +1,12 @@
 import { BadRequestException, Body, Controller, Get, Header, Headers, Param, Post, Put, Query, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 import { ClientIp } from '../../../comun/http/client-ip';
 import { AdministradorGuard } from '../../accesoMovil/mobile-auth.module';
 import { verifyMobileToken } from '../../../comun/autenticacion/mobile-token';
+import { CambiosService } from '../../tiempoReal/tiempo-real.module';
 import { MobileDeviceService } from '../servicios/mobile-device.service';
 import { MobileEventsService } from '../servicios/mobile-events.service';
 import { MobileTrackingService } from '../servicios/mobile-tracking.service';
@@ -13,6 +15,11 @@ import { parseMobileDiagnostics } from '../validaciones/mobile-diagnostics.valid
 import { MobileDiagnosticsService } from '../servicios/mobile-diagnostics.service';
 import { PhoneCompanionService } from '../servicios/phone-companion.service';
 import { MobileDeliveriesService, parseDeliveries } from '../servicios/mobile-deliveries.service';
+
+/** Lo que obliga al celular a volver a leer su configuración. */
+const TEMAS_CELULAR = ['pedidos', 'celulares', 'geocercas', 'sedes'] as const;
+/** Menos que el límite de IIS (120 s) y lo bastante largo para no gastar batería reconectando. */
+const ESPERA_CELULAR_MS = 50_000;
 
 @ApiTags('mobile')
 @ApiSecurity('api-key')
@@ -26,6 +33,7 @@ export class MobileDeviceController {
     private readonly deliveriesService: MobileDeliveriesService,
     private readonly companions: PhoneCompanionService,
     private readonly diagnostics: MobileDiagnosticsService,
+    private readonly cambios: CambiosService,
   ) {}
 
   /** Usuario del token móvil, comprobando que el celular sea el mismo del login. */
@@ -53,6 +61,19 @@ export class MobileDeviceController {
     const username = this.session(authorization, id);
     const cleanModel = typeof model === 'string' && model.trim() ? model.trim().slice(0, 120) : null;
     return this.devices.config(id, username?.slice(0, 50) ?? null, cleanModel);
+  }
+
+  @Get('device/changes')
+  @SkipThrottle()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Espera hasta que la web cambie los pedidos, el camión o las geocercas y responde al momento' })
+  changes(
+    @Query('deviceId') deviceId: string | undefined,
+    @Query('since') since: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+  ) {
+    if (!this.session(authorization, parseDeviceId(deviceId))) throw new UnauthorizedException('Inicie sesión.');
+    return this.cambios.esperarTemas(TEMAS_CELULAR, typeof since === 'string' ? since.slice(0, 40) : undefined, ESPERA_CELULAR_MS);
   }
 
   @Post('events/batch')

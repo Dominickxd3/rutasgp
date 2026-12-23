@@ -5,10 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
-import { fotosDelPdf, nombrePdf, pdfInspeccion, type Registro } from '../utilidades/carpeta';
+import { fotosDelPdf, nombre, nombrePdf, pdfInspeccion, type Registro } from '../utilidades/carpeta';
 import type { Conformidad } from '../utilidades/conformidad';
 import { leerPlaca, leerRango, leerRegistro } from '../utilidades/consulta';
 import { leerUuid } from '../utilidades/inspeccion';
+import { buscarProgramados, comparar } from '../utilidades/programado';
 
 const MAXIMO = 500;
 
@@ -45,8 +46,11 @@ export class ConsultaService {
     const { desde, hasta } = leerRango(from, to);
     const placa = plate === undefined ? null : leerPlaca(plate);
     const [inspecciones, vehicles] = await Promise.all([this.buscarLista(desde, hasta, placa), this.camiones()]);
+    const salidas = await buscarProgramados(this.database, inspecciones.map((i) => i.date));
     return {
-      inspections: inspecciones.slice(0, MAXIMO).map((i) => ({ ...i, id: i.id.toLowerCase() })),
+      inspections: inspecciones.slice(0, MAXIMO).map((i) => ({
+        ...i, id: i.id.toLowerCase(), scheduled: comparar(salidas, i.plate, i.date, i.inspector),
+      })),
       truncated: inspecciones.length > MAXIMO,
       vehicles,
     };
@@ -54,9 +58,10 @@ export class ConsultaService {
 
   async detalle(id: unknown) {
     const { uuid, guardada } = await this.exigir(id);
+    const registro = JSON.parse(guardada.json) as Registro;
     return {
       id: uuid, date: guardada.date, plate: guardada.plate, receivedAt: guardada.receivedAt,
-      ...leerRegistro(JSON.parse(guardada.json) as Registro, guardada.received),
+      ...leerRegistro(registro, guardada.received), scheduled: await this.programado(guardada, registro),
       conformity: guardada.signedAt ? { supervisor: guardada.supervisor, note: guardada.note, signedAt: guardada.signedAt, signature: conformidadDe(guardada)!.firma } : null,
     };
   }
@@ -72,7 +77,7 @@ export class ConsultaService {
       const datos = recibidas.has(foto) ? await readFile(join(raiz, guardada.date, uuid, `${foto}.jpg`)).catch(() => null) : null;
       if (datos) fotos.set(foto, datos);
     }
-    return { name: `${guardada.plate} ${guardada.date} ${nombrePdf(registro)}`, content: pdfInspeccion(registro, fotos, conformidadDe(guardada)) };
+    return { name: `${guardada.plate} ${guardada.date} ${nombrePdf(registro)}`, content: pdfInspeccion(registro, fotos, conformidadDe(guardada), await this.programado(guardada, registro)) };
   }
 
   async foto(id: unknown, foto: unknown): Promise<Buffer> {
@@ -99,6 +104,10 @@ export class ConsultaService {
         FROM dbo.GPS_ChecklistInspecciones
         WHERE recibida_utc >= @desde AND recibida_utc <= @hasta;`);
     return result.recordset;
+  }
+
+  private async programado(g: InspeccionGuardada, registro: Registro) {
+    return comparar(await buscarProgramados(this.database, [g.date]), g.plate, g.date, nombre(registro));
   }
 
   private async exigir(id: unknown): Promise<{ uuid: string; guardada: InspeccionGuardada }> {

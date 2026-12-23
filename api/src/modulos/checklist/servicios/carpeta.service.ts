@@ -7,7 +7,8 @@ import { dirname, isAbsolute, join } from 'node:path';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { Conformidad } from '../utilidades/conformidad';
-import { carpetaDelDia, fotosDelPdf, nombrePdf, pdfInspeccion, rutaFoto, type Registro } from '../utilidades/carpeta';
+import { carpetaDelDia, fotosDelPdf, nombre, nombrePdf, pdfInspeccion, rutaFoto, type Registro } from '../utilidades/carpeta';
+import { buscarProgramados, comparar } from '../utilidades/programado';
 
 export interface InspeccionPendiente { deviceId: string; id: string; fecha: string; placa: string; json: string }
 export interface FotoPendiente { deviceId: string; id: string; foto: string; control: number }
@@ -118,8 +119,9 @@ export class CarpetaService implements OnModuleInit, OnModuleDestroy {
       if (datos) fotos.set(id, datos);
     }
     const conformidad = await this.conformidad(i);
+    const programado = comparar(await buscarProgramados(this.database, [i.fecha]), i.placa, i.fecha, nombre(registro));
     await this.escribir(join(carpetaDelDia(this.raiz, i.placa, i.fecha), nombrePdf(registro)),
-      (temporal) => writeFile(temporal, pdfInspeccion(registro, fotos, conformidad)));
+      (temporal) => writeFile(temporal, pdfInspeccion(registro, fotos, conformidad, programado)));
     return conformidad !== null;
   }
 

@@ -10,6 +10,7 @@ MobileDeviceRow,MobileGeofence,MobileLocationNotice
 import { AccessValidityService, type AutorCambio } from '../../accesoMovil/mobile-auth.module';
 import { AccountDeviceLinkService } from '../../accesoMovil/servicios/account-device-link.service';
 import { ClientGeofencesService } from '../../geocercasClientes/servicios/client-geofences.service';
+import { DespachoCelularService } from './despacho-celular.service';
 import { MobileDiagnosticsService } from './mobile-diagnostics.service';
 import { phoneVehicleIdentity } from '../utilidades/track-comparison';
 
@@ -33,6 +34,7 @@ export class MobileDeviceService {
     private readonly vinculos: AccountDeviceLinkService,
     private readonly diagnostics: MobileDiagnosticsService,
     private readonly vigencia: AccessValidityService,
+    private readonly despachos: DespachoCelularService,
   ) {}
 
   /**
@@ -79,8 +81,10 @@ export class MobileDeviceService {
       }));
 
     // Geocercas de clientes dibujadas en la web: una parada dentro = posible entrega
+    let clientes: Awaited<ReturnType<ClientGeofencesService['list']>> = [];
     try {
-      for (const client of await this.clientGeofences.list()) {
+      clientes = await this.clientGeofences.list();
+      for (const client of clientes) {
         const id = `cli-${client.id}`.slice(0, 64);
         geofences.push(client.geometry.shape === 'circle'
           ? {
@@ -102,8 +106,9 @@ export class MobileDeviceService {
       assigned: vehicle !== null,
       configVersion: new Date().toISOString(),
       vehicle,
-      // Las paradas de ruta llegan como geocercas de cliente; no hay ruta planificada aún.
+      // No hay ruta planificada: el chofer elige el orden de los clientes de su despacho.
       route: null,
+      dispatch: vehicle && row?.id_vehiculo ? await this.despachos.leer(Number(row.id_vehiculo), clientes) : null,
       geofences,
       identity: (await this.identidades([deviceId])).get(deviceId) ?? SIN_IDENTIDAD,
     };

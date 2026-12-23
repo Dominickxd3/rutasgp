@@ -1,3 +1,5 @@
+import type { DespachoCelular } from '../utilidades/despacho-celular';
+
 export const MOBILE_EVENT_TYPES = ['STOP_START', 'STOP_END', 'GEOFENCE_ENTER', 'GEOFENCE_EXIT'] as const;
 export type MobileEventType = (typeof MOBILE_EVENT_TYPES)[number];
 
@@ -42,6 +44,8 @@ export interface MobileDeviceConfig {
   configVersion: string;
   vehicle: { providerUnitId: number; plate: string; name: string } | null;
   route: null;
+  /** Pedidos del camión y su salida. Sin el campo: no se pudo consultar y el celular conserva el suyo. */
+  dispatch?: DespachoCelular | null;
   geofences: MobileGeofence[];
   /** IMEI y número de serie registrados a mano en la web (Android no deja leerlos). */
   identity: MobileDeviceIdentity;

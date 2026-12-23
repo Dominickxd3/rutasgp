@@ -2,8 +2,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
+import { EvidenciasEntregaService } from './evidencias-entrega.service';
 
-interface MobileDelivery {
+export interface MobileDelivery {
   id: string;
   deviceId: string;
   dispatchId: string;
@@ -113,7 +114,7 @@ export function parseDeliveries(body: unknown, deviceId: string): MobileDelivery
 
 @Injectable()
 export class MobileDeliveriesService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly evidencias: EvidenciasEntregaService) {}
 
   async ingest(deliveries: MobileDelivery[], username: string): Promise<{ processedIds: string[] }> {
     const pool = await this.database.pool;
@@ -136,6 +137,7 @@ export class MobileDeliveriesService {
             WHERE device_id = @deviceId AND entrega_id = @id
           );
         `);
+      await this.evidencias.porCopiar(delivery.id);
       processedIds.push(delivery.id);
     }
     return { processedIds };

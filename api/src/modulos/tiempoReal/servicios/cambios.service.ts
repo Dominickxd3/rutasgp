@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 
-import type { Cambio, LoteCambios } from '../tipos/cambio.types';
+import type { Cambio, LoteCambios, TemaCambio } from '../tipos/cambio.types';
 
 const MAX_GUARDADOS = 300;
 
@@ -13,6 +13,7 @@ const MAX_GUARDADOS = 300;
 export class CambiosService implements OnModuleDestroy {
   private readonly arranque = Date.now().toString(36);
   private ultimo = 0;
+  private cerrado = false;
   private guardados: Array<{ numero: number; cambio: Cambio }> = [];
   private readonly esperando = new Set<() => void>();
 
@@ -41,8 +42,20 @@ export class CambiosService implements OnModuleDestroy {
     return this.lote(this.guardados.filter((item) => item.numero > desde).map((item) => item.cambio), false);
   }
 
+  /** Para los celulares: solo dice si cambió algo de esos temas, sin contar qué ni quién. */
+  async esperarTemas(temas: readonly TemaCambio[], cursor: string | undefined, esperaMs: number): Promise<{ cursor: string; actualizar: boolean }> {
+    const limite = Date.now() + esperaMs;
+    let actual = cursor;
+    for (;;) {
+      const lote = await this.esperar(actual, Math.max(0, limite - Date.now()));
+      const actualizar = lote.recargar || lote.cambios.some(({ tema }) => temas.includes(tema));
+      if (!actual || actualizar || this.cerrado || Date.now() >= limite) return { cursor: lote.cursor, actualizar };
+      actual = lote.cursor;
+    }
+  }
+
   /** Sin esto, apagar la API esperaría a las consultas abiertas. */
-  onModuleDestroy(): void { this.despertar(); }
+  onModuleDestroy(): void { this.cerrado = true; this.despertar(); }
 
   private despertar(): void { [...this.esperando].forEach((listo) => listo()); }
 

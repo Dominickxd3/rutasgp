@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Conformidad } from './conformidad';
 import { LOGO } from './logo';
 import { ANCHO_UTIL, leerJpeg, Pdf } from './pdf';
+import type { Programado } from './programado';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -31,7 +32,7 @@ function enLima(ms: number): { fecha: string; hora: string } {
   return { fecha: t.slice(0, 10).split('-').reverse().join('/'), hora: t.slice(11, 16) };
 }
 const fechaHora = (ms: number) => `${enLima(ms).fecha} ${enLima(ms).hora}`;
-const nombre = (r: Registro) => `${r.inspector.nombres} ${r.inspector.apellidos}`.trim();
+export const nombre = (r: Registro) => `${r.inspector.nombres} ${r.inspector.apellidos}`.trim();
 const catalogo = (r: Registro): Control[] => Array.isArray(r.catalog) && r.catalog.length > 0 ? r.catalog
   : Object.keys(r.answers).map((k) => ({ number: Number(k), section: 'Controles', name: `Control ${k}` }));
 
@@ -78,6 +79,7 @@ function observacion(control: Control, a: Respuesta, candados: string): string {
 /** Hoja técnica: resumen, cada control con sus fotos al lado y, al final, las firmas. */
 export function pdfInspeccion(
   r: Registro, fotos: ReadonlyMap<string, Buffer> = new Map(), conformidad: Conformidad | null = null,
+  programado: Programado | null = null,
 ): Buffer {
   const pdf = new Pdf();
   const controles = catalogo(r);
@@ -94,6 +96,10 @@ export function pdfInspeccion(
   datos('Cargo', r.inspector.cargo || '-', 'Área', r.inspector.area || '-');
   datos('Inicio', fechaHora(r.startedAt), 'Cierre', fechaHora(r.completedAt));
   datos('Salida prevista', r.departure || '-', 'Cuenta usada', r.userId);
+  if (programado) {
+    datos('Programado', programado.chofer, '¿Coincide?',
+      programado.coincide ? 'Sí' : `NO: lo hizo otra persona${programado.esAuxiliar ? ' (el auxiliar)' : ''}`);
+  }
   if ((r.numeroDelDia ?? 1) > 1) datos('Checklist', `${r.numeroDelDia} del día`, 'Motivo', r.motivo || '-');
   pdf.fila([
     { texto: `Conformes: ${contar('YES')}`, ancho: ANCHO_UTIL / 4 }, { texto: `Con falla: ${contar('NO')}`, ancho: ANCHO_UTIL / 4, negrita: contar('NO') > 0 },
