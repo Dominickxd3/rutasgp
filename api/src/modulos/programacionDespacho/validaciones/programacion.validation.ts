@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { NuevaSalida } from '../tipos/programacion.types';
+import type { CamionPorConfirmar, NuevaSalida } from '../tipos/programacion.types';
 
 const esId = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647;
@@ -42,4 +42,32 @@ export function leerSalida(body: unknown): NuevaSalida {
   if (!esId(driverId)) throw new BadRequestException('Elija el chofer.');
   if (assistantId !== null && !esId(assistantId)) throw new BadRequestException('El auxiliar elegido no es válido.');
   return { ...camion, departureId: leerIdSalida(body), time, returnTime, driverId, assistantId };
+}
+
+const MAX_CAMIONES = 100;
+const MAX_PEDIDOS = 500;
+
+/** Camiones por confirmar, cada uno con los pedidos que se vieron en pantalla. */
+export function leerConfirmacion(body: unknown): { date: string; trucks: CamionPorConfirmar[] } {
+  const { date, trucks } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(trucks) || !trucks.length || trucks.length > MAX_CAMIONES) throw new BadRequestException('Recargue la página y vuelva a intentar.');
+  const leidos = trucks.map((item: unknown): CamionPorConfirmar => {
+    const { vehicleId, departureId, orders } = (item ?? {}) as Record<string, unknown>;
+    if (!esId(vehicleId) || !esId(departureId)) throw new BadRequestException('Recargue la página y vuelva a intentar.');
+    if (!Array.isArray(orders) || !orders.length || orders.length > MAX_PEDIDOS || !orders.every(esId)) {
+      throw new BadRequestException('Cada camión necesita al menos un pedido para confirmar su orden.');
+    }
+    return { vehicleId, departureId, orders };
+  });
+  const pedidos = leidos.flatMap(({ orders }) => orders);
+  if (new Set(pedidos).size !== pedidos.length || new Set(leidos.map(({ departureId }) => departureId)).size !== leidos.length) {
+    throw new BadRequestException('Hay pedidos o viajes repetidos.');
+  }
+  return { date: leerFecha(date), trucks: leidos };
+}
+
+export function leerIdOrden(body: unknown): number {
+  const { id } = (body ?? {}) as Record<string, unknown>;
+  if (!esId(id)) throw new BadRequestException('Elija la orden.');
+  return id;
 }

@@ -1,7 +1,8 @@
 export interface Persona { id: number; name: string }
 export interface PersonaDespacho extends Persona { role: 'chofer' | 'auxiliar' }
 
-export interface OrdenDespacho { number: string; status: 'BORRADOR' | 'CONFIRMADA'; createdBy: string; confirmedBy: string | null }
+export interface OrdenCamion { id: number; number: string; vehicleId: number; departureId: number; orderIds: number[]; confirmedBy: string; confirmedAt: string }
+export interface CamionPorConfirmar { vehicleId: number; departureId: number; orders: number[] }
 export interface SalidaProgramada { id: number; vehicleId: number; plate: string; time: string; returnTime: string | null; driver: Persona; assistant: Persona | null }
 
 export interface Programacion {
@@ -11,7 +12,10 @@ export interface Programacion {
   returnReady: boolean;
   /** false = falta el índice del script 044: una sola salida por camión y día. */
   tripsReady: boolean;
-  order: OrdenDespacho | null;
+  /** false = faltan las tablas del script 045: no se pueden generar órdenes. */
+  truckOrdersReady: boolean;
+  /** Salidas con orden generada: su camión ya no acepta ni suelta pedidos. Una orden por salida. */
+  truckOrders: OrdenCamion[];
   departures: SalidaProgramada[];
   /** Salidas de planta que detectó el GPS ese día. */
   exits: Array<{ vehicleId: number; at: string }>;

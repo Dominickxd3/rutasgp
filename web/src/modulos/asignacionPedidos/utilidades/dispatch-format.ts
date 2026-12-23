@@ -28,5 +28,11 @@ export function moverDia(fecha: string, dias: number): string {
   return dia.toISOString().slice(0, 10);
 }
 
+/** Hasta cuántos días después se puede planificar. */
+export const DIAS_ADELANTE = 30;
+/** Lunes de la semana de una fecha AAAA-MM-DD. */
+export const lunesDe = (fecha: string) => moverDia(fecha, -((new Date(fecha + 'T12:00:00Z').getUTCDay() + 6) % 7));
 /** Fecha de hoy en Perú, AAAA-MM-DD. */
 export const hoyEnLima = (ahora = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' }).format(ahora);
+/** Último día que se puede preparar. */
+export const ultimoDia = () => moverDia(hoyEnLima(), DIAS_ADELANTE);

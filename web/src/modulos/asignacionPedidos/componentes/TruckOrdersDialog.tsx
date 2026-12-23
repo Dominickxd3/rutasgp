@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
-import { hoyEnLima, moverDia } from '../utilidades/dispatch-format';
-import { clientOf, productsOf, routeLabel, totalKg } from '../utilidades/order-labels';
+import { moverDia, ultimoDia } from '../utilidades/dispatch-format';
+import { clientOf, faltanPesar, productsOf, routeLabel, totalKg } from '../utilidades/order-labels';
 import { OrderRow, type RowState } from './OrderRow';
 
 const CLOSE_MS = 180;
@@ -27,7 +27,7 @@ export function TruckOrdersDialog({ vehicle, orders, others, date, loading, edit
   const [route, setRoute] = useState('');
   // Las rutas cambian de un día a otro: el filtro anterior podría ocultar todos los pedidos
   function changeDate(next: string) {
-    if (!next || next > hoyEnLima()) return;
+    if (!next || next > ultimoDia()) return;
     setRoute('');
     onDate(next);
   }
@@ -54,8 +54,8 @@ export function TruckOrdersDialog({ vehicle, orders, others, date, loading, edit
         <div className="dispatch-dialog__date">
           <button type="button" title="Día anterior" aria-label="Día anterior" disabled={rows.saving} onClick={() => changeDate(moverDia(date, -1))}>
             <i className="pi pi-chevron-left" aria-hidden="true" /></button>
-          <input type="date" aria-label="Fecha de la carga" value={date} max={hoyEnLima()} disabled={rows.saving} onChange={event => changeDate(event.target.value)} />
-          <button type="button" title="Día siguiente" aria-label="Día siguiente" disabled={rows.saving || date >= hoyEnLima()} onClick={() => changeDate(moverDia(date, 1))}>
+          <input type="date" aria-label="Fecha de la carga" value={date} max={ultimoDia()} disabled={rows.saving} onChange={event => changeDate(event.target.value)} />
+          <button type="button" title="Día siguiente" aria-label="Día siguiente" disabled={rows.saving || date >= ultimoDia()} onClick={() => changeDate(moverDia(date, 1))}>
             <i className="pi pi-chevron-right" aria-hidden="true" /></button>
         </div>
         <span className={'dispatch-tag ' + (orders.length ? 'dispatch-tag--loaded' : 'dispatch-tag--muted')}>{loading ? 'Cargando…' : orders.length ? 'Con carga' : 'Sin carga'}</span>
@@ -91,7 +91,7 @@ export function TruckOrdersDialog({ vehicle, orders, others, date, loading, edit
       <dl className="dispatch-dialog__stats">
         <div><dt>{orders.length === 1 ? 'Pedido' : 'Pedidos'}</dt><dd>{orders.length}</dd></div>
         <div><dt>{clients === 1 ? 'Cliente' : 'Clientes'}</dt><dd>{clients}</dd></div>
-        <div><dt>Peso neto</dt><dd>{totalKg(orders)}</dd></div>
+        <div><dt>Peso neto</dt><dd>{totalKg(orders)}{faltanPesar(orders)}</dd></div>
       </dl>
       {editing && hidden > 0 && <p className="dispatch-dialog__note" role="status">{hidden === 1 ? '1 pedido marcado no se ve' : hidden + ' pedidos marcados no se ven'} con este filtro.</p>}
       {editing && orders.length > 0 && actions}

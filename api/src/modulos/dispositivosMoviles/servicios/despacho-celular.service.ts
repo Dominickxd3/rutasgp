@@ -4,6 +4,7 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
+import { ORDENES_LISTAS } from '../../programacionDespacho/consultas/orden-camion.queries';
 import { TABLAS_LISTAS } from '../../programacionDespacho/consultas/programacion.queries';
 import {
   armarDespacho, elegirDia, enLima, pedidosQuery, viajeActual, type Cierre, type DespachoCelular, type FilaPedido, type SalidaConfirmada,
@@ -36,10 +37,14 @@ export class DespachoCelularService {
     }
   }
 
+  /** Solo las salidas que ya tienen su orden de despacho vigente; al reabrirla dejan de enviarse. */
   protected async salidas(idVehiculo: number, ahora: Date): Promise<SalidaConfirmada[]> {
     const pool = await this.database.pool;
-    const { recordset: [tablas] } = await sqlRequest(pool, 5_000).query<{ listas: number; retorno: number }>(TABLAS_LISTAS);
-    if (tablas?.listas !== 1) return [];
+    const [{ recordset: [tablas] }, { recordset: [ordenes] }] = await Promise.all([
+      sqlRequest(pool, 5_000).query<{ listas: number; retorno: number }>(TABLAS_LISTAS),
+      sqlRequest(pool, 5_000).query<{ listas: number }>(ORDENES_LISTAS),
+    ]);
+    if (tablas?.listas !== 1 || ordenes?.listas !== 1) return [];
     const { hoy, ayer } = enLima(ahora);
     const { recordset } = await sqlRequest(pool, 5_000)
       .input('vehiculo', sql.Int, idVehiculo)
@@ -48,8 +53,8 @@ export class DespachoCelularService {
         SELECT o.anio, o.correlativo, CONVERT(char(10), o.fecha_despacho, 23) AS fecha, CONVERT(char(5), s.hora_programada, 108) AS hora,
           ${tablas.retorno === 1 ? 'CONVERT(char(5), s.hora_retorno, 108)' : 'CONVERT(char(5), NULL)'} AS retorno, s.chofer, s.auxiliar
         FROM dbo.Distribucion_SalidaProgramada s
-        JOIN dbo.Distribucion_OrdenDespacho o ON o.id_orden = s.id_orden
-        WHERE s.id_vehiculo = @vehiculo AND s.vigente = 1 AND o.estado = 'CONFIRMADA' AND o.fecha_despacho IN (@hoy, @ayer);`);
+        JOIN dbo.Distribucion_Despacho o ON o.id_salida = s.id_salida AND o.vigente = 1
+        WHERE s.id_vehiculo = @vehiculo AND s.vigente = 1 AND o.fecha_despacho IN (@hoy, @ayer);`);
     return recordset;
   }
 

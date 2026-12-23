@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import { normalizarPlaca } from '../utilidades/buscar-camiones';
-import { totalKg } from '../utilidades/order-labels';
+import { faltanPesar, totalKg } from '../utilidades/order-labels';
 import type { RowState } from './OrderRow';
 import { TruckOrdersDialog } from './TruckOrdersDialog';
 
 /** Camiones con carga: el ojo abre sus pedidos solo para verlos; el lápiz, para moverlos o retirarlos. */
-export function AssignedTrucks({ vehicles, orders, ...dialog }: RowState & {
+export function AssignedTrucks({ vehicles, orders, closed, ...dialog }: RowState & {
+  /** Camiones cerrados por su orden de despacho, y el número de esta. */
+  closed: Map<number, string>;
   vehicles: Vehicle[]; orders: Order[]; date: string; loading: boolean; max: number; error: string; actions: ReactNode;
   onDate: (date: string) => void; onSelectMany: (ids: number[]) => void;
 }) {
@@ -48,16 +50,17 @@ export function AssignedTrucks({ vehicles, orders, ...dialog }: RowState & {
         <span role="cell" className="dispatch-fleet__plate"><i className="pi pi-truck" aria-hidden="true" /><strong>{vehicle.placa}</strong></span>
         <span role="cell" className="dispatch-num"><strong>{list.length}</strong><small> {list.length === 1 ? 'pedido' : 'pedidos'}</small></span>
         <span role="cell" className="dispatch-num">{clients}<small> {clients === 1 ? 'cliente' : 'clientes'}</small></span>
-        <span role="cell" className="dispatch-num"><strong>{list.length ? totalKg(list) : '—'}</strong></span>
+        <span role="cell" className="dispatch-num"><strong>{list.length ? totalKg(list) : '—'}</strong>{faltanPesar(list) && <small>{faltanPesar(list)}</small>}</span>
         <span role="cell" className="dispatch-fleet__state">
-          {list.length > 0 && <span className="dispatch-tag dispatch-tag--loaded">Con carga</span>}
+          {list.length > 0 && <span className={'dispatch-tag dispatch-tag--' + (closed.has(vehicle.id_vehiculo) ? 'info' : 'loaded')}>
+            {closed.has(vehicle.id_vehiculo) ? 'Con orden' : 'Con carga'}</span>}
           {otherDates && others > 0 && <span className="dispatch-tag dispatch-tag--pending">{others} de otra fecha</span>}
         </span>
         <span role="cell" className="dispatch-fleet__actions">
           <button type="button" title="Ver detalle" aria-label={'Ver los pedidos de ' + vehicle.placa} aria-haspopup="dialog"
             onClick={() => setOpened({ id: vehicle.id_vehiculo, editing: false })}><i className="pi pi-eye" aria-hidden="true" /></button>
-          <button type="button" title={list.length ? 'Editar carga' : 'Para editarla, elija la fecha de esos pedidos'}
-            aria-label={'Editar la carga de ' + vehicle.placa} aria-haspopup="dialog" disabled={!list.length}
+          <button type="button" title={closed.has(vehicle.id_vehiculo) ? 'Orden ' + closed.get(vehicle.id_vehiculo) + ': solo un administrador puede reabrir su salida' : list.length ? 'Editar carga' : 'Para editarla, elija la fecha de esos pedidos'}
+            aria-label={'Editar la carga de ' + vehicle.placa} aria-haspopup="dialog" disabled={!list.length || closed.has(vehicle.id_vehiculo)}
             onClick={() => setOpened({ id: vehicle.id_vehiculo, editing: true })}><i className="pi pi-pencil" aria-hidden="true" /></button>
         </span>
       </div>)}

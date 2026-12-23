@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { hoyEnLima } from '../utilidades/dispatch-format';
+import { hoyEnLima, moverDia } from '../utilidades/dispatch-format';
+import './dispatch-order.scss';
 
 const GAP = 6;
 
-/** Ícono de filtro que abre la fecha. Solo muestra el día cuando no es hoy, para no confundirlo con el actual. */
-export function DateFilter({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+/** Ícono de filtro que abre la fecha. Solo muestra el día cuando no es hoy; con `calendar`, siempre y con un calendario. */
+export function DateFilter({ date, onChange, calendar = false, max = hoyEnLima() }: {
+  date: string; onChange: (date: string) => void; calendar?: boolean; max?: string;
+}) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -32,12 +35,14 @@ export function DateFilter({ date, onChange }: { date: string; onChange: (date: 
 
   const label = 'Filtrar por fecha' + (other ? ', viendo ' + date.split('-').reverse().join('/') : '');
   return <>
-    <button ref={button} type="button" className="dispatch-filter" aria-label={label} title="Filtrar por fecha" aria-expanded={open}
+    <button ref={button} type="button" className="dispatch-datefilter" aria-label={label} title="Filtrar por fecha" aria-expanded={open}
       {...{ popovertarget: 'filtro-fecha' }}>
-      {other && <span>{date.split('-').reverse().join('/')}</span>}<i className="pi pi-filter" aria-hidden="true" /></button>
-    <div ref={panel} id="filtro-fecha" {...{ popover: 'auto' }} className="dispatch-filter__panel">
-      <label>Fecha<input type="date" value={date} max={today}
-        onChange={event => { if (event.target.value && event.target.value <= today) onChange(event.target.value); }} /></label>
+      {calendar && <i className="pi pi-calendar" aria-hidden="true" />}
+      {(other || calendar) && <span>{date.split('-').reverse().join('/')}</span>}<i className={calendar ? 'pi pi-chevron-down' : 'pi pi-filter'} aria-hidden="true" /></button>
+    <div ref={panel} id="filtro-fecha" {...{ popover: 'auto' }} className="dispatch-datefilter__panel">
+      <label>Fecha<input type="date" value={date} max={max}
+        onChange={event => { if (event.target.value && event.target.value <= max) onChange(event.target.value); }} /></label>
+      {max > today && date !== moverDia(today, 1) && <button type="button" className="dispatch-btn" onClick={() => { onChange(moverDia(today, 1)); panel.current?.hidePopover(); }}>Ver mañana</button>}
       {other && <button type="button" className="dispatch-btn" onClick={() => { onChange(today); panel.current?.hidePopover(); }}>Volver a hoy</button>}
     </div>
   </>;

@@ -1,5 +1,7 @@
 export type Order = {
-  id_pedido: number; numero: string; id_cliente: number; peso_neto: number;
+  id_pedido: number; numero: string; id_cliente: number;
+  /** null = todavía no se pesa. */
+  peso_neto: number | null;
   supervisor: string | null; grupo_cliente: string | null; ruta_cliente: string | null;
   cliente_nombre?: string | null; supervisor_nombre?: string | null; grupo_nombre?: string | null;
   ruta_nombre?: string | null; productos?: string | null;
@@ -8,3 +10,5 @@ export type Order = {
   ruta_entrega: string | null; id_vehiculo: number | null; placa: string | null; puede_cargar: boolean;
 };
 export type Vehicle = { id_vehiculo: number; placa: string; activo: boolean; pedidos_a_bordo: number };
+/** Un día que ya tiene pedidos en el ERP. */
+export type DispatchDay = { date: string; orders: number; weighed: number };

@@ -3,21 +3,27 @@ import { useCambios } from '../../../compartido/tiempoReal/useCambios';
 import { useLocation, useOutletContext } from 'react-router-dom';
 import { askConfirmation, notify, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import { useSession } from '../../acceso/contexto/SessionContext';
+import { DateFilter } from '../componentes/DateFilter';
 import { AssignedTrucks } from '../componentes/AssignedTrucks';
 import { OrderRow } from '../componentes/OrderRow';
+import { WeekCalendar } from '../componentes/WeekCalendar';
 import { TruckPicker } from '../componentes/TruckPicker';
+import { useSchedule } from '../hooks/useSchedule';
 import { dispatchRequest, SinRespuesta } from '../servicios/dispatch.service';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import { guardarBorrador, leerBorrador } from '../utilidades/borrador-carga';
-import { hoyEnLima } from '../utilidades/dispatch-format';
-import { totalKg } from '../utilidades/order-labels';
+import { hoyEnLima, ultimoDia } from '../utilidades/dispatch-format';
+import { camionesCerrados } from '../utilidades/orden-camion';
+import { faltanPesar, porPesar, totalKg } from '../utilidades/order-labels';
 import './dispatch.scss';
 
 type Cancelled = {
   id_pedido_erp: number; numero: string; placa_anterior: string | null; notificacion: string;
   fecha_deteccion_utc?: string | null;
 };
-type Board = { orders: Order[]; vehicles: Vehicle[]; cancelled: Cancelled[] };
+type Board = { orders: Order[]; vehicles: Vehicle[]; cancelled: Cancelled[];
+  /** false = la base todavía rechaza asignar un pedido sin peso. */
+  unweighedReady: boolean };
 // Lo que ya tiene camión no sale en la lista: se ve y se cambia en Asignados
 type View = 'pending' | 'assigned' | 'cancelled';
 
@@ -26,7 +32,6 @@ type LayoutContext = { mapVisible?: boolean; toggleMap?: () => void } | undefine
 const MAX_SELECTION = 100;
 /** Con la red caída a medias, una carga podría esperar sin fin. */
 const SAVE_TIMEOUT_MS = 45_000;
-const formatTime = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const formatDateTime = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
 /** Una carga que se quedó sin respuesta: al volver la conexión se revisa si llegó a guardarse. */
 type Interrupted = { orders: number[]; vehicle: number | null; count: string };
@@ -57,6 +62,7 @@ export function OrderAssignmentPage() {
   const recovered = useRef(draft);
   const interrupted = useRef<Interrupted | null>(null);
   const [generation, setGeneration] = useState(0);
+  const { schedule } = useSchedule(date);
   useCambios(['pedidos'], () => setGeneration((current) => current + 1));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -115,8 +121,8 @@ export function OrderAssignmentPage() {
 
   // En Asignados se conservan los camiones mientras llega el otro día: así la ventana abierta no se cierra
   function changeDate(next: string) {
-    // El calendario no ofrece días futuros, pero sí se pueden escribir
-    if (next > hoyEnLima()) return;
+    // El calendario no ofrece más días, pero sí se pueden escribir
+    if (saving || next > ultimoDia()) return;
     setDate(next);
     setBoard(current => current && view === 'assigned' ? { ...current, orders: [], cancelled: [] } : undefined);
     setToLoad([]);
@@ -126,7 +132,12 @@ export function OrderAssignmentPage() {
     setUpdatedAt(null);
   }
 
-  const orders = board?.orders ?? [];
+  // Lo que ya va en la orden confirmada de un camión no se marca: antes se reabre la orden en Despacho
+  const closed = useMemo(() => schedule ? camionesCerrados(schedule) : new Map<number, string>(), [schedule]);
+  const orders = useMemo(() => {
+    const locked = new Set(schedule?.truckOrders.flatMap(({ orderIds }) => orderIds));
+    return (board?.orders ?? []).map(order => locked.has(order.id_pedido) ? { ...order, puede_cargar: false } : order);
+  }, [board, schedule]);
   const pendingOrders = orders.filter(order => order.id_vehiculo === null);
   const selection = marked;
   // La cartera es el supervisor del pedido en el ERP
@@ -154,7 +165,7 @@ export function OrderAssignmentPage() {
   const selectable = visible.filter(order => order.puede_cargar);
   const activeVehicles = board?.vehicles.filter(vehicle => vehicle.activo) ?? [];
   // Un camión no se ofrece como destino de lo que ya lleva
-  const selectedTruck = activeVehicles.find(vehicle => String(vehicle.id_vehiculo) === truck && vehicle.id_vehiculo !== previous);
+  const selectedTruck = activeVehicles.find(vehicle => String(vehicle.id_vehiculo) === truck && vehicle.id_vehiculo !== previous && !closed.has(vehicle.id_vehiculo));
   const allVisibleSelected = selectable.length > 0 && selectable.every(order => selection.includes(order.id_pedido));
   const previousPlate = selectedOrders[0]?.placa ?? null;
 
@@ -188,7 +199,7 @@ export function OrderAssignmentPage() {
     setError('');
     try {
       await dispatchRequest('/load', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orders: selection, vehicle: nextVehicle, previousVehicle: previous }),
+        body: JSON.stringify({ orders: selection, vehicle: nextVehicle, previousVehicle: previous, date }),
         signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
       setSelection([]);
       // Al mover se elige destino cada vez; al cargar se conserva para seguir llenando el mismo camión
@@ -218,7 +229,7 @@ export function OrderAssignmentPage() {
   const actionBar = <footer className={'dispatch-actionbar' + (selection.length ? ' has-selection' : '') + (view === 'assigned' ? ' dispatch-actionbar--move' : '')}>
     <div className="dispatch-actionbar__info">
       <strong>{selection.length === 1 ? '1 pedido seleccionado' : selection.length + ' pedidos seleccionados'}</strong>
-      <span>{totalKg(selectedOrders)}{previousPlate && sameSource ? ' · hoy en ' + previousPlate : ''}
+      <span>{totalKg(selectedOrders)}{faltanPesar(selectedOrders)}{previousPlate && sameSource ? ' · hoy en ' + previousPlate : ''}
         {/* Al filtrar no se desmarca nada: aquí se ve todo lo marcado, esté o no en la lista */}
         {view === 'pending' && selection.length > 0 && <> · <button type="button" className="dispatch-link" onClick={() => setOnlySelected(!showSelected)}>
           {showSelected ? 'Volver a la lista' : selection.length === 1 ? 'Ver pedido' : 'Ver pedidos'}</button></>}</span>
@@ -227,7 +238,7 @@ export function OrderAssignmentPage() {
     </div>
     <div className="dispatch-truck">
       {view === 'assigned' && <span className="dispatch-truck__label">Vehículo de destino</span>}
-      <TruckPicker vehicles={activeVehicles.filter(vehicle => vehicle.id_vehiculo !== previous)} value={selectedTruck} disabled={saving}
+      <TruckPicker vehicles={activeVehicles.filter(vehicle => vehicle.id_vehiculo !== previous)} value={selectedTruck} disabled={saving} closed={closed}
         placeholder={view === 'assigned' ? 'Mover a otro camión' : 'Elegir camión'} onChange={vehicle => setTruck(vehicle ? String(vehicle.id_vehiculo) : '')} />
     </div>
     <div className="dispatch-actionbar__controls">
@@ -247,10 +258,10 @@ export function OrderAssignmentPage() {
   return <section className="dispatch">
     <header className="dispatch-head">
       <div>
-        <p className="dispatch-eyebrow">Orden de despacho / Pedidos</p>
+        <p className="dispatch-eyebrow">Distribución / Pedidos</p>
         <h1>Asignación de pedidos</h1>
         <p className="dispatch-updated" role="status">
-          {updatedAt ? 'Actualizado ' + formatTime.format(updatedAt) + ' · se actualiza cada 15 s' : 'Cargando despacho…'}
+          {updatedAt ? 'Actualización automática cada 15 s' : 'Cargando despacho…'}
         </p>
       </div>
       <div className="dispatch-head__actions">
@@ -259,10 +270,11 @@ export function OrderAssignmentPage() {
         <i className={layout.mapVisible ? 'pi pi-times' : 'pi pi-map'} aria-hidden="true" />
         {layout.mapVisible ? 'Ocultar mapa' : 'Ver mapa'}
       </button>}
-      <label className="dispatch-date"><span className="dispatch-sr">Fecha</span><input type="date" value={date} max={hoyEnLima()} disabled={saving}
-        onChange={event => changeDate(event.target.value)} /></label>
+      <DateFilter date={date} onChange={changeDate} calendar max={ultimoDia()} />
       </div>
     </header>
+
+    <WeekCalendar date={date} disabled={saving} onChange={changeDate} />
 
     <nav className="dispatch-tabs" role="tablist" aria-label="Vista de despacho">
       {tabs.map(([id, label, count]) => <button key={id} type="button" role="tab" aria-selected={view === id}
@@ -279,9 +291,9 @@ export function OrderAssignmentPage() {
         <label className="dispatch-search"><span className="dispatch-sr">Buscar</span>
           <input type="search" value={search} disabled={saving} placeholder="Buscar pedido, cliente o producto…"
             onChange={event => { setSearch(event.target.value); setOnlySelected(false); }} /></label>
-        <label className="dispatch-filter">Cartera<select value={portfolio} disabled={saving}
+        <label className="dispatch-filter"><span className="dispatch-sr">Cartera</span><select value={portfolio} disabled={saving}
           onChange={event => { setPortfolio(event.target.value); setOnlySelected(false); }}>
-          <option value="">Todas</option>
+          <option value="">Carteras</option>
           {portfolios.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
         </select></label>
       </div>
@@ -291,9 +303,12 @@ export function OrderAssignmentPage() {
         {loaded.length > 0 && <> · {loaded.length === 1 ? '1 ya tiene camión' : loaded.length + ' ya tienen camión'}: <strong>
           {loadedPlates.slice(0, 3).join(', ')}{loadedPlates.length > 3 ? '…' : ''}</strong>{' '}
           <button type="button" className="dispatch-link" onClick={() => openView('assigned')}>Ver en Asignados</button></>}
+        {visible.some(porPesar) && <span className="dispatch-tag dispatch-tag--pending dispatch-summary__weigh">{visible.filter(porPesar).length} por pesar</span>}
       </p>
 
-      <div className="dispatch-list" role="table" aria-label="Pedidos listos para despacho">
+      {!board.unweighedReady && pendingOrders.some(porPesar) && <p className="dispatch-message" role="status">
+        Los pedidos «Por pesar» todavía no se pueden marcar: falta activarlo en la base de datos.</p>}
+      <div className="dispatch-list" role="table" aria-label="Pedidos por asignar">
         <div className="dispatch-row dispatch-row--head" role="row">
           <span role="columnheader"><input type="checkbox" aria-label="Seleccionar pedidos visibles"
             checked={allVisibleSelected}
@@ -306,13 +321,13 @@ export function OrderAssignmentPage() {
           <span role="columnheader" className="dispatch-num">Peso neto</span>
         </div>
         {visible.map(order => <OrderRow key={order.id_pedido} order={order} {...rowState} />)}
-        {!visible.length && <p className="dispatch-empty">{pendingOrders.length ? 'No hay pedidos para los filtros seleccionados.' : orders.length ? 'Todos los pedidos ya tienen camión.' : 'No hay pedidos con peso en esta fecha.'}</p>}
+        {!visible.length && <p className="dispatch-empty">{pendingOrders.length ? 'No hay pedidos para los filtros seleccionados.' : orders.length ? 'Todos los pedidos ya tienen camión.' : 'Todavía no hay pedidos en esta fecha.'}</p>}
       </div>
 
       {actionBar}
     </>}
 
-    {board && view === 'assigned' && <AssignedTrucks date={date} loading={!updatedAt} onDate={changeDate} vehicles={board.vehicles} orders={orders}
+    {board && view === 'assigned' && <AssignedTrucks date={date} closed={closed} loading={!updatedAt} onDate={changeDate} vehicles={board.vehicles} orders={orders}
       max={MAX_SELECTION} error={error} actions={actionBar} onSelectMany={setSelection} {...rowState} />}
 
     {board && view === 'cancelled' && <div className="dispatch-cancelled">

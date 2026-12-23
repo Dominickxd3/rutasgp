@@ -4,13 +4,13 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import {
-  CONFIRMAR_ORDEN, guardarSalida, leerHistorial, LEER_MOVIMIENTOS, leerOrden, QUITAR_SALIDA, TABLAS_LISTAS,
+  guardarSalida, leerHistorial, LEER_MOVIMIENTOS, leerSalidas, quitarSalida, TABLAS_LISTAS,
 } from '../consultas/programacion.queries';
 import type { NuevaSalida, Persona, Programacion, ViajeProgramado } from '../tipos/programacion.types';
 import { movimientosDelViaje, type Movimiento } from '../utilidades/viajes';
+import { OrdenCamionService } from './orden-camion.service';
 import { PersonalDespachoService } from './personal-despacho.service';
 
-interface FilaOrden { anio: number; correlativo: number; estado: 'BORRADOR' | 'CONFIRMADA'; creada_por: string; confirmada_por: string | null }
 interface FilaSalida {
   id_salida: number; id_vehiculo: number; placa: string; hora: string; retorno: string | null; id_chofer: number; chofer: string; id_auxiliar: number | null; auxiliar: string | null;
 }
@@ -18,27 +18,28 @@ interface FilaViaje { fecha: string; hora: string; retorno: string | null; chofe
 
 @Injectable()
 export class ProgramacionService {
-  constructor(private readonly database: DatabaseService, private readonly personal: PersonalDespachoService) {}
+  constructor(private readonly database: DatabaseService, private readonly personal: PersonalDespachoService,
+    private readonly ordenes: OrdenCamionService) {}
 
   async leer(date: string): Promise<Programacion> {
-    const [{ ready, returnReady, tripsReady }, reales] = await Promise.all([
+    const [{ ready, returnReady, tripsReady }, truckOrdersReady, reales] = await Promise.all([
       this.listas(),
+      this.ordenes.listas(),
       (await this.peticion(date)).query<{ id_vehiculo: number; tipo: 'SALIDA' | 'ENTRADA'; at: Date }>(LEER_MOVIMIENTOS),
     ]);
     const deTipo = (buscado: 'SALIDA' | 'ENTRADA') => reales.recordset.filter(({ tipo }) => tipo === buscado)
       .map(({ id_vehiculo, at }) => ({ vehicleId: id_vehiculo, at: at.toISOString() }));
     const exits = deTipo('SALIDA');
     const entries = deTipo('ENTRADA');
-    if (!ready) return { ready, returnReady, tripsReady, order: null, departures: [], exits, entries };
+    if (!ready) return { ready, returnReady, tripsReady, truckOrdersReady, truckOrders: [], departures: [], exits, entries };
 
-    const result = await (await this.peticion(date)).query(leerOrden(returnReady));
-    const [[orden], salidas] = result.recordsets as unknown as [FilaOrden[], FilaSalida[]];
+    const [result, truckOrders] = await Promise.all([
+      (await this.peticion(date)).query(leerSalidas(returnReady)),
+      truckOrdersReady ? this.ordenes.leer(date) : [],
+    ]);
+    const salidas = result.recordset as unknown as FilaSalida[];
     return {
-      ready, returnReady, tripsReady, exits, entries,
-      order: orden ? {
-        number: `OD-${orden.anio}-${String(orden.correlativo).padStart(4, '0')}`,
-        status: orden.estado, createdBy: orden.creada_por, confirmedBy: orden.confirmada_por,
-      } : null,
+      ready, returnReady, tripsReady, truckOrdersReady, exits, entries, truckOrders,
       departures: salidas.map((salida) => ({
         id: salida.id_salida, vehicleId: salida.id_vehiculo, plate: salida.placa, time: salida.hora, returnTime: salida.retorno,
         driver: { id: salida.id_chofer, name: salida.chofer },
@@ -71,10 +72,11 @@ export class ProgramacionService {
         .input('retorno', sql.VarChar(5), salida.returnTime)
         .input('idChofer', sql.Int, chofer.id).input('chofer', sql.NVarChar(200), chofer.name)
         .input('idAuxiliar', sql.Int, auxiliar?.id ?? null).input('auxiliar', sql.NVarChar(200), auxiliar?.name ?? null)
-        .query(guardarSalida(returnReady));
+        .query(guardarSalida(returnReady, await this.ordenes.listas()));
     } catch (error) {
       const number = (error as { number?: number }).number;
       if (number === 50941) throw new ConflictException('El camión elegido no está activo.');
+      if (number === 50943) throw new ConflictException('Esta salida ya tiene su orden de despacho. Para cambiarla, un administrador debe reabrirla.');
       if (number === 50942) throw new ConflictException('Otra persona ya cambió este viaje. Revise y vuelva a intentar.');
       // El camión ya tiene esa salida, o dos personas guardaron en el mismo instante
       if (number === 2601 || number === 2627 || number === 1205) {
@@ -87,14 +89,8 @@ export class ProgramacionService {
   async quitar(date: string, vehicleId: number, departureId: number | null, usuario: string): Promise<void> {
     await this.exigirTablas();
     const { rowsAffected } = await (await this.peticion(date, usuario))
-      .input('vehiculo', sql.Int, vehicleId).input('salida', sql.Int, departureId).query(QUITAR_SALIDA);
-    if (!rowsAffected[0]) throw new ConflictException('Ese viaje ya no estaba programado.');
-  }
-
-  async confirmar(date: string, usuario: string): Promise<void> {
-    await this.exigirTablas();
-    const { rowsAffected } = await (await this.peticion(date, usuario)).query(CONFIRMAR_ORDEN);
-    if (!rowsAffected[0]) throw new ConflictException('La orden ya estaba confirmada o no tiene camiones programados.');
+      .input('vehiculo', sql.Int, vehicleId).input('salida', sql.Int, departureId).query(quitarSalida(await this.ordenes.listas()));
+    if (!rowsAffected[0]) throw new ConflictException('Ese viaje ya no estaba programado o ya tiene su orden de despacho.');
   }
 
   private async peticion(date: string, usuario?: string): Promise<sql.Request> {

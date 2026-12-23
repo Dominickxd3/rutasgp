@@ -6,9 +6,7 @@ export const TABLAS_LISTAS = `
       AND name = 'UX_Distribucion_SalidaProgramada_Viaje') THEN 1 ELSE 0 END AS viajes`;
 
 /** Sin la columna del script 043 todo funciona igual, solo que sin hora de regreso. */
-export const leerOrden = (retorno: boolean) => `
-  SELECT anio, correlativo, estado, creada_por, confirmada_por
-  FROM dbo.Distribucion_OrdenDespacho WHERE fecha_despacho = @fecha;
+export const leerSalidas = (retorno: boolean) => `
   SELECT s.id_salida, s.id_vehiculo, RTRIM(v.placa) AS placa, CONVERT(char(5), s.hora_programada, 108) AS hora,
     ${retorno ? 'CONVERT(char(5), s.hora_retorno, 108)' : 'CONVERT(char(5), NULL)'} AS retorno, s.id_chofer, s.chofer, s.id_auxiliar, s.auxiliar
   FROM dbo.Distribucion_SalidaProgramada s
@@ -59,8 +57,11 @@ export const leerHistorial = (retorno: boolean) => `
     AND e.fecha_gps_utc >= @desde AND e.fecha_gps_utc < @hasta
   ORDER BY at;`;
 
+/** Una salida con orden no se cambia: primero se reabre. */
+const CONFIRMADA = `EXISTS (SELECT 1 FROM dbo.Distribucion_Despacho c WHERE c.id_salida = @salida AND c.vigente = 1)`;
+
 /** Registra un viaje, o cierra el que se corrige (@salida) y guarda el nuevo; crea la orden del día si es la primera. */
-export const guardarSalida = (retorno: boolean) => `
+export const guardarSalida = (retorno: boolean, ordenes: boolean) => `
   SET NOCOUNT ON; SET XACT_ABORT ON;
   IF NOT EXISTS (SELECT 1 FROM dbo.Vehiculos WHERE id_vehiculo = @vehiculo AND activo = 1 AND placa NOT LIKE 'CEL-%')
     THROW 50941, 'El camión elegido no está activo.', 1;
@@ -75,6 +76,7 @@ export const guardarSalida = (retorno: boolean) => `
   END;
   IF @salida IS NOT NULL
   BEGIN
+    ${ordenes ? `IF ${CONFIRMADA} THROW 50943, 'La salida ya tiene orden.', 1;` : ''}
     UPDATE dbo.Distribucion_SalidaProgramada SET vigente = 0, cerrada_por = @usuario, cerrada_utc = SYSUTCDATETIME()
     WHERE id_salida = @salida AND id_orden = @orden AND id_vehiculo = @vehiculo AND vigente = 1;
     IF @@ROWCOUNT = 0 THROW 50942, 'Ese viaje ya fue cambiado.', 1;
@@ -84,14 +86,8 @@ export const guardarSalida = (retorno: boolean) => `
   VALUES (@orden, @vehiculo, CONVERT(time(0), @hora), @idChofer, @chofer, @idAuxiliar, @auxiliar, @usuario${retorno ? ', CONVERT(time(0), @retorno)' : ''});
   COMMIT;`;
 
-export const QUITAR_SALIDA = `
+export const quitarSalida = (ordenes: boolean) => `
   UPDATE s SET vigente = 0, cerrada_por = @usuario, cerrada_utc = SYSUTCDATETIME()
   FROM dbo.Distribucion_SalidaProgramada s
   JOIN dbo.Distribucion_OrdenDespacho o ON o.id_orden = s.id_orden
-  WHERE o.fecha_despacho = @fecha AND s.id_vehiculo = @vehiculo AND s.id_salida = @salida AND s.vigente = 1;`;
-
-export const CONFIRMAR_ORDEN = `
-  UPDATE o SET estado = 'CONFIRMADA', confirmada_por = @usuario, confirmada_utc = SYSUTCDATETIME()
-  FROM dbo.Distribucion_OrdenDespacho o
-  WHERE o.fecha_despacho = @fecha AND o.estado = 'BORRADOR'
-    AND EXISTS (SELECT 1 FROM dbo.Distribucion_SalidaProgramada s WHERE s.id_orden = o.id_orden AND s.vigente = 1);`;
+  WHERE o.fecha_despacho = @fecha AND s.id_vehiculo = @vehiculo AND s.id_salida = @salida AND s.vigente = 1${ordenes ? ` AND NOT ${CONFIRMADA}` : ''};`;

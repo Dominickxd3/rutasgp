@@ -8,8 +8,10 @@ const GAP = 8;
 const MIN_HEIGHT = 340;
 
 /** Elige un camión buscando por placa. Es un `popover`: se ve por encima de la ventana del camión y se cierra al tocar afuera. */
-export function TruckPicker({ vehicles, value, placeholder, disabled, onChange }: {
-  vehicles: Vehicle[]; value: Vehicle | undefined; placeholder: string; disabled: boolean; onChange: (vehicle: Vehicle | undefined) => void;
+export function TruckPicker({ vehicles, value, placeholder, disabled, closed, onChange }: {
+  vehicles: Vehicle[]; value: Vehicle | undefined; placeholder: string; disabled: boolean;
+  /** Camiones que ya no aceptan pedidos, con el número de su orden. */
+  closed?: Map<number, string>; onChange: (vehicle: Vehicle | undefined) => void;
 }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -71,7 +73,7 @@ export function TruckPicker({ vehicles, value, placeholder, disabled, onChange }
       button.current?.focus();
       return;
     }
-    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && visible.length === 1) return pick(visible[0]);
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && visible.length === 1 && !closed?.has(visible[0].id_vehiculo)) return pick(visible[0]);
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const items = [...(panel.current?.querySelectorAll<HTMLButtonElement>('.dispatch-picker__item') ?? [])];
@@ -94,13 +96,15 @@ export function TruckPicker({ vehicles, value, placeholder, disabled, onChange }
       <div className="dispatch-picker__list">
         {open && visible.map(vehicle => {
           const chosen = vehicle.id_vehiculo === value?.id_vehiculo;
-          return <button key={vehicle.id_vehiculo} type="button" className="dispatch-picker__item" aria-pressed={chosen} title={chosen ? 'Toca para quitarlo' : undefined}
+          const order = closed?.get(vehicle.id_vehiculo);
+          return <button key={vehicle.id_vehiculo} type="button" className="dispatch-picker__item" aria-pressed={chosen} disabled={!!order && !chosen}
+            title={order ? 'Orden ' + order + ': no acepta más pedidos' : chosen ? 'Toca para quitarlo' : undefined}
             // Tocar el elegido lo quita y deja la lista abierta para escoger otro
             onClick={() => chosen ? onChange(undefined) : pick(vehicle)}>
             <i className="pi pi-truck" aria-hidden="true" />
             <strong>{vehicle.placa}</strong>
-            <span className={'dispatch-tag ' + (vehicle.pedidos_a_bordo ? 'dispatch-tag--loaded' : 'dispatch-tag--muted')}>
-              {!vehicle.pedidos_a_bordo ? 'Sin carga' : vehicle.pedidos_a_bordo === 1 ? '1 pedido' : vehicle.pedidos_a_bordo + ' pedidos'}</span>
+            <span className={'dispatch-tag ' + (!order && vehicle.pedidos_a_bordo ? 'dispatch-tag--loaded' : 'dispatch-tag--muted')}>
+              {order ? 'Con orden' : !vehicle.pedidos_a_bordo ? 'Sin carga' : vehicle.pedidos_a_bordo === 1 ? '1 pedido' : vehicle.pedidos_a_bordo + ' pedidos'}</span>
             {chosen && <i className="pi pi-check" aria-hidden="true" />}
           </button>;
         })}
