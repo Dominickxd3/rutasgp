@@ -61,7 +61,7 @@ test('guarda fotos y firma, las copia a la carpeta con su PDF y no duplica', asy
 
     const dia = join(compartida, 'EJE-001', '2026-12 Diciembre', '23', 'Entregas');
     const nombre = 'Entrega 10-05 Pedido 0012 BODEGA - EJEMPLO 0a00';
-    assert.deepEqual((await readdir(dia)).sort(), [`${nombre}.pdf`, `Fotos ${nombre}`]);
+    assert.deepEqual((await readdir(dia)).sort(), [`Fotos ${nombre}`], 'la constancia no se copia: solo la ve un administrador en la web');
     assert.equal((await readdir(join(dia, `Fotos ${nombre}`))).length, 2);
 
     const { deliveries: [vista] } = await servicio.listar('2026-12-23', '2026-12-23');

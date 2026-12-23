@@ -90,6 +90,8 @@ export class ApiKeyGuard implements CanActivate {
     const mobileRoute = `${request.method} ${requestPath(request.url)}`;
     if ((mobileRoute === 'POST /api/mobile/positions/batch'
       || mobileRoute === 'POST /api/mobile/deliveries/batch'
+      || mobileRoute === 'POST /api/mobile/deliveries/photos'
+      || mobileRoute === 'GET /api/mobile/device/changes'
       || mobileRoute === 'POST /api/mobile/device/location-states'
       || mobileRoute === 'POST /api/mobile/device/diagnostics'
       || mobileRoute === 'POST /api/mobile/events/batch'

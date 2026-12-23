@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 
 import { carpetaDelDia, nombreSeguro } from '../../checklist/utilidades/carpeta';
-import { LOGO } from '../../checklist/utilidades/logo';
-import { ANCHO_UTIL, leerJpeg, Pdf } from '../../checklist/utilidades/pdf';
+import { leerJpeg } from '../../checklist/utilidades/pdf';
 import { distanceToPolygonMeters, distanceToSegmentMeters } from '../../geocercas/utilidades/geofence-geometry';
 import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
+import { Constancia, type Tono } from './constancia-entrega';
 
 export interface EntregaGuardada {
   id: string; destinationId: string; confirmedTimestamp: number; result: string; clientId: string | null; plate: string;
@@ -22,7 +22,10 @@ export interface Comparacion {
 }
 
 const TIPOS: Record<string, string> = { FIRMA: 'Firma de quien recibe', FOTO_GUIA: 'Guía', FOTO_PRODUCTO: 'Producto' };
-const RESULTADOS: Record<string, string> = { COMPLETA: 'Completa', PARCIAL: 'Parcial', RECHAZADA: 'Rechazada', NO_REALIZADA: 'No realizada' };
+const RESULTADOS: Record<string, { texto: string; tono: Tono }> = {
+  COMPLETA: { texto: 'Entrega completa', tono: 'verde' }, PARCIAL: { texto: 'Entrega parcial', tono: 'ambar' },
+  RECHAZADA: { texto: 'Entrega rechazada', tono: 'rojo' }, NO_REALIZADA: { texto: 'Entrega no realizada', tono: 'rojo' },
+};
 export const nombreTipo = (tipo: string) => TIPOS[tipo] ?? tipo.replace(/^FOTO_/, '').replaceAll('_', ' ').toLowerCase().replace(/^./, (l) => l.toUpperCase());
 
 export const idPedido = (e: Pick<EntregaGuardada, 'destinationId'>): number | null => {
@@ -60,46 +63,33 @@ export function rutasEntrega(raiz: string, e: EntregaGuardada, p: PedidoEntregad
   const carpeta = join(carpetaDelDia(raiz, e.plate || 'SIN PLACA', enLima(e.confirmedTimestamp).fecha), 'Entregas');
   const nombre = `Entrega ${etiqueta(e, p)} ${e.id.slice(0, 4)}`;
   return {
-    pdf: join(carpeta, `${nombre}.pdf`),
     foto: (f: FotoEntrega) => join(carpeta, `Fotos ${nombre}`, `${nombreSeguro(nombreTipo(f.tipo))} ${f.id.slice(0, 8)}.jpg`),
   };
 }
 
-export function textoGeocerca(c: Comparacion): string {
+export function validacion(c: Comparacion): { texto: string; tono: Tono } {
   switch (c.estado) {
-    case 'DENTRO': return `Dentro de la geocerca (${c.geocerca})`;
-    case 'FUERA': return `FUERA: a ${c.metros} m de la geocerca (${c.geocerca})`;
-    case 'SIN_GEOCERCA': return 'El cliente no tiene geocerca';
-    default: return 'El celular no tenía ubicación';
+    case 'DENTRO': return { texto: 'Dentro de la geocerca', tono: 'verde' };
+    case 'FUERA': return { texto: `Fuera: a ${c.metros} m de la geocerca`, tono: 'rojo' };
+    case 'SIN_GEOCERCA': return { texto: 'Cliente sin geocerca', tono: 'gris' };
+    default: return { texto: 'Sin ubicación', tono: 'ambar' };
   }
 }
 
-/** Hoja de la entrega, con el mismo formato que el checklist. */
 export function pdfEntrega(e: EntregaGuardada, p: PedidoEntregado, c: Comparacion, fotos: Array<FotoEntrega & { datos: Buffer }>): Buffer {
-  const pdf = new Pdf();
-  pdf.titulo('GRUPO PECUARIO', 'CONSTANCIA DE ENTREGA DE PEDIDO', leerJpeg(LOGO));
-  const dato = (titulo: string, valor: string, negrita = false) => pdf.fila([
-    { texto: titulo, ancho: 120, negrita: true, fondo: 0.95 }, { texto: valor, ancho: ANCHO_UTIL - 120, negrita },
-  ]);
   const { fecha, hora } = enLima(e.confirmedTimestamp);
   const punto = posicion(e);
-  dato('Pedido', p.numero);
-  dato('Cliente', p.cliente);
-  dato('Placa', e.plate || '-');
-  dato('Fecha y hora', `${fecha.split('-').reverse().join('/')} ${hora}`);
-  dato('Resultado', RESULTADOS[e.result] ?? e.result, e.result !== 'COMPLETA');
-  dato('Recibido por', e.receiverName || '-');
-  if (e.notes) dato('Observaciones', e.notes);
-  dato('Ubicación', punto ? `${punto.latitude.toFixed(6)}, ${punto.longitude.toFixed(6)}${punto.accuracyMeters === null ? '' : ` (± ${Math.round(punto.accuracyMeters)} m)`}`
-    + (punto.ageSeconds > 60 ? `. Última conocida, de ${Math.round(punto.ageSeconds / 60)} min antes` : '') : 'Sin ubicación');
-  dato('Geocerca', textoGeocerca(c), c.estado === 'FUERA');
-  pdf.espacio(8);
-  if (!fotos.length) pdf.texto('Fotos y firma pendientes de recibir del celular.');
-  const anchos = [24, 165, 0, ANCHO_UTIL - 189];
-  const enOrden = [...fotos].sort((a, b) => Number(a.tipo === 'FIRMA') - Number(b.tipo === 'FIRMA'));
-  enOrden.forEach((f, i) => pdf.filaControl({
-    numero: String(i + 1), nombre: nombreTipo(f.tipo), detalle: [], marcas: [], falla: true,
-    fotos: [{ foto: leerJpeg(f.datos), aviso: 'No se pudo mostrar; véala en la carpeta.' }],
-  }, anchos, () => undefined));
-  return pdf.generar(`Entrega ${e.id}`);
+  const firma = fotos.find(({ tipo }) => tipo === 'FIRMA');
+  return new Constancia().escribir({
+    estado: RESULTADOS[e.result] ?? { texto: e.result, tono: 'gris' },
+    pedido: p.numero, cliente: p.cliente, placa: e.plate || 'Sin placa', receptor: e.receiverName || 'Sin nombre registrado',
+    fechaHora: `${fecha.split('-').reverse().join('/')} · ${hora}`,
+    fotos: fotos.filter(({ tipo }) => tipo !== 'FIRMA').map(({ datos }) => leerJpeg(datos)),
+    firma: firma && leerJpeg(firma.datos),
+    observaciones: e.notes?.trim() || 'Sin observaciones',
+    coordenadas: punto ? `${punto.latitude.toFixed(6)}, ${punto.longitude.toFixed(6)}` : 'Sin ubicación',
+    precision: punto ? `${punto.accuracyMeters === null ? 'Sin dato' : `±${Math.round(punto.accuracyMeters)} metros`}`
+      + (punto.ageSeconds > 60 ? ` · última conocida, de ${Math.round(punto.ageSeconds / 60)} min antes` : '') : 'Sin dato',
+    validacion: validacion(c),
+  });
 }

@@ -81,7 +81,10 @@ export function leerJpeg(datos: Buffer): Foto | null {
 export class Pdf {
   private readonly paginas: string[][] = [[]];
   private readonly fotos: Foto[] = [];
-  private y = ALTO - MARGEN;
+  protected y = ALTO - MARGEN;
+  protected readonly medir = medir;
+  protected readonly cortar = cortar;
+  protected readonly limpiar = limpiar;
 
   /** Pasa de página si no caben `alto` puntos; devuelve true si cambió. */
   reservar(alto: number): boolean {
@@ -150,7 +153,7 @@ export class Pdf {
     }
   }
 
-  private imagen(foto: Foto, x: number, y: number, ancho: number, alto: number): void {
+  protected imagen(foto: Foto, x: number, y: number, ancho: number, alto: number): void {
     let i = this.fotos.indexOf(foto);
     if (i < 0) i = this.fotos.push(foto) - 1;
     const escala = Math.min(ancho / foto.ancho, alto / foto.alto);
@@ -216,7 +219,8 @@ export class Pdf {
     this.y -= Math.max(...notas.map((l) => l.length)) * 10 + 4;
   }
 
-  generar(pie: string): Buffer {
+  /** Con `centrado`, el pie va al centro bajo una línea y solo numera si hay varias hojas. */
+  generar(pie: string, centrado = false): Buffer {
     const partes: Buffer[] = [];
     const posiciones: number[] = [];
     let largo = 0;
@@ -233,8 +237,11 @@ export class Pdf {
     this.paginas.forEach((ordenes, i) => {
       objeto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ANCHO} ${ALTO}] /Contents ${6 + i * 2} 0 R `
         + `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${recursos} >> >> >>`);
-      const contenido = [...ordenes,
-        this.orden(limpiar(`${pie} · Página ${i + 1} de ${this.paginas.length}`), MARGEN, PIE - 6, 7, false)].join('\n');
+      const texto = limpiar(centrado && this.paginas.length === 1 ? pie : `${pie} · Página ${i + 1} de ${this.paginas.length}`);
+      const contenido = [...ordenes, ...(centrado
+        ? [`0.88 G 0.7 w ${MARGEN} ${PIE + 10} m ${ANCHO - MARGEN} ${PIE + 10} l S`,
+          this.orden(texto, (ANCHO - medir(texto, 8, false)) / 2, PIE - 6, 8, false, '0.42 g')]
+        : [this.orden(texto, MARGEN, PIE - 6, 7, false)])].join('\n');
       objeto(`<< /Length ${Buffer.byteLength(contenido, 'latin1')} >>\nstream\n${contenido}\nendstream`);
     });
     for (const foto of this.fotos) {
@@ -252,8 +259,8 @@ export class Pdf {
     return Buffer.concat(partes);
   }
 
-  private dibujar(orden: string): void { this.paginas[this.paginas.length - 1].push(orden); }
-  private orden(texto: string, x: number, y: number, tamano: number, negrita: boolean): string {
-    return `BT 0 g /F${negrita ? 2 : 1} ${tamano} Tf ${n(x)} ${n(y)} Td (${texto.replace(/[\\()]/g, '\\$&')}) Tj ET`;
+  protected dibujar(orden: string): void { this.paginas[this.paginas.length - 1].push(orden); }
+  protected orden(texto: string, x: number, y: number, tamano: number, negrita: boolean, color = '0 g'): string {
+    return `BT ${color} /F${negrita ? 2 : 1} ${tamano} Tf ${n(x)} ${n(y)} Td (${texto.replace(/[\\()]/g, '\\$&')}) Tj ET`;
   }
 }

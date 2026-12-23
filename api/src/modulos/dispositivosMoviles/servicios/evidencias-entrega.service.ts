@@ -13,7 +13,6 @@ import { esJpeg, leerUuid } from '../../checklist/utilidades/inspeccion';
 import { reducirFoto } from '../../checklist/utilidades/reducir-foto';
 import { sesionCelular } from '../../checklist/utilidades/sesion';
 import { ClientGeofencesService } from '../../geocercasClientes/servicios/client-geofences.service';
-import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
 import {
   compararGeocerca, enLima, idPedido, pdfEntrega, posicion, rutasEntrega, type EntregaGuardada, type FotoEntrega, type PedidoEntregado,
 } from '../utilidades/reporte-entrega';
@@ -24,7 +23,8 @@ const REINTENTO_MS = 60 * 60_000;
 const MAXIMO = 500;
 
 /**
- * Fotos y firma de cada entrega: se guardan en el servidor y se copian a la carpeta compartida, con su PDF.
+ * Fotos y firma de cada entrega: se guardan en el servidor y se copian a la carpeta compartida.
+ * La constancia en PDF no se copia: solo la descarga un administrador desde la web.
  * Lo que falta copiar queda anotado en disco (_pendientes) y se reintenta cada minuto.
  */
 @Injectable()
@@ -83,7 +83,7 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
     return { id };
   }
 
-  /** Anota que el PDF de la entrega debe rehacerse. Nunca impide recibir la entrega. */
+  /** Anota que faltan copiar fotos de la entrega. Nunca impide recibir la entrega. */
   async porCopiar(id: string): Promise<void> {
     if (!this.local || !this.compartida) return;
     try {
@@ -105,12 +105,11 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
       if (!ids.length) return 0;
       // Si falta la carpeta principal es que la red o el permiso fallan: se reintenta todo en un minuto
       await stat(this.compartida);
-      const geocercas = await this.geocercas.list();
       for (const id of ids) {
         const marca = join(carpeta, id);
         const antes = await readFile(marca, 'utf8');
         try {
-          await this.copiar(id, geocercas);
+          await this.copiar(id);
           this.espera.delete(id);
           // Si llegó otra foto mientras tanto, la marca cambió y se vuelve a copiar
           if (await readFile(marca, 'utf8') === antes) await rm(marca);
@@ -132,19 +131,15 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
     return copiadas;
   }
 
-  private async copiar(id: string, geocercas: ClientGeofence[]): Promise<void> {
+  private async copiar(id: string): Promise<void> {
     const e = await this.buscar(id);
     if (!e) throw new Error('no está en la base');
     const pedido = (await this.pedidos([e])).get(idPedido(e) ?? 0) ?? this.sinPedido(e);
     const rutas = rutasEntrega(this.compartida, e, pedido);
-    const fotos = [];
     for (const f of await this.fotos(e)) {
-      const datos = await readFile(this.archivo(e, f));
-      fotos.push({ ...f, datos });
       const destino = rutas.foto(f);
-      if (!await stat(destino).then(() => true, () => false)) await this.escribir(destino, datos);
+      if (!await stat(destino).then(() => true, () => false)) await this.escribir(destino, await readFile(this.archivo(e, f)));
     }
-    await this.escribir(rutas.pdf, pdfEntrega(e, pedido, compararGeocerca(e, pedido.clienteId, geocercas), fotos));
   }
 
   /** Entregas de esas jornadas con su ubicación, la geocerca del cliente y las fotos recibidas. */
