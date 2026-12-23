@@ -4,7 +4,6 @@ import { PrimeReactProvider } from 'primereact/api';
 
 import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primeicons/primeicons.css';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import './estilos/main.scss';
 
 import App from './App';
@@ -24,6 +23,11 @@ window.addEventListener('vite:preloadError', (event) => {
   sessionStorage.setItem('rutas.recarga', String(Date.now()));
   window.location.reload();
 });
+
+// Aplicación instalable: solo muestra un aviso propio cuando no hay conexión, no guarda datos ni versiones
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+}
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>

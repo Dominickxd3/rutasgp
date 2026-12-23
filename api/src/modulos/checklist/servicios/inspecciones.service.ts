@@ -9,6 +9,7 @@ import { isAbsolute, join } from 'node:path';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { esJpeg, leerInspeccion, leerUuid, type Inspeccion } from '../utilidades/inspeccion';
+import { reducirFoto } from '../utilidades/reducir-foto';
 import { sesionCelular } from '../utilidades/sesion';
 
 export interface FotoRegistrada { fechaOperativa: string; recibida: boolean }
@@ -52,17 +53,19 @@ export class InspeccionesService {
     const destino = join(carpeta, `${foto}.jpg`);
     if (registrada.recibida && await stat(destino).then(() => true, () => false)) return { id: foto };
     await this.intentar('guardar la fotografía', async () => {
+      // De aquí salen también la copia de la carpeta compartida y el PDF: las tres ocupan menos
+      const guardada = await reducirFoto(contenido);
       await mkdir(carpeta, { recursive: true });
       const temporal = join(carpeta, `${foto}.${randomUUID()}.tmp`);
       try {
-        await writeFile(temporal, contenido, { flush: true });
+        await writeFile(temporal, guardada, { flush: true });
         await rename(temporal, destino);
       } catch (error) {
         await rm(temporal, { force: true });
         throw error;
       }
-      await this.confirmarFoto(session.deviceId, inspeccion, foto, contenido.length,
-        createHash('sha256').update(contenido).digest('hex'));
+      await this.confirmarFoto(session.deviceId, inspeccion, foto, guardada.length,
+        createHash('sha256').update(guardada).digest('hex'));
     });
     return { id: foto };
   }

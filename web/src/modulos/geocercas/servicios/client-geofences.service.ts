@@ -116,10 +116,3 @@ export function clientRecordKey(record: GeofenceRecord): string {
     record.classification ?? null, record.geometry, (record.otros ?? []).map((customer) => customer.id), record.address ?? null,
     record.place ? [record.place.departamento, record.place.provincia, record.place.distrito] : null]);
 }
-
-export interface CustomerPlace extends Lugar { direccion: string | null }
-
-/** Direcciones del cliente en el ERP; la primera es la principal. */
-export function fetchCustomerPlaces(id: number, signal?: AbortSignal): Promise<CustomerPlace[]> {
-  return request<CustomerPlace[]>(`/client-geofences/customers/${id}/addresses`, { signal });
-}

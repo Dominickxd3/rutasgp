@@ -5,6 +5,9 @@
 /* -------------------------------------------------------------------------- */
 
 @media (max-width: 900px) {
+  // La línea inferior del iPhone no tapa los botones con la app instalada
+  .app-shell { padding-bottom: env(safe-area-inset-bottom); }
+
   .app-sidebar {
     position: fixed;
     top: 0;
@@ -12,6 +15,8 @@
     left: 0;
     z-index: 1200;
     width: 260px;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     transform: translateX(-100%);
     transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 

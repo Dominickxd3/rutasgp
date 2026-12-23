@@ -28,6 +28,25 @@
 }
 
 /* -------------------------------------------------------------------------- */
+/* Controles en celular                                                       */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) and (pointer: coarse) {
+  // Con letra menor de 16 px, iPhone acerca la pantalla al escribir y la deja cortada
+  #root input:not([type='date'], [type='time']), #root select, #root textarea, .p-dropdown-filter { font-size: 16px !important; }
+
+  // En iPhone las fechas tienen un ancho propio y se salían de su espacio
+  input[type='date'], input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    background-color: #ffffff;
+    &::-webkit-date-and-time-value { margin: 0; text-align: left; }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Company HQ Marker & Map Pins                                               */
 /* -------------------------------------------------------------------------- */
 

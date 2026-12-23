@@ -128,7 +128,7 @@ export function LoginIllustration() {
       {/* Sede */}
       <circle cx="160" cy="732" r="7" fill={RED} stroke="#ffffff" strokeWidth="3" />
       <g transform="translate(160 722) scale(1.5)">
-        <Pin color={RED}><image href="/logo_gp_icono.png" x="-14" y="-56" width="28" height="28" /></Pin>
+        <Pin color={RED}><image href="/logo_gp_240.png" x="-14" y="-56" width="28" height="28" /></Pin>
       </g>
 
       {/* Clientes: negros al inicio, verdes cuando el camión entrega */}

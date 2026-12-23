@@ -135,13 +135,6 @@ $green: #16a34a;
   gap: 2px;
   dd { text-align: left; overflow-wrap: anywhere; }
 }
-.ubicacion-ficha__place { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.ubicacion-ficha__others {
-  margin-bottom: 12px;
-  summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
-  ul { margin: 0; padding-left: 18px; }
-  li { padding: 4px 0; overflow-wrap: anywhere; }
-}
 
 .ubicacion-ficha__history {
   border-top: 1px solid $line;

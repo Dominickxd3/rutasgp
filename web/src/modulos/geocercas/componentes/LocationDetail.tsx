@@ -2,10 +2,11 @@ import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'rea
 
 import { CLASSIFICATION_LABEL } from '../configuracion/map-styles.config';
 import { limaToday, useLocationDetail } from '../hooks/useLocationDetail';
+import { useUbigeos } from '../hooks/useUbigeos';
 import type { AuditEntry, LocationRow } from '../tipos/location.types';
 import { findOverlaps } from '../utilidades/geofence-overlap';
+import { completarLugar } from '../utilidades/ubigeo';
 import { KIND_LABEL } from '../utilidades/locations.utils';
-import { CustomerAddress } from './CustomerAddress';
 import { LocationActivity } from './LocationActivity';
 import './ubicacion-ficha.scss';
 
@@ -46,6 +47,9 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
   const [historyOpen, setHistoryOpen] = useState(initialHistoryOpen);
   const overlaps = row.active ? findOverlaps(row, rows) : [];
   const today = limaToday();
+  // Si aún no se guardó el distrito, se saca del texto de la dirección
+  const { lista } = useUbigeos();
+  const lugar = completarLugar(row.place, row.address, lista);
   const auditable = row.storage === 'servidor';
 
   // Otra ubicación abierta: volver a la primera pestaña
@@ -114,18 +118,18 @@ export function LocationDetail({ row, rows, date, initialHistoryOpen = false, on
             {row.kind !== 'sede' && (
               <section aria-label="Dirección">
                 <h3>Dirección</h3>
-                <p className={row.address ? 'ubicacion-ficha__place' : 'ubicacion-ficha__muted'}>
-                  {row.address ?? 'Todavía no tiene dirección. Pulsa «Editar datos y forma»: se toma del mapa y la guardas.'}</p>
-                {row.place && (
+                {row.address || lugar ? (
                   <dl className="ubicacion-ficha__details">
-                    <div><dt>Departamento</dt><dd>{row.place.departamento ?? 'Sin registrar'}</dd></div>
-                    <div><dt>Provincia</dt><dd>{row.place.provincia ?? 'Sin registrar'}</dd></div>
-                    <div><dt>Distrito</dt><dd>{row.place.distrito ?? 'Sin registrar'}</dd></div>
+                    {([['Departamento', lugar?.departamento], ['Provincia', lugar?.provincia], ['Distrito', lugar?.distrito]] as const).map(([label, text]) => (
+                      <div key={label}><dt>{label}</dt><dd className={text ? undefined : 'ubicacion-ficha__missing'}>{text ?? 'Sin registrar'}</dd></div>
+                    ))}
+                    <div className="ubicacion-ficha__address"><dt>Dirección</dt><dd>{row.address ?? 'Sin registrar'}</dd></div>
                   </dl>
+                ) : (
+                  <p className="ubicacion-ficha__muted">Todavía no tiene dirección. Pulsa «Editar datos y forma»: se toma del mapa y la guardas.</p>
                 )}
               </section>
             )}
-            {row.kind === 'cliente' && <CustomerAddress customerId={row.clienteId ?? null} />}
             <h3>Detalles de ubicación</h3>
             <dl className="ubicacion-ficha__details">
               <div><dt>Tipo</dt><dd>{KIND_LABEL[row.kind]}</dd></div>

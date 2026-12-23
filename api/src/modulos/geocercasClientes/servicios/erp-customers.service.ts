@@ -4,6 +4,7 @@ import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import { erpClassification, type CustomerClassification } from '../../estilosMapa/utilidades/map-styles';
 import { direccionesQuery, elegirDirecciones, type DireccionCliente, type FilaDireccion } from '../utilidades/direccion-cliente';
+import { limpiarUbigeos, ubigeosQuery, type Ubigeo } from '../utilidades/ubigeos';
 import { customerCondition, customersByIdQuery, customerSearchQuery, customerStatesQuery } from '../utilidades/erp-customers.query';
 
 export interface ErpCustomer {
@@ -20,6 +21,8 @@ const LOOKUP_TIMEOUT_MS = 4_000;
 const FRESH_MS = 10 * 60_000;
 /** Si el ERP no responde, no se vuelve a esperar en cada consulta de la web o de un celular. */
 const RETRY_MS = 60_000;
+/** El catálogo de distritos casi no cambia. */
+const UBIGEOS_MS = 24 * 60 * 60_000;
 const YEAR_MS = 365 * 86_400_000;
 
 /** Clientes del maestro de analíticas del ERP, en vivo y solo lectura. */
@@ -28,6 +31,7 @@ export class ErpCustomersService {
   private readonly logger = new Logger(ErpCustomersService.name);
   private readonly known = new Map<number, { customer: ErpCustomer | null; until: number }>();
   private retryAt = 0;
+  private lugares: { lista: Ubigeo[]; until: number } | null = null;
 
   constructor(private readonly database: DatabaseService) {}
 
@@ -70,6 +74,19 @@ export class ErpCustomersService {
   async direcciones(id: number): Promise<DireccionCliente[]> {
     const { recordset } = await sqlRequest(await this.database.pool, LOOKUP_TIMEOUT_MS).query<FilaDireccion>(direccionesQuery(id));
     return elegirDirecciones(recordset);
+  }
+
+  /** Distritos del Perú para elegir. Si el ERP no responde, vale la última lista leída. */
+  async ubigeos(): Promise<Ubigeo[]> {
+    if (this.lugares && this.lugares.until > Date.now()) return this.lugares.lista;
+    try {
+      const { recordset } = await sqlRequest(await this.database.pool, SEARCH_TIMEOUT_MS).query<Ubigeo>(ubigeosQuery());
+      this.lugares = { lista: limpiarUbigeos(recordset), until: Date.now() + UBIGEOS_MS };
+    } catch (error) {
+      if (!this.lugares) throw error;
+      this.logger.warn(`No se actualizó el catálogo de distritos: ${message(error)}`);
+    }
+    return this.lugares.lista;
   }
 
   /** Cambió en el ERP: la siguiente consulta lo vuelve a leer. */

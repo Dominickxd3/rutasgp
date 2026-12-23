@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import { normalizeFleet } from '../utilidades/fleet.mapper';
+import { sirveSinEsperar } from '../utilidades/respuesta-inmediata';
 import { ProviderEvidenceService } from './provider-evidence.service';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import {
@@ -58,13 +59,15 @@ export class FleetService {
       return this.cache.snapshot;
     }
 
-    if (this.inFlight) {
-      return this.inFlight;
-    }
-
-    this.inFlight = this.refresh().finally(() => {
+    this.inFlight ??= this.refresh().finally(() => {
       this.inFlight = null;
     });
+
+    // refresh() nunca falla si hay copia: devuelve la última, marcada como atrasada
+    if (this.cache && !forceRefresh
+      && sirveSinEsperar({ fetchedAt: this.cache.fetchedAt, stale: this.cache.snapshot.stale }, now)) {
+      return this.cache.snapshot;
+    }
 
     return this.inFlight;
   }
@@ -146,20 +149,19 @@ export class FleetService {
         battery: number | null;
         gpsDate: Date;
       }>(`
-        WITH latest AS (
-          SELECT p.*, ROW_NUMBER() OVER (
-            PARTITION BY p.id_vehiculo
-            ORDER BY p.fecha_gps_utc DESC, p.id_posicion DESC
-          ) AS rn
-          FROM dbo.GPS_Posiciones p
-        )
+        -- La última de cada camión por su índice: numerar todas las posiciones tardaba más de 2 s
         SELECT v.id_unidad_proveedor AS providerId, v.placa AS plate,
                p.latitud AS latitude, p.longitud AS longitude,
                p.velocidad_kmh AS speed, p.estado_motor AS engine,
                p.orientacion AS heading, p.kilometraje AS mileage,
                p.bateria AS battery, p.fecha_gps_utc AS gpsDate
         FROM dbo.Vehiculos v
-        JOIN latest p ON p.id_vehiculo = v.id_vehiculo AND p.rn = 1
+        CROSS APPLY (
+          SELECT TOP (1) x.latitud, x.longitud, x.velocidad_kmh, x.estado_motor, x.orientacion,
+                 x.kilometraje, x.bateria, x.fecha_gps_utc
+          FROM dbo.GPS_Posiciones x WHERE x.id_vehiculo = v.id_vehiculo
+          ORDER BY x.fecha_gps_utc DESC, x.id_posicion DESC
+        ) p
         WHERE v.activo = 1
           -- Los celulares GPSCamiones (800.000.000 en adelante) no son camiones:
           -- se muestran con su propio ícono en la capa de celulares.

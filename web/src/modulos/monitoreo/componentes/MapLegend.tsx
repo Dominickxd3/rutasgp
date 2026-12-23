@@ -10,7 +10,8 @@ interface Props {
 
 /** Única leyenda del mapa, compacta y plegable (abajo a la izquierda). */
 export function MapLegend({ title, children }: Props) {
-  const [collapsed, setCollapsed] = useState(false);
+  // En celular empieza plegada para dejar ver el mapa
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 900px)').matches);
   return (
     <section className={`map-legend-box${collapsed ? ' is-collapsed' : ''}`} aria-label={`Leyenda: ${title}`}>
       <button type="button" className="map-legend-box__head" aria-expanded={!collapsed} onClick={() => setCollapsed((v) => !v)}>

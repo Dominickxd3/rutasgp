@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { formatClock, formatMoment } from '../../celulares/utilidades/device-format';
 import { checklistPdfUrl, checklistPhotoUrl, fetchChecklist, type ChecklistControl, type ChecklistDetail, type ChecklistSummary } from '../servicios/checklist.service';
+import { ChecklistPhoto } from './ChecklistPhoto';
 import { DialogHead } from './DialogHead';
 import { PhotoViewer } from './PhotoViewer';
 import { answerLabel, bySection, failuresFirst, formatDate, isFailure, todayInLima } from '../utilidades/checklist-format';
@@ -40,11 +41,13 @@ export function ChecklistDialog({ summary, onClose }: Props) {
   const failures = failuresFirst(detail?.controls ?? []);
   const outcome = result(failures);
   const photos = (detail?.controls ?? []).flatMap((control) => control.photos.filter((item) => item.received)
-    .map((item) => ({ id: item.id, url: checklistPhotoUrl(summary.id, item.id), control: control.name })));
+    .map((item) => ({ id: item.id, url: checklistPhotoUrl(summary.id, item.id),
+      question: control.position, control: control.name, criterion: control.criterion, answer: answerLabel[control.answer], failed: isFailure(control) })));
   return (
     <>
     {/* Esc la cierra el navegador; el clic fuera no la cierra, a propósito */}
-    <dialog ref={dialog} className="accesos__dialog checklist__dialog" aria-labelledby="checklist-detalle" onClose={onClose}>
+    {/* Mientras se ven las preguntas la inspección se oculta; al cerrarlas vuelve donde estaba */}
+    <dialog ref={dialog} className={`accesos__dialog checklist__dialog ${photo ? 'is-behind' : ''}`} aria-labelledby="checklist-detalle" onClose={onClose}>
       <div className="accesos__panel">
         <DialogHead id="checklist-detalle" plate={summary.plate} onClose={onClose}
           subtitle={`Inspección del ${formatDate(summary.date)}${detail?.departure ? ` · Salida prevista ${detail.departure}` : ''}`} />
@@ -119,7 +122,7 @@ export function ChecklistDialog({ summary, onClose }: Props) {
       </div>
     </dialog>
     {/* Fuera del <dialog>: React propaga onClose hacia arriba y cerraría también el checklist */}
-    {photo && <PhotoViewer photos={photos} current={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />}
+    {photo && <PhotoViewer photos={photos} questions={detail?.controls.length ?? 0} current={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />}
     </>
   );
 }
@@ -152,7 +155,7 @@ function Gallery({ id, control, onOpen }: { id: string; control: ChecklistContro
     <div className="checklist__gallery">
       {control.photos.filter((photo) => photo.received).map((photo, index) => (
         <button key={photo.id} type="button" aria-haspopup="dialog" onClick={() => onOpen(photo.id)}>
-          <img src={checklistPhotoUrl(id, photo.id)} loading="lazy" alt={`Ampliar foto ${index + 1} de ${control.name}`} />
+          <ChecklistPhoto small url={checklistPhotoUrl(id, photo.id)} alt={`Ampliar foto ${index + 1} de ${control.name}`} />
         </button>
       ))}
       {waiting > 0 && <small>{waiting === 1 ? '1 foto aún no llega' : `${waiting} fotos aún no llegan`} del celular</small>}

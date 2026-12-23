@@ -24,8 +24,12 @@ export function useFleet(
 
   const controllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
+  const busyRef = useRef(false);
 
   const load = useCallback(async (force = false): Promise<void> => {
+    // Con una red lenta, cancelar la consulta en curso cada 5 s dejaba la pantalla sin datos
+    if (busyRef.current && !force) return;
+    busyRef.current = true;
     controllerRef.current?.abort();
 
     const controller = new AbortController();
@@ -57,6 +61,7 @@ export function useFleet(
       );
     } finally {
       if (requestId === requestIdRef.current) {
+        busyRef.current = false;
         setIsRefreshing(false);
         setHasLoaded(true);
       }
@@ -84,6 +89,7 @@ export function useFleet(
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       controllerRef.current?.abort();
+      busyRef.current = false;
     };
   }, [load, pollIntervalMs]);
 

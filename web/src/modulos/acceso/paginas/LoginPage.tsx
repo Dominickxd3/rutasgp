@@ -57,7 +57,7 @@ export function LoginPage() {
     <main className="login-page">
       <section className="login-side">
         <div className="login-brand">
-          <img src="/logo_gp_icono.png" alt="" width={48} height={48} />
+          <img src="/logo_gp_240.png" alt="" width={48} height={48} />
           <span>Grupo<strong>Pecuario</strong></span>
         </div>
 

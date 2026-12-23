@@ -53,7 +53,7 @@ $accent-soft: #efefef;
 
 .dispatch-eyebrow { margin: 0; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: $muted; }
 .dispatch-updated { margin: .15rem 0 0; font-size: .72rem; color: $muted; }
-.dispatch-date { flex-shrink: 0; width: 10rem; }
+.dispatch-date { flex-shrink: 0; width: 10rem; input { width: 100%; min-width: 0; } }
 .dispatch-head__actions { display: flex; align-items: flex-end; gap: .5rem; flex-shrink: 0; }
 .dispatch-mapbtn { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 // En móvil la barra superior ya tiene el botón Mapa

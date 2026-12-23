@@ -52,6 +52,12 @@ export class ClientGeofencesController {
     return this.erp.direcciones(parseCustomerId(id));
   }
 
+  @Get('ubigeos')
+  @ApiOperation({ summary: 'Departamentos, provincias y distritos del catálogo del ERP (solo lectura)' })
+  ubigeos() {
+    return this.erp.ubigeos();
+  }
+
   @Post('import')
   @ApiOperation({ summary: 'Importar ubicaciones en bloque (todas o ninguna)' })
   async importMany(@Body() body: unknown, @Headers('x-usuario') user?: string, @Headers('x-pestana') tab?: string) {

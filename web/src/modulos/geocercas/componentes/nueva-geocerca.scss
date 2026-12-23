@@ -280,8 +280,9 @@ $red: #dc2626;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
-  > :last-child { grid-column: 1 / -1; }
-  input { min-width: 0; width: 100%; }
+  // El distrito y la nota ocupan todo el ancho
+  > :nth-child(n + 3) { grid-column: 1 / -1; }
+  input, .p-dropdown { min-width: 0; width: 100%; }
 }
 
 .ubicacion-editor .geo-nearby {

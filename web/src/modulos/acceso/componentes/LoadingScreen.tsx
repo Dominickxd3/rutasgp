@@ -17,7 +17,7 @@ export function LoadingScreen({ visible, name = '' }: { visible: boolean; name?:
   if (!visible && !mounted) return null;
   return (
     <div role="status" className={`loading-screen ${visible ? '' : 'is-leaving'}`}>
-      <img src="/logo_gp_icono.png" alt="Grupo Pecuario" width={80} height={80} className="loading-screen__logo" />
+      <img src="/logo_gp_240.png" alt="Grupo Pecuario" width={80} height={80} className="loading-screen__logo" />
       <p className="loading-screen__title">Distribución de rutas</p>
       <p className="loading-screen__text">{name ? `Hola, ${name}. ` : ''}Preparando tu espacio…</p>
       <div className="loading-screen__track"><span /></div>

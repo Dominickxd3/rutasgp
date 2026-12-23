@@ -6,6 +6,7 @@ import { MonitoringMap } from '../modulos/monitoreo/componentes/MonitoringMap';
 import { createNavigation } from './configuracion/navigation.config';
 import { useSidebarLayout } from './hooks/useSidebarLayout';
 import { NotificationsPanel } from '../modulos/notificaciones/componentes/NotificationsPanel';
+import { closeNotifications } from '../modulos/notificaciones/hooks/fleet-notifications.store';
 import { useFleetAlerts } from '../modulos/notificaciones/hooks/useFleetAlerts';
 import { useSession } from '../modulos/acceso/contexto/SessionContext';
 import { useCambios, useConexionEnVivo } from '../compartido/tiempoReal/useCambios';
@@ -96,7 +97,7 @@ export function AppLayout() {
   return (
     <div className={`app-shell ${collapsed ? 'has-collapsed-sidebar' : ''}`}>
       {!isDesktop && <MobileNavigationBar panelOpen={panelOpen} onOpenMenu={() => setMobileOpen(true)}
-        onTogglePanel={() => setPanelOpen(value => !value)} />}
+        onTogglePanel={() => { closeNotifications(); setPanelOpen(value => !value); }} />}
       {/* Mobile scrim backdrop */}
       <button
         type="button"
@@ -123,7 +124,13 @@ export function AppLayout() {
           isDesktop ? () => setCollapsed((value) => !value) : undefined
         }
         onClose={isDesktop ? undefined : () => setMobileOpen(false)}
-        onNavigate={() => setMobileOpen(false)}
+        onNavigate={() => {
+          setMobileOpen(false);
+          if (isDesktop) return;
+          // En celular los avisos tapan toda la pantalla: se cierran y se ve la opción tocada
+          closeNotifications();
+          setPanelOpen(true);
+        }}
       />
 
       <main className="app-main">

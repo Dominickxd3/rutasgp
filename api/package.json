@@ -20,7 +20,8 @@
     "msnodesqlv8": "^6.2.1",
     "mssql": "^12.7.13",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.10",

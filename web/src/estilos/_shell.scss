@@ -5,6 +5,8 @@
   --sidebar-width: #{$sidebar-width};
   --sidebar-collapsed-width: #{$sidebar-collapsed-width};
   --content-panel-width: #{$content-panel-width};
+  // Barra superior del celular, con el espacio de la cámara cuando la app está instalada
+  --mobile-bar-height: calc(52px + env(safe-area-inset-top));
 }
 
 * {
@@ -41,6 +43,8 @@ input {
   display: flex;
   flex-direction: row;
   height: 100vh;
+  // Alto visible de verdad: 100vh incluye lo que tapa la barra del navegador del celular
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   background: #ffffff;

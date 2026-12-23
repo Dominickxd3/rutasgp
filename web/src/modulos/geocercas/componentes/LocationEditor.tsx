@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 
 import { askConfirmation } from '../../../compartido/alertas/alerts.store';
@@ -7,20 +7,20 @@ import { CATEGORY_ICON, type MapStyles } from '../configuracion/map-styles.confi
 import type { ErpCustomer } from '../servicios/client-geofences.service';
 import type { GeofenceAppearance, GeofenceShape, PlaceCustomer } from '../tipos/geofence.types';
 import { useNearbyAddress } from '../hooks/useNearbyAddress';
+import { useUbigeos } from '../hooks/useUbigeos';
 import type { LocationRow } from '../tipos/location.types';
 import { clasificacionComun } from '../utilidades/clientes-lugar';
+import { completarLugar } from '../utilidades/ubigeo';
 import { findOverlaps, findRegistered } from '../utilidades/geofence-overlap';
 import type { PlacePin } from '../tipos/locations-map.types';
 import type { PlaceResult } from '../servicios/place-search.service';
 import type { ShapeMode } from '../utilidades/shape-mode';
 import { LocationStyleFields } from './LocationStyleFields';
+import { LugarFields } from './LugarFields';
 import { customerOption, PlaceCustomers, useCustomerSearch } from './PlaceCustomers';
 import { PlaceSearch } from './PlaceSearch';
 import { ShapeTools, shapeHelp } from './ShapeTools';
 import './nueva-geocerca.scss';
-
-const LUGAR = [['departamento', 'Departamento'], ['provincia', 'Provincia'], ['distrito', 'Distrito']] as const;
-const SIN_LUGAR = { departamento: null, provincia: null, distrito: null };
 
 interface Props {
   /** null = nueva ubicación. */
@@ -98,10 +98,28 @@ export function LocationEditor({
   const repeated = (!row || isNew) && registered.some((item) => item.sameClient && item.samePlace);
   const overlaps = row ? findOverlaps(row, rows).filter((other) => !registered.some(({ location }) => location.id === other.id)) : [];
   const update = (change: Partial<GeofenceAppearance>) => setValue((current) => ({ ...current, ...change }));
-  const nearby = useNearbyAddress(row?.geometry ?? null, withAddress && !isSede && !value.address, (found, automatic) =>
-    // Si mientras tanto se escribió una dirección, se respeta
-    setValue((current) => (automatic && current.address ? current
-      : { ...current, address: found.address, ...(withPlace ? { place: found.lugar } : {}) })));
+  const ubigeos = useUbigeos();
+  /** Lo eligió la persona: ya no se cambia solo. */
+  const lugarElegido = useRef(false);
+  /** Lugar que corresponde a una dirección; sin el script 041 no hay dónde guardarlo. */
+  const lugarDe = (address: string | null, lugar: GeofenceAppearance['place']): Partial<GeofenceAppearance> =>
+    (withPlace ? { place: completarLugar(lugar, address, ubigeos.lista) } : {});
+  // Ya tenía dirección pero no distrito: primero se saca de su propio texto, sin consultar a Google
+  const lugar = value.place?.distrito || lugarElegido.current ? value.place ?? null
+    : completarLugar(value.place, value.address, ubigeos.lista);
+  const faltaLugar = withPlace && ubigeos.ready && !lugarElegido.current && !lugar?.distrito;
+  const nearby = useNearbyAddress(row?.geometry ?? null, withAddress && !isSede && (!value.address || faltaLugar), (found, automatic) =>
+    setValue((current) => {
+      // Si mientras tanto se escribió una dirección, se respeta; solo se completa el lugar
+      if (automatic && current.address) {
+        return lugarElegido.current || current.place?.distrito ? current : { ...current, ...lugarDe(null, found.lugar) };
+      }
+      lugarElegido.current = false;
+      return { ...current, address: found.address, ...lugarDe(found.address, found.lugar) };
+    }));
+  useEffect(() => {
+    if (withPlace && !isSede && lugar?.distrito && !value.place?.distrito) setValue((current) => ({ ...current, place: lugar }));
+  }, [withPlace, isSede, lugar, value.place]);
   // Nada se guarda solo: hay cambios pendientes si se movió la forma o se tocó algún dato
   const dirty = geometryDirty || isNew || JSON.stringify(value) !== JSON.stringify(initial);
   const back = async () => {
@@ -146,7 +164,11 @@ export function LocationEditor({
           onGoToPlace={(place) => {
             // La dirección no es el cliente: solo sirve de nombre para una zona
             if (!isClient && !value.name.trim()) update({ name: place.name.slice(0, 120) });
-            if (withAddress && !isSede) update({ address: (place.address || place.name).slice(0, 250), ...(withPlace ? { place: place.lugar } : {}) });
+            if (withAddress && !isSede) {
+              const address = (place.address || place.name).slice(0, 250);
+              lugarElegido.current = false;
+              update({ address, ...lugarDe(address, place.lugar) });
+            }
             onGoToPlace(place);
           }} />
         {place && (
@@ -238,7 +260,12 @@ export function LocationEditor({
           <label htmlFor="editor-direccion">Dirección</label>
           <input id="editor-direccion" value={value.address ?? ''} maxLength={250} disabled={placing !== null}
             placeholder="Ej. Jr. Los Pinos 123, San Juan de Lurigancho, Lima"
-            onChange={(event) => update({ address: event.target.value || null })} />
+            onChange={(event) => update({ address: event.target.value || null })}
+            onBlur={() => {
+              // Se corrigió el distrito en el texto: los tres campos lo siguen, salvo que se hayan elegido a mano
+              const escrito = lugarElegido.current ? null : completarLugar(null, value.address, ubigeos.lista);
+              if (withPlace && escrito && escrito.distrito !== value.place?.distrito) update({ place: escrito });
+            }} />
           {row && (
             <button type="button" className="geo-nearby" onClick={nearby.take} disabled={placing !== null || nearby.status === 'loading'}>
               <i className="pi pi-map-marker" aria-hidden="true" /> {nearby.status === 'loading' ? 'Buscando la dirección…' : 'Tomar la dirección del mapa'}
@@ -250,15 +277,9 @@ export function LocationEditor({
         </div>
       )}
 
-      {withPlace && !isSede && (
-        <div className="geo-lugar">
-          {LUGAR.map(([key, label]) => (
-            <label key={key} className="ubicacion-editor__field" htmlFor={`editor-${key}`}>{label}
-              <input id={`editor-${key}`} value={value.place?.[key] ?? ''} maxLength={60} disabled={placing !== null}
-                onChange={(event) => update({ place: { ...SIN_LUGAR, ...value.place, [key]: event.target.value || null } })} />
-            </label>
-          ))}
-        </div>
+      {withAddress && !isSede && (
+        <LugarFields value={lugar} lista={ubigeos.lista} disabled={placing !== null} readOnly={!withPlace}
+          onChange={(place) => { lugarElegido.current = true; update({ place }); }} />
       )}
 
       {isClient && value.clienteId && (shared || several) && (

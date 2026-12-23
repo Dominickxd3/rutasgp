@@ -94,7 +94,10 @@ function OpenPanel() {
       </div>
       <div className="notifications-panel__day">
         <label>Fecha
-          <input type="date" value={day} max={today} onChange={(event) => pickDay(event.target.value)} />
+          {/* iPhone deja en blanco una fecha sin elegir: el texto lo pone la hoja de estilos */}
+          <span className={`notifications-panel__date ${day ? '' : 'is-empty'}`}>
+            <input type="date" value={day} max={today} onChange={(event) => pickDay(event.target.value)} />
+          </span>
         </label>
         {day && <button type="button" onClick={() => pickDay('')}>Ver lo reciente</button>}
       </div>

@@ -1,29 +1,29 @@
 # Graph Report - distribucion_rutas  (2026-12-23)
 
 ## Corpus Check
-- 1001 files · ~360,221 words
+- 1013 files · ~363,285 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 88 file(s) not represented in the graph (top: .scss 67, (none) 10, .example 4)
+- Unclassified: 89 file(s) not represented in the graph (top: .scss 67, (none) 10, .example 4)
 
 ## Summary
-- 6438 nodes · 16888 edges · 239 communities (187 shown, 52 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 425 edges (avg confidence: 0.85)
+- 6485 nodes · 17033 edges · 232 communities (187 shown, 45 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 427 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ac8d4cc8`
+- Built from commit: `539fc845`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - distribucion_rutas/web/src/features/flota/services/fleet.service.ts
-- trip-consolidation.service.ts
+- mobile-tracking.service.ts
 - access-format.ts
 - distribucion_rutas/web/src/features/pedidos/pages/OrdersPage.tsx
-- ref_primereact
-- OsrmService
-- ref_nestjs_common
-- api/src/trips/trips.service.ts
+- paginas/OrdersPage.tsx
+- distribucion_rutas/api/src/history/history.service.ts
+- paginas/GeofencesPage.tsx
+- api/src/mobile-device/mobile-device.module.ts
 - MapUsageService
 - distribucion_rutas/web/src/features/monitoreo/map/useFleetMap.ts
 - mapa/useFleetMap.ts
@@ -40,7 +40,7 @@
 - api/src/client-geofences/client-geofences.validation.ts
 - distribucion_rutas/web/src/features/historial/types/history.types.ts
 - web/src/context/AppStateContext.tsx
-- AccountDeviceLinksController
+- ref_nestjs_config
 - api/package.json
 - componentes/PhoneRoutesList.tsx
 - map-styles.ts
@@ -50,7 +50,7 @@
 - distribucion_rutas/web/src/layout/components/AppSidebar.tsx
 - web/package.json
 - web/src/features/monitoreo/map/useFleetMap.ts
-- api/src/app.module.ts
+- ref_nestjs_common
 - UnitLayer
 - distribucion_rutas/api/src/geofences/geofences.service.ts
 - distribucion_rutas/web/src/context/AppStateContext.tsx
@@ -58,16 +58,16 @@
 - api/src/fleet/fleet.service.ts
 - ClientGeofencesController
 - distribucion_rutas/api/src/collection/gps-collector.service.ts
-- api/src/orders/order-links.controller.ts
+- api/src/orders/shipment.service.ts
 - distribucion_rutas/web/src/features/celulares/services/mobile-devices.service.ts
-- api/src/orders/orders.module.ts
-- ref_react_router_dom
+- OrdersController
+- plantilla/AppLayout.tsx
 - ClientGeofencesService
-- api/src/orders/order-links.service.ts
-- servicios/mobile-google-accounts.service.ts
-- api/src/mobile-device/track-comparison.ts
-- TripsController
-- api/src/mobile/mobile-position.service.ts
+- web/src/App.tsx
+- MobileGoogleAccountsController
+- LocationEditor.tsx
+- api/src/trips/trips.service.ts
+- distribucion_rutas/web/src/context/AppStateContext.tsx
 - compilerOptions
 - distribucion_rutas/api/src/mobile/mobile-position.service.ts
 - compilerOptions
@@ -75,103 +75,103 @@
 - componentes/FleetPanel.tsx
 - scripts
 - useAppState
-- api/src/mobile-auth/mobile-auth.service.ts
+- MobileDeviceController
 - servicios/mobile-position.service.ts
 - distribucion_rutas/api/src/app.module.ts
-- web/src/features/monitoreo/map/fleet.utils.ts
-- .getUnits
 - web/src/features/flota/services/fleet.service.ts
+- api/src/orders/orders.module.ts
+- plant-geofences.service.ts
 - web/src/features/recorridos/hooks/useDailyTrips.ts
-- paginas/GeofencesPage.tsx
-- DatabaseService
-- web/src/features/monitoreo/map/geofence.layers.ts
-- MobileAuthService
+- servicios/mobile-devices.service.ts
+- phone-companion.ts
+- web/src/features/pedidos/types/shipment.types.ts
+- clientIp
 - MobileDeviceController
 - web/src/features/asignacion-pedidos/pages/OrderAssignmentPage.tsx
-- paginas/OrderAssignmentPage.tsx
-- distribucion_rutas/api/src/database/database.service.ts
+- locations.utils.ts
+- distribucion_rutas/api/src/orders/order-links.service.ts
 - PredictionService
 - distribucion_rutas/web/src/features/recorridos/hooks/useDailyTrips.ts
-- map-layers.ts
-- GeofencesController
-- api/src/orders/orders-live.service.ts
+- componentes/MonitoringMap.tsx
+- controladores/geofences.controller.ts
+- access-accounts.store.ts
 - ref_mssql
 - truck-day.utils.ts
-- .confirm
-- modulos/flota/hooks/useFleet.ts
-- TripsService
+- PlantPresence
+- validaciones/client-geofences.validation.ts
+- servicios/shipment.service.ts
 - CambiosService
 - .getPositions
-- google-map-instance.ts
+- GeofenceMapLabel
 - ChecklistDialog.tsx
 - compilerOptions
-- geocercasClientes/servicios/client-geofences.service.ts
+- device-status.ts
 - ref_node_test
 - compilerOptions
 - ref_node_path
-- checklist.module.ts
+- autenticacion/mobile-token.ts
 - LatLng
 - web/src/modulos/geocercas/tipos/geofence.types.ts
 - trip-playback.ts
 - api/src/mobile-device/mobile-device.validation.ts
-- web/src/App.tsx
-- DeviceDetail.tsx
+- phone-coverage.service.ts
+- DeviceDialogs.tsx
 - distribucion_rutas/web/src/App.tsx
-- distribucion_rutas/api/src/orders/order-links.service.ts
-- api/src/collection/gps-collector.service.ts
+- controladores/orders.controller.ts
+- DatabaseService
 - SessionContext.tsx
 - api/src/mobile-device/mobile-device.controller.ts
 - OsrmService
-- mobile-tracking.service.ts
-- DatabaseService
+- controladores/mobile-device.controller.ts
+- api/src/mobile/mobile-position.service.ts
 - apiFetch
-- api/src/orders/shipment.mapper.ts
-- MobileGoogleAccountsController
+- mapa/map.types.ts
+- mobile-auth/mobile-google-accounts.service.ts
 - utilidades/track-comparison.ts
 - web/src/features/pedidos/pages/OrdersPage.tsx
-- MobileDeviceController
-- consulta.service.ts
+- DatabaseService
+- distribucion_rutas/api/src/mobile-device/mobile-device.validation.ts
 - distribucion_rutas/api/src/trips/trips.service.ts
 - trip-playback.ts
-- distribucion_rutas/api/src/orders/orders-live.service.ts
-- contexto/AppStateContext.tsx
-- api/src/geofences/geofences.module.ts
-- ref_nestjs_swagger
-- AccessMap.tsx
-- MobileDeviceController
-- validaciones/client-geofences.validation.ts
-- zone-visits.ts
-- PlantPresence
-- ref_node_assert
-- carpeta.ts
-- FleetUnit
 - web/src/features/pedidos/services/order-links.service.ts
-- .google
+- contexto/AppStateContext.tsx
+- ref_node_fs
+- servicios/mobile-deliveries.service.ts
+- AccessMap.tsx
+- OrderLinksService
+- geocercasClientes/servicios/client-geofences.service.ts
+- AccountDeviceLinkService
+- api/src/mobile-device/track-comparison.ts
+- accesoMovil/mobile-auth.module.ts
+- CarpetaService
+- OrderLinksService
+- plantilla/hooks/useUserProfile.ts
+- GeofencesService
 - web/src/features/sede/services/client-geofences.service.ts
-- api/src/mobile-auth/mobile-auth.module.ts
+- paginas/OrderAssignmentPage.tsx
 - LoginPage.tsx
-- DispatchController
-- ref_react
+- TripsController
+- map-styles.config.ts
 - distribucion_rutas/web/src/features/monitoreo/map/geofence.layers.ts
 - web-access.service.ts
-- distribucion_rutas/api/src/orders/shipment.mapper.ts
-- phone-companion.ts
-- sqlRequest
+- TripsController
+- ref_node_assert
+- servicios/orders-live.service.ts
 - ClientOrdersDialog.tsx
-- google-map-instance.ts
-- plantilla/AppLayout.tsx
-- componentes/MonitoringMap.tsx
-- useCambios.ts
-- device-status.ts
-- api/src/mobile-device/mobile-device.service.ts
-- PlantGeofenceAdminService
-- distribucion_rutas/web/src/features/sede/services/client-geofences.service.ts
-- paginas/GeofencesPage.tsx
-- NotificationsService
+- google-history.ts
+- api/src/modulos/pedidos/servicios/order-links.service.ts
 - web/src/modulos/pedidos/tipos/shipment.types.ts
+- useCambios.ts
+- TripsController
+- api/src/mobile-device/mobile-device.service.ts
+- sqlRequest
+- distribucion_rutas/web/src/features/sede/services/client-geofences.service.ts
+- .esperar
+- NotificationsService
+- api/src/mobile-auth/mobile-auth.service.ts
 - Distribución de rutas: reglas del proyecto
-- paginas/MobileDevicesPage.tsx
-- google-loader.ts
+- web/src/modulos/pedidos/servicios/order-links.service.ts
+- useMapProvider.ts
 - Diseño de pantallas — Distribución de rutas
 - MobileTrackingService
 - api/nest-cli.json
@@ -179,64 +179,54 @@
 - Certificado de distribucionrutas.duckdns.org
 - distribucion_rutas/api/nest-cli.json
 - web/src/layout/hooks/useUserProfile.ts
-- web/src/features/pedidos/types/shipment.types.ts
+- HistoryController
 - Servicio de Distribucion Rutas
 - distribucion_rutas/scripts/verify.mjs
 - scripts/verify.mjs
-- GeofenceDetectionService
-- TripsController
+- api/src/collection/gps-collector.service.ts
+- api/src/orders/orders-live.service.ts
 - PlantMovementsList.tsx
 - distribucion_rutas/web/vite.config.ts
 - distribucion_rutas/web/src/vite-env.d.ts
 - web/src/vite-env.d.ts
 - alerts.store.ts
-- phone-coverage.service.ts
+- tipos/mobile-device.types.ts
 - rutas-aprendizaje-automatico
-- Pdf
-- distribucion_rutas/web/src/features/pedidos/types/shipment.types.ts
-- .logout
-- OsrmService
-- web/src/features/pedidos/hooks/useLocalOrders.ts
-- api/src/mobile-device/mobile-device.module.ts
-- FotoPerfilController
-- CarpetaService
-- carpeta.service.test.ts
-- SupervisionController
-- InspeccionesService
-- distribucion_rutas/web/src/features/pedidos/services/order-links.service.ts
-- web/src/modulos/pedidos/servicios/order-links.service.ts
-- SupervisionService
+- pdfInspeccion
+- distribucion_rutas/api/src/collection/gps-collector.service.ts
 - MobileDeviceService
-- erp-customers.query.ts
-- geofence-overlap.ts
+- .getUnits
+- HistoryPrewarmService
+- FotoPerfilController
+- DispatchController
+- TripsService
+- SupervisionController
+- inspeccion.ts
 - OsrmService
-- MobileGoogleAccountsController
+- TripsService
+- MobileEventsService
+- modulos/pedidos/hooks/useLocalOrders.ts
+- erp-customers.service.ts
+- LocationEditor
+- OsrmService
+- mapa/mobile.layers.ts
 - .recibirFoto
 - ConsultaController
-- .login
-- WebAccessService
-- TripConsolidationService
-- AccessAuditController
-- web-access.service.test.ts
-- servicios/mobile-devices.service.ts
-- device-format.ts
-- history-prewarm.service.ts
-- inspeccion.ts
+- servicios/mobile-auth.service.ts
+- distribucion_rutas/web/src/main.tsx
+- FleetSnapshot
+- AccessAuditService
+- leerPestana
+- api/src/geofences/geofences.service.ts
+- ref_react
+- PresenciaService
+- cambios.service.test.ts
 - crearVigia
 - DeviceDiagnostics.tsx
-- FotoPerfilService
-- EstadoErpService
-- spread-markers.ts
-- useTruckSelection.ts
-- shiftMinutes
-- SesionCelular
-- geofence-geometry.ts
-- utilidades/trip-consolidation.ts
-- ApiKeyGuard
-- web/src/features/flota/services/fleet.service.ts
-- PhotoViewer
-- ConsultaPrueba
-- limpiarJpeg
+- web/src/modulos/flota/servicios/fleet.service.ts
+- accesoWeb/servicios/foto-perfil.service.ts
+- parseMobileDiagnostics
+- TiempoRealModule
 - web/src/shared/components/ModulePlaceholder.tsx
 
 ## God Nodes (most connected - your core abstractions)
@@ -246,103 +236,103 @@
 4. `LatLng` - 41 edges
 5. `DatabaseService` - 40 edges
 6. `Geofence` - 35 edges
-7. `MonitoringMap()` - 33 edges
-8. `FleetUnit` - 33 edges
+7. `FleetUnit` - 33 edges
+8. `MonitoringMap()` - 33 edges
 9. `useAppState()` - 32 edges
-10. `apiFetch()` - 28 edges
+10. `sqlRequest()` - 29 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `meters()` --calls--> `gpsDistanceMeters()`  [EXTRACTED]
-  api/src/modulos/ajusteVial/servicios/osrm.service.ts → api/src/comun/gps/stop-detection.ts
 - `toReal()` --calls--> `shiftMinutes()`  [EXTRACTED]
   api/src/modulos/historial/servicios/history.service.ts → api/src/comun/gps/clock-offset.ts
-- `back()` --calls--> `askConfirmation()`  [EXTRACTED]
-  web/src/modulos/geocercas/componentes/LocationEditor.tsx → web/src/compartido/alertas/alerts.store.ts
-- `openRegistered()` --calls--> `askConfirmation()`  [EXTRACTED]
-  web/src/modulos/geocercas/componentes/LocationEditor.tsx → web/src/compartido/alertas/alerts.store.ts
-- `useFleetFilters()` --calls--> `getUnitStatus()`  [EXTRACTED]
-  web/src/modulos/flota/hooks/useFleetFilters.ts → web/src/modulos/flota/utilidades/unit-status.utils.ts
+- `meters()` --calls--> `gpsDistanceMeters()`  [EXTRACTED]
+  api/src/modulos/ajusteVial/servicios/osrm.service.ts → api/src/comun/gps/stop-detection.ts
+- `KpisModalProps` --references--> `FleetSnapshot`  [EXTRACTED]
+  distribucion_rutas/web/src/layout/components/KpisModal.tsx → distribucion_rutas/web/src/features/flota/types/fleet.types.ts
+- `ClientGeofenceDto` --references--> `Geofence`  [EXTRACTED]
+  distribucion_rutas/web/src/features/sede/services/client-geofences.service.ts → distribucion_rutas/web/src/features/sede/types/geofence.types.ts
+- `PolygonGeofence` --references--> `LatLng`  [EXTRACTED]
+  distribucion_rutas/web/src/features/sede/types/geofence.types.ts → distribucion_rutas/web/src/lib/geo.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (239 total, 52 thin omitted)
+## Communities (232 total, 45 thin omitted)
 
 ### Community 0 - "distribucion_rutas/web/src/features/flota/services/fleet.service.ts"
 Cohesion: 0.15
-Nodes (15): UseFleetResult, API_BASE_URL, configuredApiKey, configuredBaseUrl, fetchFleet(), isFleetSnapshot(), readErrorMessage(), FleetFilter (+7 more)
+Nodes (16): useMediaQuery(), AppLayout(), AppHeader(), KpisModal(), KpisModalProps, MobileNavigationBar(), Props, createNavigation() (+8 more)
 
-### Community 1 - "trip-consolidation.service.ts"
-Cohesion: 0.13
-Nodes (22): detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType, StopLocationType (+14 more)
+### Community 1 - "mobile-tracking.service.ts"
+Cohesion: 0.10
+Nodes (28): DetectedGpsStop, detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType (+20 more)
 
 ### Community 2 - "access-format.ts"
 Cohesion: 0.07
-Nodes (60): useCambios(), AccessAccounts(), Permissions, Props, AccessAuditList(), filters, Props, AccessEventPanel() (+52 more)
+Nodes (63): useCambios(), AccessAccounts(), Permissions, Props, AccessAuditList(), filters, Props, AccessBasicMap() (+55 more)
 
 ### Community 3 - "distribucion_rutas/web/src/features/pedidos/pages/OrdersPage.tsx"
+Cohesion: 0.06
+Nodes (44): CustomerTypeTag(), labels, severity, LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES (+36 more)
+
+### Community 4 - "paginas/OrdersPage.tsx"
+Cohesion: 0.20
+Nodes (17): CustomerTypeTag(), LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES, POLLING_OPTIONS, OrdersPage() (+9 more)
+
+### Community 5 - "distribucion_rutas/api/src/history/history.service.ts"
 Cohesion: 0.13
-Nodes (22): CustomerTypeTag(), labels, severity, LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES (+14 more)
+Nodes (11): auditGps(), QualityPoint, HistoryAuditService, HistoryModule, HistoryService, PositionRow, MatchResponse, OsrmGeometry (+3 more)
 
-### Community 4 - "ref_primereact"
-Cohesion: 0.17
-Nodes (20): CustomerTypeTag(), labels, severity, LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES (+12 more)
+### Community 6 - "paginas/GeofencesPage.tsx"
+Cohesion: 0.06
+Nodes (53): ImportLocationsDialog(), close(), submit(), Props, LocationActivity(), Props, time(), AUDIT_LABEL (+45 more)
 
-### Community 5 - "OsrmService"
-Cohesion: 0.07
-Nodes (20): detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType, StopLocationType (+12 more)
-
-### Community 6 - "ref_nestjs_common"
-Cohesion: 0.05
-Nodes (37): DatabaseService, Row, VinculoCuenta, VinculoRow, AssignedVehicleRow, SIN_IDENTIDAD, ProviderEvidenceService, FleetUnit (+29 more)
-
-### Community 7 - "api/src/trips/trips.service.ts"
-Cohesion: 0.11
-Nodes (21): detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType, StopLocationType (+13 more)
+### Community 7 - "api/src/mobile-device/mobile-device.module.ts"
+Cohesion: 0.06
+Nodes (14): ClientGeofencesModule, CollectionModule, DatabaseModule, GeofencesModule, AccountDeviceLinkService, aVinculo(), faltaTabla(), VinculoCuenta (+6 more)
 
 ### Community 8 - "MapUsageService"
 Cohesion: 0.07
 Nodes (16): MapsController, parseCoordinate(), parseType(), MapsModule, GoogleSession, GoogleTilesService, setup(), MapProviderService (+8 more)
 
 ### Community 9 - "distribucion_rutas/web/src/features/monitoreo/map/useFleetMap.ts"
-Cohesion: 0.07
-Nodes (49): mapConfig, addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), buildPopupHtml(), vehicleKind(), addHistoryLayers() (+41 more)
+Cohesion: 0.08
+Nodes (43): mapConfig, addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), buildPopupHtml(), vehicleKind(), addHistoryLayers() (+35 more)
 
 ### Community 10 - "mapa/useFleetMap.ts"
-Cohesion: 0.07
-Nodes (55): addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), addDraftLayers(), addGeofenceLayers(), buildDraftCollection(), buildGeofenceCollection() (+47 more)
+Cohesion: 0.10
+Nodes (44): addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), addDraftLayers(), addGeofenceLayers(), buildDraftCollection(), buildGeofenceCollection() (+36 more)
 
 ### Community 11 - "api/src/history/history.service.ts"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (11): auditGps(), QualityPoint, HistoryAuditService, HistoryController, isoDate(), positiveInteger(), HistoryModule, MIN_HISTORY_WINDOW_MS (+3 more)
 
 ### Community 12 - "servicios/gps-collector.service.ts"
-Cohesion: 0.09
-Nodes (11): FleetController, CachedSnapshot, FleetService, ProviderFleetResult, FleetSnapshot, RawFleetUnit, isInsideRange(), mapUnit() (+3 more)
+Cohesion: 0.06
+Nodes (18): FleetController, FleetSnapshotDto, FleetUnitDto, CachedSnapshot, FleetService, ProviderFleetResult, ProviderEvidenceService, FleetSnapshot (+10 more)
 
 ### Community 13 - "distribucion_rutas/api/src/mobile-auth/mobile-auth.service.ts"
-Cohesion: 0.07
-Nodes (18): encode(), MobileTokenPayload, signature(), signMobileToken(), verifyMobileToken(), IS_PUBLIC_KEY, Public(), HealthController (+10 more)
+Cohesion: 0.06
+Nodes (22): encode(), MobileTokenPayload, signature(), signMobileToken(), verifyMobileToken(), IS_PUBLIC_KEY, Public(), ApiKeyGuard (+14 more)
 
 ### Community 14 - "web/src/features/historial/types/history.types.ts"
-Cohesion: 0.10
-Nodes (30): HistoryPanel(), HistoryStops(), useHistoryPanel(), consult(), HistoryPage(), downloadCsv(), apiKey, fetchHistoryPositions() (+22 more)
+Cohesion: 0.09
+Nodes (33): HistoryPanel(), HistoryStops(), useHistoryPanel(), consult(), downloadCsv(), apiKey, fetchHistoryPositions(), fetchHistoryVehicles() (+25 more)
 
 ### Community 15 - "Guía de entrega e instalación"
 Cohesion: 0.04
 Nodes (44): Aprendizaje automático, Cuándo se puede activar, Datos para entrenar, Primera predicción prevista, Uso local, Administracion, Instalacion, Preparacion y validacion (+36 more)
 
 ### Community 16 - "LocationEditor.tsx"
-Cohesion: 0.07
-Nodes (43): loadPlacesLibrary(), search(), LocationEditor(), back(), changeOthers(), openRegistered(), pickCustomer(), update() (+35 more)
+Cohesion: 0.12
+Nodes (21): loadPlacesLibrary(), GoogleState, PlaceSearch(), submit(), Props, ResultGroup(), useNearbyAddress(), take() (+13 more)
 
 ### Community 17 - "distribucion_rutas/api/src/mobile-device/mobile-device.service.ts"
 Cohesion: 0.09
-Nodes (35): AssignedVehicleRow, toLive(), LiveStop, LiveTrack, LiveTrackPoint, MOBILE_EVENT_TYPES, MOBILE_STOP_TYPES, MobileEvent (+27 more)
+Nodes (30): AssignedVehicleRow, MobileDeviceService, toLive(), LiveStop, LiveTrack, LiveTrackPoint, MOBILE_EVENT_TYPES, MOBILE_STOP_TYPES (+22 more)
 
 ### Community 18 - "web/src/features/celulares/services/mobile-devices.service.ts"
-Cohesion: 0.08
-Nodes (46): DeviceIdentityPanel(), release(), save(), Props, VACIO, dateFormat, GoogleAccountsList(), change() (+38 more)
+Cohesion: 0.07
+Nodes (50): DeviceIdentityPanel(), release(), save(), Props, VACIO, dateFormat, GoogleAccountsList(), change() (+42 more)
 
 ### Community 19 - "distribucion_rutas/api/package.json"
 Cohesion: 0.06
@@ -350,31 +340,35 @@ Nodes (43): dependencies, msnodesqlv8@^6.2.1, mssql@^12.7.13, @nestjs/common@^11
 
 ### Community 20 - "fleet-notifications.store.ts"
 Cohesion: 0.07
-Nodes (61): locateUnits(), placeKind(), NotificationBell(), ALERTS, clock, exactTime, Filter, FILTERS (+53 more)
+Nodes (58): API_BASE_URL, locateUnits(), placeKind(), ALERTS, clock, exactTime, Filter, FILTERS (+50 more)
 
 ### Community 21 - "api/src/client-geofences/client-geofences.validation.ts"
 Cohesion: 0.07
-Nodes (15): ClientGeofencesController, ClientGeofencesService, ClientGeofence, ClientGeofenceGeometry, ClientGeofenceInput, ClientGeofencePoint, coordinate(), MAX_RADIUS_M (+7 more)
+Nodes (16): ClientGeofencesController, ClientGeofencesService, Row, ClientGeofence, ClientGeofenceGeometry, ClientGeofenceInput, ClientGeofencePoint, coordinate() (+8 more)
 
 ### Community 22 - "distribucion_rutas/web/src/features/historial/types/history.types.ts"
 Cohesion: 0.11
 Nodes (28): HistoryPanel(), HistoryStops(), useHistoryPanel(), consult(), downloadCsv(), apiKey, fetchHistoryPositions(), fetchHistoryVehicles() (+20 more)
 
 ### Community 23 - "web/src/context/AppStateContext.tsx"
-Cohesion: 0.16
-Nodes (24): FleetMapProps, GeofenceMapRefs, GeofenceAppearanceForm(), Props, SYNC_TEXT, GeofencePanel(), Props, GEOFENCE_COLORS (+16 more)
+Cohesion: 0.10
+Nodes (46): AppStateContext, AppStateProvider(), AppStateValue, createGeofenceId(), MobileLiveResult, FleetUnit, HistoryVisualization, FleetMapHandle (+38 more)
+
+### Community 24 - "ref_nestjs_config"
+Cohesion: 0.08
+Nodes (35): FotoPendiente, InspeccionPendiente, FIRMA, registro, conformidadDe(), InspeccionGuardada, InspeccionRecibida, ResumenInspeccion (+27 more)
 
 ### Community 25 - "api/package.json"
 Cohesion: 0.06
-Nodes (43): dependencies, @fastify/compress@^9.4.2, @fastify/static@^10.1.12, msnodesqlv8@^6.2.1, mssql@^12.7.13, @nestjs/common@^11.1.6, @nestjs/config@^4.0.2, @nestjs/core@^11.1.6 (+35 more)
+Nodes (45): dependencies, @fastify/compress@^9.4.2, @fastify/static@^10.1.12, msnodesqlv8@^6.2.1, mssql@^12.7.13, @nestjs/common@^11.1.6, @nestjs/config@^4.0.2, @nestjs/core@^11.1.6 (+37 more)
 
 ### Community 26 - "componentes/PhoneRoutesList.tsx"
 Cohesion: 0.15
-Nodes (21): formatMeters(), PhoneComparisonCard(), Props, PhoneRoutesList(), changeComparison(), showOnMap(), toggle(), Props (+13 more)
+Nodes (23): formatMeters(), PhoneComparisonCard(), Props, PhoneRoutesList(), changeComparison(), showOnMap(), toggle(), Props (+15 more)
 
 ### Community 27 - "map-styles.ts"
-Cohesion: 0.10
-Nodes (14): MapStylesController, MapStylesModule, MapStylesResponse, MapStylesService, DEFAULT_MAP_STYLES, ERP_CLASSIFICATION, erpClassification(), fromDbCategory() (+6 more)
+Cohesion: 0.11
+Nodes (12): MapStylesController, MapStylesResponse, MapStylesService, DEFAULT_MAP_STYLES, ERP_CLASSIFICATION, fromDbCategory(), isMapStyleCategory(), MAP_STYLE_CATEGORIES (+4 more)
 
 ### Community 28 - "main.py"
 Cohesion: 0.10
@@ -397,68 +391,72 @@ Cohesion: 0.07
 Nodes (41): @googlemaps/js-api-loader, @googlemaps/markerclusterer, @types/google.maps, dependencies, @googlemaps/js-api-loader@^2.1.3, @googlemaps/markerclusterer@^2.6.2, maplibre-gl@^6.16.0, primeicons@^7.0.0 (+33 more)
 
 ### Community 33 - "web/src/features/monitoreo/map/useFleetMap.ts"
-Cohesion: 0.09
-Nodes (35): mapConfig, addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), addHistoryLayers(), gapPopups, setHistorySources() (+27 more)
+Cohesion: 0.07
+Nodes (50): mapConfig, addFleetLayers(), createCompanyMarkerElement(), loadVehicleImages(), buildFeatureCollection(), addDraftLayers(), addGeofenceLayers(), buildDraftCollection() (+42 more)
 
-### Community 34 - "api/src/app.module.ts"
+### Community 34 - "ref_nestjs_common"
 Cohesion: 0.06
-Nodes (22): DatabaseModule, Public(), MobileAuthModule, RoadMatchingModule, PredictionsModule, MobileDeviceModule, FleetModule, GeofencesModule (+14 more)
+Nodes (17): DatabaseModule, MobileAuthModule, RoadMatchingModule, ChecklistModule, MobileDeviceModule, MapStylesModule, FleetModule, GeofencesModule (+9 more)
 
 ### Community 35 - "UnitLayer"
-Cohesion: 0.14
-Nodes (6): vehicleKind(), countMarker(), unitIcon(), UnitLayer, LngLat, SpreadPosition
+Cohesion: 0.11
+Nodes (15): vehicleKind(), clusterRenderer, countMarker(), ICONS, UnitLayer, REVEAL_ZOOM, groupNearby(), LngLat (+7 more)
 
 ### Community 36 - "distribucion_rutas/api/src/geofences/geofences.service.ts"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (12): GeofencesController, optionalDate(), optionalPositiveInt(), DetectionState, distanceToPolygonMeters(), distanceToSegmentMeters(), GeofenceEventRecord, GeofencesService (+4 more)
 
 ### Community 37 - "distribucion_rutas/web/src/context/AppStateContext.tsx"
-Cohesion: 0.12
-Nodes (40): AppStateContext, AppStateProvider(), AppStateValue, createGeofenceId(), MobileLiveResult, useFleet(), FleetUnit, HistoryVisualization (+32 more)
+Cohesion: 0.14
+Nodes (28): AppStateProvider(), createGeofenceId(), GeofenceAppearanceForm(), Props, SYNC_TEXT, Props, GEOFENCE_COLORS, GEOFENCE_PURPOSE_OPTIONS (+20 more)
 
 ### Community 38 - "balancer.test.ts"
-Cohesion: 0.05
-Nodes (34): Backend, BackendPool, createPool(), listen(), setup(), CopySupervisor, copies, pool (+26 more)
+Cohesion: 0.13
+Nodes (12): Backend, BackendPool, createPool(), listen(), setup(), CopySupervisor, copies, pool (+4 more)
 
 ### Community 39 - "api/src/fleet/fleet.service.ts"
 Cohesion: 0.12
-Nodes (15): FleetSnapshotDto, FleetUnitDto, isInsideRange(), mapUnit(), normalizeFleet(), toNumber(), toText(), FleetModule (+7 more)
+Nodes (14): FleetSnapshotDto, FleetUnitDto, isInsideRange(), mapUnit(), normalizeFleet(), toNumber(), toText(), FleetModule (+6 more)
 
 ### Community 41 - "distribucion_rutas/api/src/collection/gps-collector.service.ts"
-Cohesion: 0.06
-Nodes (19): Counters, GpsCollectorService, NewPosition, parseProviderDate(), FleetSnapshotDto, FleetUnitDto, FleetController, isInsideRange() (+11 more)
+Cohesion: 0.08
+Nodes (14): FleetSnapshotDto, FleetUnitDto, FleetController, isInsideRange(), mapUnit(), normalizeFleet(), toNumber(), toText() (+6 more)
+
+### Community 42 - "api/src/orders/shipment.service.ts"
+Cohesion: 0.16
+Nodes (16): categories, dateOnly(), mapShipmentPage(), numeric(), metadata, row, text(), timestamp() (+8 more)
 
 ### Community 43 - "distribucion_rutas/web/src/features/celulares/services/mobile-devices.service.ts"
-Cohesion: 0.12
-Nodes (28): deviceName(), PhoneRoutesList(), changeComparison(), showOnMap(), toggle(), Props, STOP_LABELS, useMobileLive() (+20 more)
+Cohesion: 0.10
+Nodes (33): deviceName(), PhoneRoutesList(), changeComparison(), showOnMap(), toggle(), Props, STOP_LABELS, useMobileLive() (+25 more)
 
-### Community 44 - "api/src/orders/orders.module.ts"
-Cohesion: 0.16
-Nodes (3): OrdersController, orderCursor(), orderRange()
+### Community 44 - "OrdersController"
+Cohesion: 0.15
+Nodes (4): OrdersController, OrdersService, orderCursor(), orderRange()
 
-### Community 45 - "ref_react_router_dom"
-Cohesion: 0.11
-Nodes (26): SESSION_START_KEY, displayName(), firstName(), AppSidebar(), handleItemClick(), AppSidebarProps, SidebarAccount(), SidebarUserProfile() (+18 more)
+### Community 45 - "plantilla/AppLayout.tsx"
+Cohesion: 0.10
+Nodes (24): useConexionEnVivo(), useMediaQuery(), useSession(), pendingAccess(), useAccessAccounts(), FleetOverview(), NotificationBell(), NotificationsPanel() (+16 more)
 
 ### Community 46 - "ClientGeofencesService"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (16): ClientGeofencesController, ClientGeofencesService, Row, ClientGeofence, ClientGeofenceGeometry, ClientGeofenceInput, ClientGeofencePoint, coordinate() (+8 more)
 
-### Community 47 - "api/src/orders/order-links.service.ts"
-Cohesion: 0.22
-Nodes (14): CANDIDATES, CONFIRM_LINK, LINK_COLUMNS, LINK_JOINS, ConfirmOrderLink, LinkCandidate, OrderDocumentLink, confirmation() (+6 more)
+### Community 47 - "web/src/App.tsx"
+Cohesion: 0.21
+Nodes (15): AccessPage, AdminOnly(), App(), AppRoutes(), ChecklistPage, FirstLoadSignal(), FleetPage, GeofencesPage (+7 more)
 
-### Community 48 - "servicios/mobile-google-accounts.service.ts"
-Cohesion: 0.09
-Nodes (28): ACCESOS_WEB, AccesoWeb, accesoWebSql(), conColumnas, hayColumnasWeb(), OrigenAcceso, AccessAuditService, aEvento() (+20 more)
+### Community 49 - "LocationEditor.tsx"
+Cohesion: 0.08
+Nodes (34): search(), LocationEditor(), back(), changeOthers(), lugarDe(), openRegistered(), pickCustomer(), update() (+26 more)
 
-### Community 49 - "api/src/mobile-device/track-comparison.ts"
-Cohesion: 0.15
-Nodes (17): toLive(), LiveTrack, MobileLiveResult, compareTracks(), distanceMeters(), downsample(), nearestInTime(), PAIR_WINDOW_MS (+9 more)
+### Community 50 - "api/src/trips/trips.service.ts"
+Cohesion: 0.10
+Nodes (21): detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType, StopLocationType (+13 more)
 
-### Community 51 - "api/src/mobile/mobile-position.service.ts"
-Cohesion: 0.13
-Nodes (9): MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite(), parseMobilePositionBatch() (+1 more)
+### Community 51 - "distribucion_rutas/web/src/context/AppStateContext.tsx"
+Cohesion: 0.19
+Nodes (17): AppStateContext, AppStateValue, MobileLiveResult, FleetPanelProps, useFleet(), UseFleetResult, FleetFilter, FleetSnapshot (+9 more)
 
 ### Community 52 - "compilerOptions"
 Cohesion: 0.07
@@ -466,7 +464,7 @@ Nodes (26): exclude, extends, compilerOptions, allowSyntheticDefaultImports, bas
 
 ### Community 53 - "distribucion_rutas/api/src/mobile/mobile-position.service.ts"
 Cohesion: 0.12
-Nodes (10): phoneVehicleIdentity(), MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite() (+2 more)
+Nodes (9): MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite(), parseMobilePositionBatch() (+1 more)
 
 ### Community 54 - "compilerOptions"
 Cohesion: 0.07
@@ -477,384 +475,384 @@ Cohesion: 0.08
 Nodes (27): allowScripts, msnodesqlv8@6.2.1, devDependencies, concurrently@^9.1.2, tsx@^4.23.15, engines, node, concurrently (+19 more)
 
 ### Community 56 - "componentes/FleetPanel.tsx"
-Cohesion: 0.11
-Nodes (37): filterLabel, filters, FleetPanel(), signalTime(), SortKey, time, UnitSheet(), placeDetail() (+29 more)
+Cohesion: 0.08
+Nodes (52): cards, FleetOverviewProps, filterLabel, filters, FleetPanel(), FleetPanelProps, signalTime(), SortKey (+44 more)
 
 ### Community 57 - "scripts"
 Cohesion: 0.08
 Nodes (27): allowScripts, msnodesqlv8@6.2.1, devDependencies, concurrently@^9.1.2, tsx@^4.23.15, engines, node, concurrently (+19 more)
 
 ### Community 58 - "useAppState"
-Cohesion: 0.17
-Nodes (15): useAppState(), deviceName(), PhoneRoutesList(), changeComparison(), showOnMap(), toggle(), useMobileLive(), fetchMobileLive() (+7 more)
-
-### Community 59 - "api/src/mobile-auth/mobile-auth.service.ts"
-Cohesion: 0.05
-Nodes (47): decodificar(), EMISORES, GoogleIdentity, GoogleJwk, GoogleTokenError, ObtenerLlaves, verificarIdTokenGoogle(), encode() (+39 more)
+Cohesion: 0.11
+Nodes (20): useAppState(), useMobileLive(), fetchMobileLive(), FleetPanel(), FleetPanelProps, FleetPage(), HistoryPage(), FleetMap (+12 more)
 
 ### Community 60 - "servicios/mobile-position.service.ts"
-Cohesion: 0.12
-Nodes (9): MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite(), parseMobilePositionBatch() (+1 more)
+Cohesion: 0.09
+Nodes (10): MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite(), parseMobilePositionBatch() (+2 more)
 
 ### Community 61 - "distribucion_rutas/api/src/app.module.ts"
-Cohesion: 0.10
-Nodes (11): AppModule, ClientGeofencesModule, CollectionModule, DatabaseModule, FleetModule, GeofencesModule, HistoryModule, MobileDeviceModule (+3 more)
+Cohesion: 0.13
+Nodes (8): ClientGeofencesModule, CollectionModule, DatabaseModule, FleetModule, GeofencesModule, MobileDeviceModule, MobilePositionModule, TripsModule
 
-### Community 62 - "web/src/features/monitoreo/map/fleet.utils.ts"
-Cohesion: 0.14
-Nodes (18): buildPopupHtml(), vehicleKind(), selectGap(), CAR_PLATES, UnitFeatureProperties, VehicleKind, AppHeader(), KpisModal() (+10 more)
+### Community 62 - "web/src/features/flota/services/fleet.service.ts"
+Cohesion: 0.09
+Nodes (29): useFleet(), UseFleetResult, API_BASE_URL, configuredApiKey, configuredBaseUrl, fetchFleet(), isFleetSnapshot(), readErrorMessage() (+21 more)
 
-### Community 64 - "web/src/features/flota/services/fleet.service.ts"
+### Community 63 - "api/src/orders/orders.module.ts"
 Cohesion: 0.12
-Nodes (25): AppStateContext, AppStateProvider(), AppStateValue, createGeofenceId(), FleetPanel(), FleetPanelProps, useFleet(), UseFleetResult (+17 more)
+Nodes (5): sqlRequest(), DispatchController, OrdersModule, DriverRow, ShipmentDriversService
+
+### Community 64 - "plant-geofences.service.ts"
+Cohesion: 0.47
+Nodes (7): PlantGeofenceSyncStatus, usePlantGeofenceSync(), fetchPlantGeofences(), PlantGeofenceDto, plantRecordKey(), savePlantGeofence(), toPlantRecord()
 
 ### Community 65 - "web/src/features/recorridos/hooks/useDailyTrips.ts"
+Cohesion: 0.17
+Nodes (16): FleetApiError, DailyTripsPanel(), STATUS_LABELS, useDailyTrips(), handleConsolidate(), loadTrips(), TripsPage(), apiKey (+8 more)
+
+### Community 66 - "servicios/mobile-devices.service.ts"
+Cohesion: 0.17
+Nodes (24): Props, messageOf(), useMobileDevices(), assign(), changeActive(), releaseAccount(), run(), saveIdentity() (+16 more)
+
+### Community 67 - "phone-companion.ts"
 Cohesion: 0.19
-Nodes (14): FleetApiError, STATUS_LABELS, useDailyTrips(), handleConsolidate(), loadTrips(), apiKey, fetchDailyTrips(), fetchTripsAudit() (+6 more)
+Nodes (13): PhoneCompanionRow, CompanionStatus, findCompanion(), leftPlace(), metersBetween(), PhoneCompanion, Position, positionAt() (+5 more)
 
-### Community 66 - "paginas/GeofencesPage.tsx"
-Cohesion: 0.11
-Nodes (37): askConfirmation(), notify(), notifyError(), notifySuccess(), save(), toggleDevice(), setGoogleAccountStatus(), assign() (+29 more)
+### Community 68 - "web/src/features/pedidos/types/shipment.types.ts"
+Cohesion: 0.12
+Nodes (12): useLocalOrders(), Navigation, useShipmentOrders(), fetchOrderVehicles(), fetchShipments(), getOrders(), key, LocalOrder (+4 more)
 
-### Community 67 - "DatabaseService"
-Cohesion: 0.15
-Nodes (9): sqlRequest(), OrdersModule, OrdersService, DriverRow, ShipmentDriversService, ShipmentService, sqlDate(), LocalOrderVehicle (+1 more)
-
-### Community 68 - "web/src/features/monitoreo/map/geofence.layers.ts"
-Cohesion: 0.13
-Nodes (27): addDraftLayers(), addGeofenceLayers(), buildDraftCollection(), buildGeofenceCollection(), createGeofenceHandle(), setDraftSource(), setGeofenceSource(), toCoordinate() (+19 more)
-
-### Community 69 - "MobileAuthService"
+### Community 69 - "clientIp"
 Cohesion: 0.08
-Nodes (14): MobileAuthController, AccountDeviceLinkService, aVinculo(), faltaTabla(), MobileAuthService, refreshService(), service(), vinculos() (+6 more)
+Nodes (20): Public(), clientIp(), ClientIp, esLocal(), limpiar(), PeticionConIp, ip(), MobileAuthController (+12 more)
 
 ### Community 71 - "web/src/features/asignacion-pedidos/pages/OrderAssignmentPage.tsx"
 Cohesion: 0.11
 Nodes (21): Board, Cancelled, clientOf(), dispatchRequest(), formatDateTime, formatTime, formatWeight, key (+13 more)
 
-### Community 72 - "paginas/OrderAssignmentPage.tsx"
-Cohesion: 0.13
-Nodes (18): Board, Cancelled, clientOf(), formatDateTime, formatTime, formatWeight, kg(), LayoutContext (+10 more)
+### Community 72 - "locations.utils.ts"
+Cohesion: 0.09
+Nodes (30): editBlockedReason(), LocationRowActions, LocationRowMenu(), Props, CATEGORIES, KIND_ICON, LocationsDirectory(), plural() (+22 more)
 
-### Community 73 - "distribucion_rutas/api/src/database/database.service.ts"
-Cohesion: 0.12
-Nodes (9): DatabaseService, sqlRequest(), OrderLinksService, DriverRow, ShipmentDriversService, ShipmentService, sqlDate(), LocalOrderVehicle (+1 more)
+### Community 73 - "distribucion_rutas/api/src/orders/order-links.service.ts"
+Cohesion: 0.08
+Nodes (26): OrderLinksController, CANDIDATES, CONFIRM_LINK, LINK_COLUMNS, LINK_JOINS, OrderLinksService, ConfirmOrderLink, LinkCandidate (+18 more)
 
 ### Community 74 - "PredictionService"
-Cohesion: 0.12
-Nodes (7): PredictionsController, PredictionService, request, service(), ModelStatus, TripDurationPrediction, TripDurationRequest
+Cohesion: 0.11
+Nodes (8): PredictionsController, PredictionsModule, PredictionService, request, service(), ModelStatus, TripDurationPrediction, TripDurationRequest
 
 ### Community 75 - "distribucion_rutas/web/src/features/recorridos/hooks/useDailyTrips.ts"
-Cohesion: 0.19
-Nodes (14): FleetApiError, STATUS_LABELS, useDailyTrips(), handleConsolidate(), loadTrips(), apiKey, fetchDailyTrips(), fetchTripsAudit() (+6 more)
-
-### Community 76 - "map-layers.ts"
-Cohesion: 0.19
-Nodes (16): GROUPS, Props, readSaved(), Saved, useMapLayers(), availableLayers(), BASE, countVisible() (+8 more)
-
-### Community 77 - "GeofencesController"
-Cohesion: 0.18
-Nodes (4): GeofencesController, optionalDate(), optionalPositiveInt(), parseUserHeader()
-
-### Community 78 - "api/src/orders/orders-live.service.ts"
 Cohesion: 0.14
-Nodes (8): DatabaseService, liveDetailsQuery(), liveHeadersQuery(), LiveOrderFilter, throughLinkedServer(), Detail, Header, OrdersLiveService
+Nodes (20): API_BASE_URL, configuredApiKey, configuredBaseUrl, fetchFleet(), FleetApiError, isFleetSnapshot(), readErrorMessage(), STATUS_LABELS (+12 more)
+
+### Community 76 - "componentes/MonitoringMap.tsx"
+Cohesion: 0.09
+Nodes (34): useFocusedDevice(), LocationsMapLegend(), LocationsMapBridge, buildGeofenceLabels(), geofenceLabelPoint(), GROUPS, MapLayersMenu(), Props (+26 more)
+
+### Community 77 - "controladores/geofences.controller.ts"
+Cohesion: 0.08
+Nodes (18): GeofencesController, optionalDate(), optionalPositiveInt(), ManagedPlantGeofence, PlantGeofenceAdminService, PlantSede, Row, toManaged() (+10 more)
+
+### Community 78 - "access-accounts.store.ts"
+Cohesion: 0.43
+Nodes (7): listeners, loadAccounts(), replaceAccount(), state, update(), useAccessPolling(), fetchGoogleAccounts()
 
 ### Community 79 - "ref_mssql"
 Cohesion: 0.15
-Nodes (4): OrdersController, OrdersService, orderCursor(), orderRange()
+Nodes (4): OrdersController, orderCursor(), orderRange(), LocalOrderVehicle
 
 ### Community 80 - "truck-day.utils.ts"
 Cohesion: 0.08
-Nodes (39): isPhonePlate(), HistoryStop, DailyTripsPanel(), dayLabel(), Props, CARDS, Props, TripsSummaryCards() (+31 more)
+Nodes (31): useAppState(), useUnitPlaces(), FleetLayoutContext, FleetPage(), DailyTripsPanel(), dayLabel(), CARDS, Props (+23 more)
 
-### Community 82 - "modulos/flota/hooks/useFleet.ts"
-Cohesion: 0.33
-Nodes (6): useFleet(), UseFleetResult, FleetSnapshot, AppHeader(), AppHeaderProps, formatIsoTime()
+### Community 81 - "PlantPresence"
+Cohesion: 0.07
+Nodes (26): FleetReading, FleetTrack, loadFleetTracks(), GeofenceDetectionService, PlantMovementsService, PlantMovementRow, StoredGeofence, distanceToPolygonMeters() (+18 more)
 
-### Community 83 - "TripsService"
-Cohesion: 0.27
-Nodes (3): DetectedGpsStop, StoredGeofence, TripsService
+### Community 82 - "validaciones/client-geofences.validation.ts"
+Cohesion: 0.07
+Nodes (33): isCustomerClassification(), ZoneActivityService, distanceMeters(), insideZone(), circle, VISIT_BREAK_MS, zoneBounds(), ZoneReading (+25 more)
+
+### Community 83 - "servicios/shipment.service.ts"
+Cohesion: 0.16
+Nodes (15): sqlRequest(), ShipmentService, sqlDate(), CustomerCategory, LocalOrderVehicle, ShipmentPage, ShipmentSqlRow, categories (+7 more)
 
 ### Community 84 - "CambiosService"
-Cohesion: 0.07
-Nodes (16): CambiosController, CambiosInterceptor, avisar(), Peticion, CambiosService, ConectadosService, Pestana, PresenciaService (+8 more)
+Cohesion: 0.22
+Nodes (8): CambiosService, Pestana, AccionCambio, Cambio, LoteCambios, PersonaConectada, TemaCambio, RUTAS
 
 ### Community 85 - ".getPositions"
-Cohesion: 0.09
-Nodes (6): HistoryController, isoDate(), positiveInteger(), HistoryService, toReal(), ResponseMemo
-
-### Community 86 - "google-map-instance.ts"
 Cohesion: 0.07
-Nodes (28): apiKey, configure(), failureListeners, GoogleMapsFailure, loadMapsLibraries(), notify(), Window, mapConfig (+20 more)
+Nodes (13): junctionGeometry(), meters(), HistoryController, isoDate(), positiveInteger(), HistoryAuditService, HistoryService, toReal() (+5 more)
+
+### Community 86 - "GeofenceMapLabel"
+Cohesion: 0.17
+Nodes (7): GeofenceMapLabel, createGeofenceLabel(), GEOFENCE_NAMES_ZOOM, updateGeofenceLabel(), MapLibreGeofenceLabels, Entry, GeofenceLabelLayer
 
 ### Community 87 - "ChecklistDialog.tsx"
-Cohesion: 0.10
-Nodes (44): formatClock(), ChecklistDialog(), Control(), Fact(), Gallery(), moment(), Props, result() (+36 more)
+Cohesion: 0.08
+Nodes (49): formatClock(), ChecklistDialog(), Control(), Fact(), Gallery(), moment(), Props, result() (+41 more)
 
 ### Community 88 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowImportingTsExtensions, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, jsx, lib, module (+12 more)
 
-### Community 89 - "geocercasClientes/servicios/client-geofences.service.ts"
-Cohesion: 0.16
-Nodes (8): CustomerClassification, ClientGeofencesService, DirectoryLocation, PlaceCustomer, snapshot(), ErpCustomer, ClientGeofence, ClientGeofenceInput
+### Community 89 - "device-status.ts"
+Cohesion: 0.11
+Nodes (43): useDismiss(), DeviceCard(), Props, DeviceDetail(), Props, DeviceAction, DeviceMenu(), Props (+35 more)
 
 ### Community 90 - "ref_node_test"
-Cohesion: 0.12
-Nodes (22): HistoryPanel(), HistoryStops(), useHistoryPanel(), consult(), HistoryPage(), downloadCsv(), fetchHistoryPositions(), fetchHistoryVehicles() (+14 more)
+Cohesion: 0.16
+Nodes (18): HistoryPanel(), HistoryStops(), useHistoryPanel(), consult(), HistoryPage(), downloadCsv(), fetchHistoryPositions(), fetchHistoryVehicles() (+10 more)
 
 ### Community 91 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowImportingTsExtensions, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, jsx, lib, module (+12 more)
 
 ### Community 92 - "ref_node_path"
-Cohesion: 0.08
-Nodes (19): AppModule, createHttpAdapter(), enableCompression(), requestPath(), root, bootstrap(), setupSwagger(), jpeg() (+11 more)
+Cohesion: 0.11
+Nodes (16): AppModule, createHttpAdapter(), enableCompression(), requestPath(), bootstrap(), setupSwagger(), configureWebHost(), isPageRequest() (+8 more)
 
-### Community 93 - "checklist.module.ts"
-Cohesion: 0.07
-Nodes (26): ChecklistModule, FotoRegistrada, PersonalService, ServicioPrueba, Clave, DetalleGuardado, ResumenChecklist, coordenada() (+18 more)
+### Community 93 - "autenticacion/mobile-token.ts"
+Cohesion: 0.09
+Nodes (25): encode(), signature(), signMobileToken(), verifyMobileToken(), guard, auth(), PersonalService, fila (+17 more)
 
 ### Community 94 - "LatLng"
-Cohesion: 0.10
-Nodes (15): PolygonGeofence, LocationMapRequest, PlacePin, BoxHandles, toLiteral(), Entry, fromLatLng(), GeofenceLayer (+7 more)
+Cohesion: 0.08
+Nodes (24): PlaceBar(), Props, Geofence, PolygonGeofence, LocationMapRequest, PlacePin, movePin(), resetPin() (+16 more)
 
 ### Community 95 - "web/src/modulos/geocercas/tipos/geofence.types.ts"
-Cohesion: 0.13
-Nodes (28): AppStateValue, MobileLiveResult, GeofenceAppearanceForm(), Props, SYNC_TEXT, GeofencePanel(), Props, GEOFENCE_COLORS (+20 more)
+Cohesion: 0.11
+Nodes (33): AppStateValue, GeofenceAppearanceForm(), Props, SYNC_TEXT, GeofencePanel(), Props, Props, GEOFENCE_COLORS (+25 more)
 
 ### Community 96 - "trip-playback.ts"
-Cohesion: 0.10
-Nodes (32): TripPlayer(), buildRoadPath(), Candidate, candidatesFor(), chooseReadings(), meters(), mix(), pointAlong() (+24 more)
+Cohesion: 0.09
+Nodes (34): TripPlayer(), buildRoadPath(), Candidate, candidatesFor(), chooseReadings(), meters(), mix(), pointAlong() (+26 more)
 
 ### Community 97 - "api/src/mobile-device/mobile-device.validation.ts"
 Cohesion: 0.30
 Nodes (12): event(), finite(), optionalInteger(), optionalNumber(), optionalText(), parseDeviceIdentity(), imei(), limpio() (+4 more)
 
-### Community 98 - "web/src/App.tsx"
-Cohesion: 0.13
-Nodes (24): AccessPage, AdminOnly(), App(), AppRoutes(), ChecklistPage, FirstLoadSignal(), FleetPage, GeofencesPage (+16 more)
+### Community 98 - "phone-coverage.service.ts"
+Cohesion: 0.18
+Nodes (14): MatchResponse, OsrmGeometry, OsrmPoint, RoadSegment, RouteResponse, TrackPoint, PhoneCoverageService, EstimatedRun (+6 more)
 
-### Community 99 - "DeviceDetail.tsx"
-Cohesion: 0.16
-Nodes (23): DeviceCard(), DeviceDetail(), Accounts(), DeviceDialogs(), FormShell(), History(), IdentityForm(), TITLE (+15 more)
+### Community 99 - "DeviceDialogs.tsx"
+Cohesion: 0.11
+Nodes (23): Accounts(), DeviceDialogs(), FormShell(), History(), IdentityForm(), TITLE, VehicleForm(), TimelineList() (+15 more)
 
 ### Community 100 - "distribucion_rutas/web/src/App.tsx"
-Cohesion: 0.09
-Nodes (25): App(), useAppState(), OrderAssignmentPage(), FleetPanel(), FleetPanelProps, FleetPage(), HistoryPage(), FleetMap (+17 more)
-
-### Community 101 - "distribucion_rutas/api/src/orders/order-links.service.ts"
-Cohesion: 0.25
-Nodes (12): CANDIDATES, CONFIRM_LINK, LINK_COLUMNS, LINK_JOINS, ConfirmOrderLink, LinkCandidate, OrderDocumentLink, confirmation() (+4 more)
-
-### Community 102 - "api/src/collection/gps-collector.service.ts"
 Cohesion: 0.20
-Nodes (4): Counters, GpsCollectorService, NewPosition, parseProviderDate()
+Nodes (13): App(), useAppState(), OrderAssignmentPage(), FleetPanel(), FleetPage(), HistoryPage(), DailyTripsPanel(), TripsPage() (+5 more)
+
+### Community 101 - "controladores/orders.controller.ts"
+Cohesion: 0.15
+Nodes (4): OrdersController, OrdersService, orderCursor(), orderRange()
+
+### Community 102 - "DatabaseService"
+Cohesion: 0.07
+Nodes (22): DatabaseService, VinculoCuenta, VinculoRow, AutorCambio, AssignedVehicleRow, SIN_IDENTIDAD, DiagnosticsRow, missingTable() (+14 more)
 
 ### Community 103 - "SessionContext.tsx"
-Cohesion: 0.12
-Nodes (25): EstadoConexion, Opciones, sinServidor(), vigia, esCelular, esWindows, Paso, TEXTO (+17 more)
+Cohesion: 0.09
+Nodes (31): SESSION_EXPIRED_EVENT, EstadoConexion, Opciones, sinServidor(), vigia, PESTANA, esCelular, esWindows (+23 more)
 
 ### Community 104 - "api/src/mobile-device/mobile-device.controller.ts"
-Cohesion: 0.26
-Nodes (10): GpsReference, gpsReference(), maxTimestamp, MobileDelivery, optionalNumber(), optionalText(), outcomes, parseDeliveries() (+2 more)
+Cohesion: 0.16
+Nodes (11): GpsReference, gpsReference(), maxTimestamp, MobileDeliveriesService, MobileDelivery, optionalNumber(), optionalText(), outcomes (+3 more)
 
 ### Community 105 - "OsrmService"
-Cohesion: 0.11
-Nodes (12): isBetterMatch(), isDetour(), junctionGeometry(), meters(), largestShift(), MatchResponse, OsrmGeometry, OsrmPoint (+4 more)
+Cohesion: 0.14
+Nodes (6): isBetterMatch(), isDetour(), largestShift(), OsrmService, matchWith(), timeRange()
 
-### Community 106 - "mobile-tracking.service.ts"
-Cohesion: 0.10
-Nodes (29): RoadParts, LiveStop, LiveTrack, LiveTrackPoint, MOBILE_EVENT_TYPES, MOBILE_STOP_TYPES, MobileEvent, MobileEventBatch (+21 more)
+### Community 106 - "controladores/mobile-device.controller.ts"
+Cohesion: 0.30
+Nodes (12): event(), finite(), optionalInteger(), optionalNumber(), optionalText(), parseDeviceIdentity(), imei(), limpio() (+4 more)
 
-### Community 107 - "DatabaseService"
-Cohesion: 0.09
-Nodes (12): GeofencesController, optionalDate(), optionalPositiveInt(), DetectionState, distanceToPolygonMeters(), distanceToSegmentMeters(), GeofenceEventRecord, GeofencesService (+4 more)
+### Community 107 - "api/src/mobile/mobile-position.service.ts"
+Cohesion: 0.12
+Nodes (10): phoneVehicleIdentity(), MobilePositionController, InsertedPosition, MobilePositionService, MobilePositionBatch, MobilePositionBatchResult, MobilePositionPoint, finite() (+2 more)
 
 ### Community 108 - "apiFetch"
-Cohesion: 0.16
-Nodes (18): apiFetch(), SESSION_EXPIRED_EVENT, PESTANA, dispatchRequest(), API_BASE_URL, configuredBaseUrl, fetchFleet(), FleetApiError (+10 more)
+Cohesion: 0.31
+Nodes (11): apiFetch(), FleetApiError, fetchTruckTrips(), useDailyTrips(), handleConsolidate(), loadTrips(), fetchDailyTrips(), fetchTripsAudit() (+3 more)
 
-### Community 109 - "api/src/orders/shipment.mapper.ts"
-Cohesion: 0.29
-Nodes (10): categories, dateOnly(), mapShipmentPage(), numeric(), metadata, row, text(), timestamp() (+2 more)
+### Community 109 - "mapa/map.types.ts"
+Cohesion: 0.12
+Nodes (21): mapConfig, FleetMap, FleetMapLibre, GoogleFleetMap, USE_GOOGLE_MAPS, FleetMapLibre, closeBusinessInfo(), create() (+13 more)
+
+### Community 110 - "mobile-auth/mobile-google-accounts.service.ts"
+Cohesion: 0.09
+Nodes (11): GoogleIdentity, MobileGoogleAccountsController, aCuenta(), CuentaGoogle, CuentaRow, EstadoCuentaGoogle, ESTADOS, iso() (+3 more)
 
 ### Community 111 - "utilidades/track-comparison.ts"
-Cohesion: 0.13
-Nodes (22): toLive(), compareTracks(), distanceMeters(), downsample(), nearestInTime(), PAIR_WINDOW_MS, phoneVehicleIdentity(), SEGMENT_GAP_MS (+14 more)
+Cohesion: 0.12
+Nodes (24): clockAheadMinutes(), shiftMinutes(), toLive(), RoadParts, MobileLiveResult, compareTracks(), distanceMeters(), downsample() (+16 more)
 
 ### Community 112 - "web/src/features/pedidos/pages/OrdersPage.tsx"
-Cohesion: 0.20
-Nodes (17): CustomerTypeTag(), LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES, POLLING_OPTIONS, OrdersPage() (+9 more)
+Cohesion: 0.16
+Nodes (22): CustomerTypeTag(), labels, severity, LocalOrdersPanel(), OrderLinkEditor(), ShipmentCard(), ShipmentDetailsDialog(), CUSTOMER_CATEGORIES (+14 more)
 
-### Community 113 - "MobileDeviceController"
-Cohesion: 0.12
-Nodes (6): MobileDeviceController, MobileDeviceService, MobileDeviceConfig, MobileDeviceRow, MobileEventBatchResult, parseDeviceId()
+### Community 113 - "DatabaseService"
+Cohesion: 0.09
+Nodes (16): DatabaseService, sqlRequest(), liveDetailsQuery(), liveHeadersQuery(), LiveOrderFilter, throughLinkedServer(), Detail, Header (+8 more)
 
-### Community 114 - "consulta.service.ts"
+### Community 114 - "distribucion_rutas/api/src/mobile-device/mobile-device.validation.ts"
 Cohesion: 0.12
-Nodes (15): conConformidad(), conformidadDe(), ConsultaService, InspeccionRecibida, ResumenInspeccion, fotosDelPdf(), Registro, ControlConsultado (+7 more)
+Nodes (12): MobileDeviceController, MobileEvent, MobileStopType, event(), finite(), optionalInteger(), optionalNumber(), optionalText() (+4 more)
 
 ### Community 115 - "distribucion_rutas/api/src/trips/trips.service.ts"
-Cohesion: 0.07
-Nodes (15): DetectedGpsStop, StoredGeofence, buildTripWindows(), GeofenceEventInput, TripEndReason, TripWindow, TripsController, DetectedStop (+7 more)
+Cohesion: 0.11
+Nodes (21): detectGpsStops(), finish(), gpsDistanceMeters(), STOP_ALGORITHM_VERSION, StopConfidence, StopDetectionOptions, StopDetectionType, StopLocationType (+13 more)
 
 ### Community 116 - "trip-playback.ts"
 Cohesion: 0.12
-Nodes (25): Props, TripActivityItem(), tripChip(), tripNumber(), PLACE, Tab, TripDayTabs(), clock (+17 more)
+Nodes (31): HistoryStop, HistoryVisualization, Props, TripActivityItem(), tripChip(), tripNumber(), PLACE, Props (+23 more)
 
-### Community 117 - "distribucion_rutas/api/src/orders/orders-live.service.ts"
-Cohesion: 0.26
-Nodes (7): liveDetailsQuery(), liveHeadersQuery(), LiveOrderFilter, throughLinkedServer(), Detail, Header, OrdersLiveService
+### Community 117 - "web/src/features/pedidos/services/order-links.service.ts"
+Cohesion: 0.25
+Nodes (10): useOrderLinks(), mutate(), confirmOrderLink(), fetchOrderCandidates(), key, post(), revokeOrderLink(), CandidatePage (+2 more)
 
 ### Community 118 - "contexto/AppStateContext.tsx"
-Cohesion: 0.08
-Nodes (52): AppStateContext, AppStateProvider(), createGeofenceId(), placementRecord(), PlantGeofenceSyncStatus, usePlantGeofenceSync(), fetchPlantGeofences(), PlantGeofenceDto (+44 more)
+Cohesion: 0.09
+Nodes (45): AppStateContext, AppStateProvider(), createGeofenceId(), placementRecord(), along(), boundingBox(), convertShape(), dot() (+37 more)
 
-### Community 119 - "api/src/geofences/geofences.module.ts"
-Cohesion: 0.21
-Nodes (5): CollectionModule, DatabaseModule, GeofencesModule, MobilePositionModule, TripsModule
+### Community 119 - "ref_node_fs"
+Cohesion: 0.10
+Nodes (18): loadProductionEnvironment(), projectRoot, envFiles, [major, minor], root, child, exited, key (+10 more)
 
-### Community 120 - "ref_nestjs_swagger"
-Cohesion: 0.05
-Nodes (34): clientIp(), ClientIp, esLocal(), limpiar(), PeticionConIp, ip(), AdministradorGuard, probar() (+26 more)
+### Community 120 - "servicios/mobile-deliveries.service.ts"
+Cohesion: 0.26
+Nodes (10): GpsReference, gpsReference(), maxTimestamp, MobileDelivery, optionalNumber(), optionalText(), outcomes, parseDeliveries() (+2 more)
 
 ### Community 121 - "AccessMap.tsx"
-Cohesion: 0.25
-Nodes (11): hasGoogleMapsKey(), onGoogleMapsFailure(), AccessBasicMap(), AccessBasicMap, AccessMap(), Props, AccessLocation, AuditMap (+3 more)
-
-### Community 123 - "validaciones/client-geofences.validation.ts"
-Cohesion: 0.11
-Nodes (23): isCustomerClassification(), ClientGeofencePoint, coordinate(), GeofencePlace, LocationKind, MAX_ADDRESS, MAX_OTHER_CUSTOMERS, MAX_PLACE (+15 more)
-
-### Community 124 - "zone-visits.ts"
-Cohesion: 0.21
-Nodes (9): distanceMeters(), insideZone(), circle, VISIT_BREAK_MS, zoneBounds(), ZoneReading, ZoneVisit, zoneVisits() (+1 more)
-
-### Community 125 - "PlantPresence"
-Cohesion: 0.12
-Nodes (12): FleetTrack, PhoneWitness, feed(), arrivalEvent(), departure(), DWELL_SECONDS, PLANT_EDGE_METERS, PlantEvent (+4 more)
-
-### Community 126 - "ref_node_assert"
-Cohesion: 0.04
-Nodes (61): decodificar(), EMISORES, GoogleIdentity, GoogleJwk, GoogleTokenError, ObtenerLlaves, emitir(), parte() (+53 more)
-
-### Community 127 - "carpeta.ts"
-Cohesion: 0.12
-Nodes (22): catalogo(), Control, enLima(), esFalla(), etiqueta(), fechaHora(), MESES, nombre() (+14 more)
-
-### Community 128 - "FleetUnit"
 Cohesion: 0.13
-Nodes (21): cards, FleetOverviewProps, FleetPanelProps, UnitSheetProps, useFleetFilters(), FleetFilter, FleetUnit, OUTSIDE (+13 more)
+Nodes (22): apiKey, configure(), FAILURE_TEXT, failureListeners, GoogleMapsFailure, hasGoogleMapsKey(), loadMapsLibraries(), notify() (+14 more)
 
-### Community 129 - "web/src/features/pedidos/services/order-links.service.ts"
-Cohesion: 0.23
-Nodes (11): useOrderLinks(), mutate(), confirmOrderLink(), fetchOrderCandidates(), key, post(), revokeOrderLink(), CandidatePage (+3 more)
+### Community 122 - "OrderLinksService"
+Cohesion: 0.14
+Nodes (5): OrderLinksController, OrderLinksService, confirmation(), positiveId(), reviewEvidence()
 
-### Community 130 - ".google"
-Cohesion: 0.09
-Nodes (8): IS_PUBLIC_KEY, Public(), ApiKeyGuard, digest(), IncomingRequest, readBearer(), HealthController, MobileAuthController
+### Community 123 - "geocercasClientes/servicios/client-geofences.service.ts"
+Cohesion: 0.07
+Nodes (20): CustomerClassification, erpClassification(), ClientGeofencesService, DirectoryLocation, PlaceCustomer, Row, snapshot(), ErpCustomer (+12 more)
+
+### Community 124 - "AccountDeviceLinkService"
+Cohesion: 0.11
+Nodes (4): AccountDeviceLinksController, AccountDeviceLinkService, aVinculo(), faltaTabla()
+
+### Community 125 - "api/src/mobile-device/track-comparison.ts"
+Cohesion: 0.16
+Nodes (16): toLive(), LiveTrack, MobileLiveResult, compareTracks(), distanceMeters(), downsample(), nearestInTime(), PAIR_WINDOW_MS (+8 more)
+
+### Community 126 - "accesoMovil/mobile-auth.module.ts"
+Cohesion: 0.07
+Nodes (26): MobileTokenPayload, readWebSession(), signWebSession(), cookie(), session, WEB_SESSION_COOKIE, webSecret(), WebSession (+18 more)
+
+### Community 128 - "OrderLinksService"
+Cohesion: 0.11
+Nodes (14): OrderLinksController, CANDIDATES, CONFIRM_LINK, LINK_COLUMNS, LINK_JOINS, OrderLinksService, ConfirmOrderLink, LinkCandidate (+6 more)
+
+### Community 129 - "plantilla/hooks/useUserProfile.ts"
+Cohesion: 0.18
+Nodes (16): displayName(), firstName(), SidebarAccount(), SidebarUserProfile(), SidebarUserProfileProps, UserProfileModalProps, formatConnectionDuration(), getOrInitSessionStart() (+8 more)
+
+### Community 130 - "GeofencesService"
+Cohesion: 0.13
+Nodes (4): GeofencesController, optionalDate(), optionalPositiveInt(), GeofencesService
 
 ### Community 131 - "web/src/features/sede/services/client-geofences.service.ts"
-Cohesion: 0.32
-Nodes (12): search(), useClientGeofenceSync(), clientRecordKey(), configuredApiKey, deleteClientGeofence(), ErpCustomer, fetchClientGeofences(), isClientRecord() (+4 more)
+Cohesion: 0.29
+Nodes (13): search(), useClientGeofenceSync(), ClientGeofenceDto, clientRecordKey(), configuredApiKey, deleteClientGeofence(), ErpCustomer, fetchClientGeofences() (+5 more)
+
+### Community 132 - "paginas/OrderAssignmentPage.tsx"
+Cohesion: 0.09
+Nodes (35): askConfirmation(), notify(), notifyError(), notifySuccess(), save(), toggleDevice(), Board, Cancelled (+27 more)
 
 ### Community 133 - "LoginPage.tsx"
 Cohesion: 0.13
 Nodes (19): googleApi(), GoogleButton(), GoogleIdentityApi, loadGoogle(), CityMap(), CLIENTS, Icons(), LoginIllustration() (+11 more)
 
-### Community 136 - "ref_react"
-Cohesion: 0.06
-Nodes (59): ColorSwatchPicker(), commit(), Props, LocationRowMenu(), CATEGORIES, KIND_ICON, LocationsDirectory(), plural() (+51 more)
+### Community 136 - "map-styles.config.ts"
+Cohesion: 0.11
+Nodes (35): ColorSwatchPicker(), commit(), Props, ORDER, Props, CLASSES, LocationStyleFields(), Props (+27 more)
 
 ### Community 137 - "distribucion_rutas/web/src/features/monitoreo/map/geofence.layers.ts"
 Cohesion: 0.13
-Nodes (28): addDraftLayers(), addGeofenceLayers(), buildDraftCollection(), buildGeofenceCollection(), createGeofenceHandle(), setDraftSource(), setGeofenceSource(), toCoordinate() (+20 more)
+Nodes (27): addDraftLayers(), addGeofenceLayers(), buildDraftCollection(), buildGeofenceCollection(), createGeofenceHandle(), setDraftSource(), setGeofenceSource(), toCoordinate() (+19 more)
 
 ### Community 138 - "web-access.service.ts"
-Cohesion: 0.15
-Nodes (11): build(), toWebUser(), WebGoogleService, toWebUser(), UserRow, WebUsersService, WebAccessOptions, WebLoginInput (+3 more)
+Cohesion: 0.06
+Nodes (22): LoginAttempts, reloj(), webSessionCookie(), CookieReply, WebAccessController, build(), user, WebAccessService (+14 more)
 
-### Community 139 - "distribucion_rutas/api/src/orders/shipment.mapper.ts"
-Cohesion: 0.24
-Nodes (12): categories, dateOnly(), mapShipmentPage(), numeric(), metadata, row, text(), timestamp() (+4 more)
+### Community 140 - "ref_node_assert"
+Cohesion: 0.16
+Nodes (5): root, sesion, jpeg(), parte(), parseProviderDate()
 
-### Community 140 - "phone-companion.ts"
-Cohesion: 0.14
-Nodes (14): PhoneCompanionRow, PhoneCompanionService, CompanionStatus, findCompanion(), leftPlace(), metersBetween(), PhoneCompanion, Position (+6 more)
-
-### Community 141 - "sqlRequest"
-Cohesion: 0.03
-Nodes (52): sqlRequest(), ERP_LINKED_SERVER, Row, DireccionCliente, direccionesQuery(), elegirDirecciones(), FilaDireccion, limpiar() (+44 more)
+### Community 141 - "servicios/orders-live.service.ts"
+Cohesion: 0.26
+Nodes (7): liveDetailsQuery(), liveHeadersQuery(), LiveOrderFilter, throughLinkedServer(), Detail, Header, OrdersLiveService
 
 ### Community 142 - "ClientOrdersDialog.tsx"
 Cohesion: 0.24
 Nodes (10): ClientOrdersDialog(), ClientType(), DialogClient, DialogOrder, DialogVehicle, kg(), normalize(), single() (+2 more)
 
-### Community 143 - "google-map-instance.ts"
+### Community 143 - "google-history.ts"
 Cohesion: 0.08
-Nodes (27): BLUE_GAP, clock, ENDPOINT_COLOR, endpointIcon(), gapPopupHtml(), gapStyle(), GRAY_GAP, HistoryLayer (+19 more)
+Nodes (30): BLUE_GAP, clock, ENDPOINT_COLOR, endpointIcon(), gapPopupHtml(), gapStyle(), GRAY_GAP, HistoryLayer (+22 more)
 
-### Community 144 - "plantilla/AppLayout.tsx"
-Cohesion: 0.27
-Nodes (14): useConexionEnVivo(), listeners, loadAccounts(), pendingAccess(), replaceAccount(), state, update(), useAccessAccounts() (+6 more)
+### Community 144 - "api/src/modulos/pedidos/servicios/order-links.service.ts"
+Cohesion: 0.26
+Nodes (11): CANDIDATES, CONFIRM_LINK, LINK_COLUMNS, LINK_JOINS, ConfirmOrderLink, LinkCandidate, OrderDocumentLink, Shipment (+3 more)
 
-### Community 145 - "componentes/MonitoringMap.tsx"
-Cohesion: 0.08
-Nodes (32): useFocusedDevice(), useMobileLive(), fetchMobileLive(), LocationsMapLegend(), PLACE_ZOOM, PlaceBar(), Props, LocationsMapBridge (+24 more)
+### Community 145 - "web/src/modulos/pedidos/tipos/shipment.types.ts"
+Cohesion: 0.16
+Nodes (11): labels, severity, Navigation, useShipmentOrders(), fetchOrderVehicles(), fetchShipments(), OrderDocumentLink, CustomerCategory (+3 more)
 
 ### Community 146 - "useCambios.ts"
-Cohesion: 0.14
+Cohesion: 0.17
 Nodes (14): Cambio, TemaCambio, escuchar(), Oyente, oyentes, repartir(), Borrador, Recargable (+6 more)
-
-### Community 147 - "device-status.ts"
-Cohesion: 0.14
-Nodes (22): CONDITIONS, CONDITION, CONTACT_LOST_MS, currentNotice(), DeviceCondition, deviceCounts(), DeviceScope, DeviceSort (+14 more)
 
 ### Community 148 - "api/src/mobile-device/mobile-device.service.ts"
 Cohesion: 0.11
 Nodes (20): AssignedVehicleRow, MobileDeviceService, SIN_IDENTIDAD, LiveStop, LiveTrackPoint, MOBILE_EVENT_TYPES, MOBILE_STOP_TYPES, MobileDeviceConfig (+12 more)
 
-### Community 149 - "PlantGeofenceAdminService"
-Cohesion: 0.26
-Nodes (4): PlantGeofenceAdminService, toManaged(), verticesOf(), PlantGeofenceInput
+### Community 149 - "sqlRequest"
+Cohesion: 0.22
+Nodes (4): ERP_LINKED_SERVER, OrdersModule, DriverRow, ShipmentDriversService
 
 ### Community 150 - "distribucion_rutas/web/src/features/sede/services/client-geofences.service.ts"
 Cohesion: 0.29
 Nodes (13): search(), useClientGeofenceSync(), ClientGeofenceDto, clientRecordKey(), configuredApiKey, deleteClientGeofence(), ErpCustomer, fetchClientGeofences() (+5 more)
 
-### Community 151 - "paginas/GeofencesPage.tsx"
-Cohesion: 0.06
-Nodes (56): CustomerAddress(), placeText(), ImportLocationsDialog(), close(), submit(), Props, LocationActivity(), Props (+48 more)
-
 ### Community 152 - "NotificationsService"
-Cohesion: 0.13
-Nodes (6): NotificationsController, NotificationsService, FleetNotification, NotificationKind, checklistNotification(), Recibida
+Cohesion: 0.10
+Nodes (12): NotificationsController, NotificationsService, Truck, FleetNotification, NotificationKind, checklistNotification(), Recibida, collectorOutages() (+4 more)
 
-### Community 153 - "web/src/modulos/pedidos/tipos/shipment.types.ts"
-Cohesion: 0.12
-Nodes (11): useLocalOrders(), Navigation, useShipmentOrders(), fetchOrderVehicles(), fetchShipments(), LocalOrder, LocalOrderPage, LocalOrderProduct (+3 more)
+### Community 153 - "api/src/mobile-auth/mobile-auth.service.ts"
+Cohesion: 0.04
+Nodes (40): decodificar(), EMISORES, GoogleJwk, GoogleTokenError, ObtenerLlaves, verificarIdTokenGoogle(), encode(), MobileTokenPayload (+32 more)
 
 ### Community 154 - "Distribución de rutas: reglas del proyecto"
 Cohesion: 0.25
 Nodes (7): Antes de dar por terminado un cambio, Arquitectura, Base de datos, Despliegue, Distribución de rutas: reglas del proyecto, graphify, Nombres y tamaño
 
-### Community 155 - "paginas/MobileDevicesPage.tsx"
-Cohesion: 0.14
-Nodes (15): useDismiss(), Props, Props, DeviceDialog, DeviceAction, Props, DevicesDirectory(), Props (+7 more)
+### Community 155 - "web/src/modulos/pedidos/servicios/order-links.service.ts"
+Cohesion: 0.26
+Nodes (10): useOrderLinks(), mutate(), confirmOrderLink(), fetchOrderCandidates(), post(), revokeOrderLink(), getOrders(), CandidatePage (+2 more)
 
-### Community 156 - "google-loader.ts"
-Cohesion: 0.13
-Nodes (19): FAILURE_TEXT, MapProviderSelectorProps, OPTIONS, GOOGLE, GOOGLE_MODES, ONLY_OSM, savedProvider(), useMapProvider() (+11 more)
+### Community 156 - "useMapProvider.ts"
+Cohesion: 0.17
+Nodes (14): MapProviderSelector(), MapProviderSelectorProps, OPTIONS, GoogleAttributionControl, applyProvider(), BaseMap, useBaseMap(), fetchGoogleAttribution() (+6 more)
 
 ### Community 157 - "Diseño de pantallas — Distribución de rutas"
 Cohesion: 0.25
 Nodes (7): 1. Estructura de la aplicación, 2. Tokens visuales, 3. Reglas de contenido, 4. Patrones de layout, 5. Accesibilidad mínima, 6. Verificación antes de entregar, Diseño de pantallas — Distribución de rutas
 
 ### Community 158 - "MobileTrackingService"
-Cohesion: 0.14
-Nodes (7): Road, RoadFor, service(), T0, MobileTrackingService, RoadPrewarmService, limaTodayStart()
+Cohesion: 0.13
+Nodes (8): Road, RoadFor, service(), T0, MobileTrackingService, RoadPrewarmService, LiveTrack, limaTodayStart()
 
 ### Community 159 - "api/nest-cli.json"
 Cohesion: 0.33
@@ -869,24 +867,24 @@ Cohesion: 0.33
 Nodes (5): collection, compilerOptions, deleteOutDir, $schema, sourceRoot
 
 ### Community 163 - "web/src/layout/hooks/useUserProfile.ts"
-Cohesion: 0.09
-Nodes (29): useMediaQuery(), AppLayout(), AppSidebar(), handleItemClick(), AppSidebarProps, MobileNavigationBar(), Props, KeyedMenuItem (+21 more)
+Cohesion: 0.12
+Nodes (21): AppSidebar(), handleItemClick(), AppSidebarProps, KeyedMenuItem, Props, SidebarToolsMenu(), SidebarUserProfile(), SidebarUserProfileProps (+13 more)
 
-### Community 164 - "web/src/features/pedidos/types/shipment.types.ts"
-Cohesion: 0.16
-Nodes (12): labels, severity, Navigation, useShipmentOrders(), fetchOrderVehicles(), fetchShipments(), getOrders(), key (+4 more)
+### Community 164 - "HistoryController"
+Cohesion: 0.15
+Nodes (5): HistoryController, isoDate(), positiveInteger(), MIN_HISTORY_WINDOW_MS, normalizeHistoryRange()
 
 ### Community 165 - "Servicio de Distribucion Rutas"
 Cohesion: 0.40
 Nodes (4): Administracion, Instalacion, Preparacion y validacion, Servicio de Distribucion Rutas
 
-### Community 169 - "GeofenceDetectionService"
-Cohesion: 0.16
-Nodes (4): GeofenceDetectionService, groupBySede(), WitnessReading, GpsCollectorService
+### Community 169 - "api/src/collection/gps-collector.service.ts"
+Cohesion: 0.19
+Nodes (5): Counters, GpsCollectorService, NewPosition, parseProviderDate(), FleetUnit
 
-### Community 170 - "TripsController"
-Cohesion: 0.13
-Nodes (3): TripsController, TripAuditService, TripsIntegrityReport
+### Community 170 - "api/src/orders/orders-live.service.ts"
+Cohesion: 0.18
+Nodes (8): DatabaseService, liveDetailsQuery(), liveHeadersQuery(), LiveOrderFilter, throughLinkedServer(), Detail, Header, OrdersLiveService
 
 ### Community 171 - "PlantMovementsList.tsx"
 Cohesion: 0.23
@@ -896,81 +894,101 @@ Nodes (15): Filter, PlantMovementsList(), fetchPlantMovements(), PlantMoment, Pl
 Cohesion: 0.19
 Nodes (17): Alert, AlertInput, AlertTone, answerConfirmation(), Confirmation, ConfirmationInput, dismissAlert(), dismissAllAlerts() (+9 more)
 
-### Community 180 - "phone-coverage.service.ts"
-Cohesion: 0.26
-Nodes (9): RoadSegment, TrackPoint, PhoneCoverageService, PhoneGapCoverage, EstimatedRun, estimatedRuns(), replaceRuns(), splitRun() (+1 more)
+### Community 180 - "tipos/mobile-device.types.ts"
+Cohesion: 0.13
+Nodes (14): LiveStop, LiveTrackPoint, MOBILE_EVENT_TYPES, MOBILE_STOP_TYPES, MobileDeviceConfig, MobileEvent, MobileEventBatch, MobileEventBatchResult (+6 more)
 
-### Community 192 - "Pdf"
-Cohesion: 0.31
-Nodes (10): cortar(), limpiar(), medir(), n(), Pdf, celda(), centrado(), agregar() (+2 more)
+### Community 192 - "pdfInspeccion"
+Cohesion: 0.14
+Nodes (20): esFalla(), notasDelConductor(), observacion(), pdfInspeccion(), ANCHO_UTIL, ANCHOS, Celda, cortar() (+12 more)
 
-### Community 193 - "distribucion_rutas/web/src/features/pedidos/types/shipment.types.ts"
-Cohesion: 0.17
-Nodes (11): Navigation, useShipmentOrders(), fetchOrderVehicles(), fetchShipments(), getOrders(), key, LocalOrder, LocalOrderPage (+3 more)
+### Community 193 - "distribucion_rutas/api/src/collection/gps-collector.service.ts"
+Cohesion: 0.19
+Nodes (5): Counters, GpsCollectorService, NewPosition, parseProviderDate(), FleetUnit
 
-### Community 195 - "OsrmService"
-Cohesion: 0.16
-Nodes (6): MatchResponse, OsrmGeometry, OsrmPoint, OsrmService, RoadSegment, RouteResponse
+### Community 195 - "MobileDeviceService"
+Cohesion: 0.35
+Nodes (3): MobileDeviceService, MobileDeviceIdentity, MobileDeviceRow
 
-### Community 196 - "web/src/features/pedidos/hooks/useLocalOrders.ts"
+### Community 197 - "HistoryPrewarmService"
+Cohesion: 0.23
+Nodes (3): HistoryPrewarmService, message(), limaDate()
+
+### Community 198 - "FotoPerfilController"
+Cohesion: 0.12
+Nodes (3): FotoPerfilController, FotoPerfilService, build()
+
+### Community 200 - "TripsService"
+Cohesion: 0.25
+Nodes (3): DetectedGpsStop, StoredGeofence, TripsService
+
+### Community 201 - "SupervisionController"
+Cohesion: 0.10
+Nodes (4): SupervisionController, SupervisionService, ServicioPrueba, SesionCelular
+
+### Community 202 - "inspeccion.ts"
+Cohesion: 0.09
+Nodes (20): FotoRegistrada, InspeccionesService, conCarpeta(), jpeg, ServicioPrueba, esJpeg(), exigir(), Fila (+12 more)
+
+### Community 204 - "TripsService"
+Cohesion: 0.27
+Nodes (3): DetectedGpsStop, StoredGeofence, TripsService
+
+### Community 205 - "MobileEventsService"
+Cohesion: 0.14
+Nodes (4): MobileDeliveriesService, MobileEventsService, PhoneCompanionService, MobileLocationEvent
+
+### Community 206 - "modulos/pedidos/hooks/useLocalOrders.ts"
 Cohesion: 0.24
 Nodes (4): useLocalOrders(), LocalOrder, LocalOrderPage, LocalOrderProduct
 
-### Community 197 - "api/src/mobile-device/mobile-device.module.ts"
+### Community 207 - "erp-customers.service.ts"
+Cohesion: 0.13
+Nodes (19): message(), Row, toCustomer(), DireccionCliente, direccionesQuery(), elegirDirecciones(), FilaDireccion, limpiar() (+11 more)
+
+### Community 208 - "LocationEditor"
+Cohesion: 0.16
+Nodes (19): CAMPOS, LugarFields(), Props, cargar(), useUbigeos(), cambiarLugar(), clave(), completarLugar() (+11 more)
+
+### Community 209 - "OsrmService"
+Cohesion: 0.16
+Nodes (6): MatchResponse, OsrmGeometry, OsrmPoint, OsrmService, RoadSegment, RouteResponse
+
+### Community 210 - "mapa/mobile.layers.ts"
+Cohesion: 0.21
+Nodes (11): addMobileLayers(), Collection, MOBILE_PHONE_COLOR, MOBILE_TRUCK_COLOR, mobileCollections(), phoneIconImage(), phoneLabel(), QUALITY_OPACITY (+3 more)
+
+### Community 212 - "ConsultaController"
+Cohesion: 0.12
+Nodes (3): ConsultaController, conConformidad(), ConsultaService
+
+### Community 213 - "servicios/mobile-auth.service.ts"
+Cohesion: 0.06
+Nodes (40): decodificar(), EMISORES, GoogleIdentity, GoogleJwk, GoogleTokenError, ObtenerLlaves, emitir(), parte() (+32 more)
+
+### Community 215 - "FleetSnapshot"
+Cohesion: 0.43
+Nodes (5): UseFleetResult, FleetSnapshot, AppHeader(), AppHeaderProps, formatIsoTime()
+
+### Community 216 - "AccessAuditService"
 Cohesion: 0.11
-Nodes (9): ClientGeofencesModule, MatchResponse, OsrmGeometry, OsrmPoint, RoadSegment, RouteResponse, MobileAuthModule, MobileDeliveriesService (+1 more)
+Nodes (13): AccessAuditController, hayColumnasWeb(), AccessAuditService, aEvento(), aUbicacion(), columnas(), DE_LA_PERSONA, EventoRow (+5 more)
 
-### Community 200 - "carpeta.service.test.ts"
-Cohesion: 0.14
-Nodes (7): FotoPendiente, InspeccionPendiente, FIRMA, registro, ServicioPrueba, Conformidad, LOGO
-
-### Community 202 - "InspeccionesService"
-Cohesion: 0.18
-Nodes (4): InspeccionesService, conCarpeta(), ServicioPrueba, Inspeccion
-
-### Community 203 - "distribucion_rutas/web/src/features/pedidos/services/order-links.service.ts"
-Cohesion: 0.23
-Nodes (11): useOrderLinks(), mutate(), confirmOrderLink(), fetchOrderCandidates(), key, post(), revokeOrderLink(), CandidatePage (+3 more)
-
-### Community 204 - "web/src/modulos/pedidos/servicios/order-links.service.ts"
+### Community 217 - "leerPestana"
 Cohesion: 0.24
-Nodes (11): useOrderLinks(), mutate(), confirmOrderLink(), fetchOrderCandidates(), post(), revokeOrderLink(), getOrders(), CandidatePage (+3 more)
+Nodes (5): CambiosInterceptor, avisar(), Peticion, leerPestana(), temaDeRuta()
 
-### Community 206 - "MobileDeviceService"
-Cohesion: 0.20
-Nodes (5): MobileDeviceService, MobileEventsService, MobileDeviceConfig, MobileDeviceIdentity, MobileDeviceRow
+### Community 218 - "api/src/geofences/geofences.service.ts"
+Cohesion: 0.31
+Nodes (8): DetectionState, distanceToPolygonMeters(), distanceToSegmentMeters(), GeofenceEventRecord, LatLng, polygonContains(), toRadians(), TransitionPoint
 
-### Community 207 - "erp-customers.query.ts"
-Cohesion: 0.24
-Nodes (10): message(), toCustomer(), assertIds(), customerCondition(), customersByIdQuery(), customerSearchQuery(), customerStatesQuery(), remote() (+2 more)
+### Community 219 - "ref_react"
+Cohesion: 0.16
+Nodes (8): DeviceDialog, FocusedDevice, focusedDevice, listeners, ApkVersion, useApkVersion(), LayoutContext, MobileDevicesPage()
 
-### Community 208 - "geofence-overlap.ts"
-Cohesion: 0.21
-Nodes (10): showOnMap(), centerOf(), findOverlaps(), findRegistered(), geofenceContains(), geofencesOverlap(), outline(), Registered (+2 more)
-
-### Community 214 - "WebAccessService"
-Cohesion: 0.23
-Nodes (3): webSessionCookie(), build(), WebAccessService
-
-### Community 217 - "web-access.service.test.ts"
-Cohesion: 0.28
-Nodes (8): CookieReply, user, MOTIVOS, parseGoogleLogin(), parseMotivo(), parsePuntoOpcional(), parseUbicacion(), parseWebLogin()
-
-### Community 218 - "servicios/mobile-devices.service.ts"
-Cohesion: 0.21
-Nodes (11): Props, ActivityState, PENDING, AssignableVehicle, DeviceActivity, fetchDeviceActivity(), LiveTrack, LiveTrackPoint (+3 more)
-
-### Community 219 - "device-format.ts"
-Cohesion: 0.19
-Nodes (10): build(), FocusedDevice, focusedDevice, listeners, clock, dayMonth, dayMonthYear, DeviceModel (+2 more)
-
-### Community 220 - "history-prewarm.service.ts"
-Cohesion: 0.27
-Nodes (3): HistoryPrewarmService, message(), limaDate()
-
-### Community 221 - "inspeccion.ts"
-Cohesion: 0.33
-Nodes (10): esJpeg(), exigir(), Fila, FotoEsperada, leerInspeccion(), leerUuid(), momento(), objeto() (+2 more)
+### Community 221 - "cambios.service.test.ts"
+Cohesion: 0.29
+Nodes (4): forward(), fail(), needsPrimary(), PRIMARY_PREFIXES
 
 ### Community 222 - "crearVigia"
 Cohesion: 0.25
@@ -980,61 +998,33 @@ Nodes (5): crearVigia(), cambiar(), pausa(), sinEspera(), vigiar()
 Cohesion: 0.33
 Nodes (8): DeviceDiagnostics(), batteryTone(), CONNECTION, DiagnosticRow, diagnosticRows(), DIAGNOSTICS_FRESH_MS, diagnosticsAreFresh(), Tone
 
-### Community 226 - "spread-markers.ts"
-Cohesion: 0.50
-Nodes (7): groupNearby(), NearbyGroup, Pixel, project(), spreadOffsets(), spreadOverlapping(), unproject()
+### Community 224 - "web/src/modulos/flota/servicios/fleet.service.ts"
+Cohesion: 0.48
+Nodes (5): useFleet(), configuredBaseUrl, fetchFleet(), isFleetSnapshot(), readErrorMessage()
 
-### Community 227 - "useTruckSelection.ts"
-Cohesion: 0.36
-Nodes (5): emptyDay(), Options, plateKey(), useTruckSelection(), TruckDay
-
-### Community 228 - "shiftMinutes"
-Cohesion: 0.52
-Nodes (4): clockAheadMinutes(), shiftMinutes(), FleetReading, loadFleetTracks()
-
-### Community 230 - "geofence-geometry.ts"
-Cohesion: 0.57
-Nodes (6): distanceToPolygonMeters(), distanceToSede(), distanceToSegmentMeters(), isInsideSede(), polygonContains(), toRadians()
-
-### Community 231 - "utilidades/trip-consolidation.ts"
-Cohesion: 0.38
-Nodes (4): buildTripWindows(), GeofenceEventInput, TripEndReason, TripWindow
-
-### Community 232 - "ApiKeyGuard"
-Cohesion: 0.33
-Nodes (3): ApiKeyGuard, digest(), readBearer()
-
-### Community 233 - "web/src/features/flota/services/fleet.service.ts"
-Cohesion: 0.38
-Nodes (6): API_BASE_URL, configuredApiKey, configuredBaseUrl, fetchFleet(), isFleetSnapshot(), readErrorMessage()
-
-### Community 234 - "PhotoViewer"
-Cohesion: 0.33
-Nodes (5): PhotoViewer(), move(), onKeyDown(), Props, ViewerPhoto
-
-### Community 236 - "limpiarJpeg"
-Cohesion: 0.83
+### Community 225 - "accesoWeb/servicios/foto-perfil.service.ts"
+Cohesion: 0.70
 Nodes (3): esAnexo(), esMedida(), limpiarJpeg()
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `rutas-aprendizaje-automatico`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1708 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **52 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1721 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **45 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `DatabaseService` connect `ref_nestjs_common` to `trip-consolidation.service.ts`, `map-styles.ts`, `api/src/app.module.ts`, `servicios/mobile-google-accounts.service.ts`, `servicios/mobile-position.service.ts`, `MobileAuthService`, `ref_node_path`, `checklist.module.ts`, `OsrmService`, `mobile-tracking.service.ts`, `consulta.service.ts`, `ref_nestjs_swagger`, `ref_node_assert`, `web-access.service.ts`, `phone-companion.ts`, `sqlRequest`, `MobileTrackingService`, `GeofenceDetectionService`, `TripsController`, `phone-coverage.service.ts`, `CarpetaService`, `carpeta.service.test.ts`, `InspeccionesService`, `SupervisionService`, `MobileDeviceService`, `TripConsolidationService`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `DatabaseService` connect `DatabaseService` to `mobile-tracking.service.ts`, `servicios/gps-collector.service.ts`, `ref_nestjs_config`, `map-styles.ts`, `ref_nestjs_common`, `servicios/mobile-position.service.ts`, `phone-companion.ts`, `clientIp`, `controladores/geofences.controller.ts`, `PlantPresence`, `validaciones/client-geofences.validation.ts`, `servicios/shipment.service.ts`, `.getPositions`, `autenticacion/mobile-token.ts`, `phone-coverage.service.ts`, `controladores/orders.controller.ts`, `OsrmService`, `utilidades/track-comparison.ts`, `servicios/mobile-deliveries.service.ts`, `OrderLinksService`, `geocercasClientes/servicios/client-geofences.service.ts`, `AccountDeviceLinkService`, `accesoMovil/mobile-auth.module.ts`, `CarpetaService`, `web-access.service.ts`, `TripsController`, `ref_node_assert`, `servicios/orders-live.service.ts`, `api/src/modulos/pedidos/servicios/order-links.service.ts`, `sqlRequest`, `NotificationsService`, `MobileTrackingService`, `DispatchController`, `SupervisionController`, `inspeccion.ts`, `MobileEventsService`, `erp-customers.service.ts`, `ConsultaController`, `servicios/mobile-auth.service.ts`, `AccessAuditService`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
 - **What connects `rutas-aprendizaje-automatico` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `trip-consolidation.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12857142857142856 - nodes in this community are weakly interconnected._
-- **Why does `pdfInspeccion()` connect `carpeta.ts` to `ref_nestjs_common`, `consulta.service.ts`, `Pdf`, `CarpetaService`, `carpeta.service.test.ts`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Should `mobile-tracking.service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.09574468085106383 - nodes in this community are weakly interconnected._
+- **Why does `@nestjs/platform-express` connect `ref_node_path` to `distribucion_rutas/api/package.json`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Should `access-format.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0747871158830063 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07026307026307026 - nodes in this community are weakly interconnected._
+- **Why does `Geofence` connect `LatLng` to `paginas/GeofencesPage.tsx`, `mapa/useFleetMap.ts`, `UnitLayer`, `LocationEditor.tsx`, `locations.utils.ts`, `GeofenceMapLabel`, `web/src/modulos/geocercas/tipos/geofence.types.ts`, `mapa/map.types.ts`, `contexto/AppStateContext.tsx`, `map-styles.config.ts`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `distribucion_rutas/web/src/features/pedidos/pages/OrdersPage.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.12660028449502134 - nodes in this community are weakly interconnected._
-- **Should `OsrmService` be split into smaller, more focused modules?**
-  _Cohesion score 0.07346938775510205 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06378378378378378 - nodes in this community are weakly interconnected._

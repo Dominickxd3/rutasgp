@@ -70,7 +70,7 @@ export function AppSidebar({
 
   const brand = (
     <>
-      <img src="/logo_gp_icono.png" alt="" width={40} height={40} className="sidebar-brand__logo" />
+      <img src="/logo_gp_240.png" alt="" width={40} height={40} className="sidebar-brand__logo" />
       {!collapsed && (
         <span className="sidebar-brand__info">
           <strong className="sidebar-brand__name">Distribución de rutas</strong>
