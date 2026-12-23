@@ -8,7 +8,7 @@ import { SelectButton } from 'primereact/selectbutton';
 import { useGeofenceAppearance } from '../hooks/useGeofenceAppearance';
 import { validGeofenceColor } from '../utilidades/geofence-appearance.utils';
 import type { GeofenceAppearance, GeofencePurpose, GeofenceRecord, GeofenceShape } from '../tipos/geofence.types';
-import { GEOFENCE_PURPOSE_OPTIONS } from '../configuracion/geofence.config';
+import { GEOFENCE_COLORS, GEOFENCE_PURPOSE_OPTIONS } from '../configuracion/geofence.config';
 import { searchErpCustomers, type ErpCustomer } from '../servicios/client-geofences.service';
 import { useAppState } from '../../../contexto/AppStateContext';
 
@@ -32,7 +32,9 @@ export function GeofenceAppearanceForm({ selected, placing, onApply, onStart }: 
   const [searchText, setSearchText] = useState<string | ErpCustomer>('');
   const searchAbort = useRef<AbortController | null>(null);
   const isClient = form.value.purpose === 'cliente';
-  const valid = !!form.value.name.trim() && validGeofenceColor(form.value.color);
+  // color null = automático: se muestra el de su tipo y se puede guardar así
+  const shownColor = form.value.color ?? GEOFENCE_COLORS[form.value.purpose];
+  const valid = !!form.value.name.trim() && (form.value.color === null || validGeofenceColor(form.value.color));
 
   const search = (query: string) => {
     searchAbort.current?.abort();
@@ -54,9 +56,9 @@ export function GeofenceAppearanceForm({ selected, placing, onApply, onStart }: 
           onChange={event => form.changePurpose(event.value as GeofencePurpose)} /></label>
       <label htmlFor="geofence-color">Color
         <div className="geofence-appearance__color"><ColorPicker inputId="geofence-color" format="hex"
-          value={form.value.color.slice(1)} disabled={placing}
+          value={shownColor.slice(1)} disabled={placing}
           onChange={event => { if (typeof event.value === 'string') form.update({ color: `#${event.value}` }); }} />
-          <span>{form.value.color.toUpperCase()}</span></div></label>
+          <span>{form.value.color === null ? 'Automático' : shownColor.toUpperCase()}</span></div></label>
     </div>
     {isClient && (
       <label htmlFor="geofence-customer">Cliente del ERP
