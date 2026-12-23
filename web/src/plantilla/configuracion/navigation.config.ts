@@ -18,7 +18,6 @@ export function createNavigation(
       key: 'distribucion',
       label: 'Distribución',
       items: [
-        { path: '/distribucion/pedidos', label: 'Pedidos', icon: 'pi pi-box' },
         { path: '/distribucion/asignacion', label: 'Asignación de pedidos', icon: 'pi pi-truck' },
       ],
     },

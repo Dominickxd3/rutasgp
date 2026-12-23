@@ -20,7 +20,6 @@ import { AppLayout } from './plantilla/AppLayout';
 const FleetPage = lazy(() => import('./modulos/flota/paginas/FleetPage').then((page) => ({ default: page.FleetPage })));
 const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').then((page) => ({ default: page.TripsPage })));
 const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
-const OrdersPage = lazy(() => import('./modulos/pedidos/paginas/OrdersPage').then((page) => ({ default: page.OrdersPage })));
 const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
 const AccessPage = lazy(() => import('./modulos/accesosApp/paginas/AccessPage').then((page) => ({ default: page.AccessPage })));
 const ChecklistPage = lazy(() => import('./modulos/checklist/paginas/ChecklistPage').then((page) => ({ default: page.ChecklistPage })));
@@ -100,9 +99,9 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
             <Route path="distribucion">
               <Route
                 index
-                element={<Navigate to="/distribucion/pedidos" replace />}
+                element={<Navigate to="/distribucion/asignacion" replace />}
               />
-              <Route path="pedidos" element={<OrdersPage />} />
+              <Route path="pedidos" element={<Navigate to="/distribucion/asignacion" replace />} />
               <Route
                 path="asignacion"
                 element={<OrderAssignmentPage />}

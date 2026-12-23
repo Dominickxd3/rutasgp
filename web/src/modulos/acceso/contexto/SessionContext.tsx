@@ -10,6 +10,8 @@ import type { AccessOptions, SessionUser } from '../tipos/session.types';
 export const SESSION_START_KEY = 'gp_session_start_time';
 /** La persona eligió «Ahora no» en la ventana de ubicación; vale hasta el siguiente ingreso. */
 export const LOCATION_LATER_KEY = 'gp_ubicacion_despues';
+/** Este navegador ya dio la ubicación alguna vez: no se vuelve a abrir la ventana por una lectura fallida. */
+export const LOCATION_WORKED_KEY = 'gp_ubicacion_activada';
 
 interface SessionValue {
   /** undefined mientras se comprueba; null sin sesión. */
@@ -55,7 +57,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enter = useCallback((found: SessionUser) => {
-    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); sessionStorage.removeItem(LOCATION_LATER_KEY); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); localStorage.removeItem(LOCATION_LATER_KEY); } catch { /* sin almacenamiento */ }
     setNotice('');
     setUser(found);
   }, []);
