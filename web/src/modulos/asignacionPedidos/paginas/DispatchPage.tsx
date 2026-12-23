@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateFilter } from '../componentes/DateFilter';
 import { DispatchOrder } from '../componentes/DispatchOrder';
 import { useDispatchBoard } from '../hooks/useDispatchBoard';
 import { hoyEnLima } from '../utilidades/dispatch-format';
@@ -16,8 +17,7 @@ export function DispatchPage() {
         <h1>Orden de despacho</h1>
       </div>
       <div className="dispatch-head__actions">
-        <label className="dispatch-date"><span className="dispatch-sr">Fecha</span><input type="date" value={date} max={hoyEnLima()}
-          onChange={event => { if (event.target.value && event.target.value <= hoyEnLima()) setDate(event.target.value); }} /></label>
+        <DateFilter date={date} onChange={setDate} />
       </div>
     </header>
     {error && <p className="dispatch-message dispatch-message--error" role="alert">{error}</p>}

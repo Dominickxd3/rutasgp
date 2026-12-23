@@ -43,6 +43,23 @@ export function cumplimiento(date: string, time: string, exits: Exit[], now = Da
   return { exit: null, label: 'Programado', tone: 'neutral' };
 }
 
+/**
+ * Reparte las salidas y regresos de un camión entre sus viajes del día: a cada viaje le toca lo que
+ * ocurre desde un poco antes de su hora hasta un poco antes del siguiente. Un regreso cuenta para el
+ * viaje en curso hasta que el camión vuelve a salir en el siguiente. `times` va en orden.
+ */
+export function porViaje(date: string, times: string[], exits: Exit[], entries: Exit[]): Array<{ exits: Exit[]; entries: Exit[] }> {
+  const minuto = ({ at }: Exit) => (Date.parse(at) - Date.parse(`${date}T05:00:00Z`)) / 60_000;
+  const horas = times.map(aMinutos);
+  const inicios = horas.map((hora, i) => i === 0 ? -Infinity : hora - Math.min(ANTICIPO_MIN, (hora - horas[i - 1]) / 2));
+  const salidas = inicios.map((desde, i) => exits.filter(item => minuto(item) >= desde && minuto(item) < (inicios[i + 1] ?? Infinity)));
+  const primera = salidas.map(lista => Math.min(...lista.map(minuto)));
+  return salidas.map((lista, i) => {
+    const siguiente = Math.min(...primera.slice(i + 1));
+    return { exits: lista, entries: entries.filter(item => minuto(item) > primera[i] && minuto(item) < siguiente) };
+  });
+}
+
 /** Un regreso es una estimación: el tránsito lo mueve más que la salida. */
 const TOLERANCIA_RETORNO_MIN = 15;
 /** Si vuelve a salir antes de esto solo pasó por planta: el viaje no había terminado. */
@@ -73,4 +90,14 @@ export function retorno(date: string, time: string, estimate: string | null, exi
   if (actual >= DIA + 12 * 60) return { entry: null, label: 'Sin registro', tone: 'neutral' };
   if (previsto !== null && actual - previsto > TOLERANCIA_RETORNO_MIN) return { entry: null, label: `Demora ${duracion(actual - previsto)}`, tone: 'late' };
   return { entry: null, label: 'En ruta', tone: 'neutral' };
+}
+
+/** Duración prevista del viaje y día en que termina; igual que en la base, una hora anterior a la salida es del día siguiente. */
+export function viajePrevisto(date: string, time: string, back: string): { returnDate: string; duration: string } | null {
+  if (!time || !back || time === back) return null;
+  const nextDay = back < time;
+  return {
+    returnDate: new Date(Date.parse(`${date}T00:00:00Z`) + (nextDay ? DIA * 60_000 : 0)).toISOString().slice(0, 10),
+    duration: duracion(aMinutos(back) - aMinutos(time) + (nextDay ? DIA : 0)),
+  };
 }

@@ -5,7 +5,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { readWebSession } from '../../../comun/autenticacion/web-session';
 import { PersonalDespachoService } from '../servicios/personal-despacho.service';
 import { ProgramacionService } from '../servicios/programacion.service';
-import { leerCamion, leerFecha, leerSalida } from '../validaciones/programacion.validation';
+import { leerCamion, leerFecha, leerIdSalida, leerSalida, leerVehiculo } from '../validaciones/programacion.validation';
 
 /** Programación de salidas desde la web. Quien entra con «Solo consulta» la ve, pero no la cambia. */
 @ApiTags('orders')
@@ -32,6 +32,13 @@ export class ProgramacionController {
     return this.personal.listar();
   }
 
+  @Get('history')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Últimas salidas programadas de un camión, con las horas reales de la geocerca' })
+  historial(@Query('vehicleId') vehicleId?: string) {
+    return this.programacion.historial(leerVehiculo(vehicleId));
+  }
+
   @Post('departure')
   @HttpCode(204)
   async guardar(@Body() body: unknown, @Headers('cookie') cookie?: string) {
@@ -42,7 +49,7 @@ export class ProgramacionController {
   @HttpCode(204)
   async quitar(@Body() body: unknown, @Headers('cookie') cookie?: string) {
     const { date, vehicleId } = leerCamion(body);
-    await this.programacion.quitar(date, vehicleId, this.autor(cookie));
+    await this.programacion.quitar(date, vehicleId, leerIdSalida(body), this.autor(cookie));
   }
 
   @Post('confirm')

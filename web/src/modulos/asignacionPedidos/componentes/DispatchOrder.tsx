@@ -3,15 +3,19 @@ import { askConfirmation, notifyError, notifySuccess } from '../../../compartido
 import { useSchedule } from '../hooks/useSchedule';
 import { confirmOrder } from '../servicios/schedule.service';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
+import type { Departure } from '../tipos/schedule.types';
 import { buscarPersonas } from '../utilidades/buscar-personas';
-import { cumplimiento, retorno } from '../utilidades/cumplimiento';
-import { estadoSalida } from '../utilidades/estado-salida';
+import { porViaje, retorno, type Retorno } from '../utilidades/cumplimiento';
+import { estadoSalida, type EstadoSalida } from '../utilidades/estado-salida';
 import { routeLabel } from '../utilidades/order-labels';
 import { resumenRutas } from '../utilidades/resumen-rutas';
 import { DepartureDialog } from './DepartureDialog';
+import { TruckHistoryDialog } from './TruckHistoryDialog';
 import './dispatch-order.scss';
 
-const TONE = { ok: 'dispatch-tag--loaded', late: 'dispatch-tag--pending', neutral: 'dispatch-tag--muted' };
+type Row = EstadoSalida & { key: string; id: number; plate: string; load: Order[]; departure?: Departure; trip: number | null; back: Retorno | null;
+  /** El último viaje del camión: desde ahí se agrega otro. */
+  last: boolean };
 type Filter = 'all' | 'pending' | 'done';
 const FILTERS: [Filter, string][] = [['all', 'Todos'], ['pending', 'Pendientes'], ['done', 'Programados']];
 
@@ -19,7 +23,8 @@ const FILTERS: [Filter, string][] = [['all', 'Todos'], ['pending', 'Pendientes']
 export function DispatchOrder({ date, orders, vehicles }: { date: string; orders: Order[]; vehicles: Vehicle[] }) {
   const { schedule, error, reload } = useSchedule(date);
   // null = camión por elegir
-  const [opened, setOpened] = useState<{ vehicleId: number | null } | null>(null);
+  const [opened, setOpened] = useState<{ vehicleId: number | null; departureId: number | null } | null>(null);
+  const [history, setHistory] = useState<{ id: number; plate: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
@@ -27,17 +32,28 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
   if (!schedule) return <p className={error ? 'dispatch-message dispatch-message--error' : 'dispatch-empty'} role={error ? 'alert' : 'status'}>
     {error || 'Cargando la orden de despacho…'}</p>;
 
-  const { order, departures, exits, entries, ready, returnReady } = schedule;
+  const { order, departures, exits, entries, ready, returnReady, tripsReady } = schedule;
   const ordersOf = (vehicleId: number) => orders.filter(item => item.id_vehiculo === vehicleId);
   // Los que llevan pedidos ese día y los que ya tienen salida, aunque no lleven
-  const rows = [
+  const trucks = [
     ...vehicles.filter(({ id_vehiculo: id }) => ordersOf(id).length || departures.some(item => item.vehicleId === id))
       .map(({ id_vehiculo: id, placa }) => ({ id, plate: placa.trim() })),
-    ...departures.filter(item => !vehicles.some(({ id_vehiculo: id }) => id === item.vehicleId)).map(item => ({ id: item.vehicleId, plate: item.plate })),
-  ].map(row => {
-    const departure = departures.find(item => item.vehicleId === row.id);
-    return { ...row, departure, load: ordersOf(row.id), ...estadoSalida(departure) };
-  }).sort((a, b) => a.plate.localeCompare(b.plate, 'es'));
+    ...[...new Map(departures.filter(item => !vehicles.some(({ id_vehiculo: id }) => id === item.vehicleId)).map(item => [item.vehicleId, { id: item.vehicleId, plate: item.plate }])).values()],
+  ].sort((a, b) => a.plate.localeCompare(b.plate, 'es'));
+  /** Los viajes de un camión en orden, cada uno con lo que el GPS detectó para él. */
+  const tripsOf = (vehicleId: number) => {
+    const own = departures.filter(item => item.vehicleId === vehicleId).sort((a, b) => a.time.localeCompare(b.time));
+    const moves = porViaje(date, own.map(({ time }) => time), exits.filter(item => item.vehicleId === vehicleId), entries.filter(item => item.vehicleId === vehicleId));
+    return own.map((departure, index) => ({ departure, trip: own.length > 1 ? index + 1 : null,
+      back: retorno(date, departure.time, departure.returnTime, moves[index].exits, moves[index].entries) }));
+  };
+  // Una fila por viaje; el camión sin programar tiene una sola
+  const rows = trucks.flatMap((truck): Row[] => {
+    const trips = tripsOf(truck.id);
+    const load = ordersOf(truck.id);
+    if (!trips.length) return [{ ...truck, key: 't' + truck.id, departure: undefined, trip: null, back: null, load, last: false, ...estadoSalida() }];
+    return trips.map((item, index) => ({ ...truck, ...item, key: 'v' + item.departure.id, load, last: index === trips.length - 1, ...estadoSalida(item.departure) }));
+  });
   const pending = rows.filter(row => !row.complete);
   const visible = rows.filter(row => (filter === 'all' || row.complete === (filter === 'done'))
     && buscarPersonas([{ id: row.id, name: [row.plate, row.plate.replace('-', ''), row.departure?.driver.name, row.departure?.assistant?.name].join(' ') }], search).length > 0);
@@ -46,7 +62,7 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
 
   async function confirm() {
     const text = pending.length
-      ? `${pending.length === 1 ? '1 camión sigue' : pending.length + ' camiones siguen'} sin completar: ${pending.slice(0, 5).map(({ plate, label }) => `${plate} (${label.toLowerCase()})`).join(', ')}${pending.length > 5 ? '…' : ''}.`
+      ? `${pending.length === 1 ? '1 salida sigue' : pending.length + ' salidas siguen'} sin completar: ${pending.slice(0, 5).map(({ plate, label }) => `${plate} (${label.toLowerCase()})`).join(', ')}${pending.length > 5 ? '…' : ''}.`
       : 'Quedará registrado quién la confirmó. Después podrás corregir una salida si hace falta.';
     if (!(await askConfirmation({ title: `¿Confirmar la orden ${order?.number ?? ''}?`, text, confirmLabel: 'Sí, confirmar' }))) return;
     setConfirming(true);
@@ -73,47 +89,36 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
         {FILTERS.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
           {label}{count[key] !== null && ' · ' + count[key]}</button>)}
       </div>
-      <button type="button" className="dispatch-btn dispatch-btn--primary" aria-haspopup="dialog" onClick={() => setOpened({ vehicleId: null })}>
+      <button type="button" className="dispatch-btn dispatch-btn--primary" aria-haspopup="dialog" onClick={() => setOpened({ vehicleId: null, departureId: null })}>
         <i className="pi pi-plus" aria-hidden="true" /> Programar camión</button>
     </div>
     <input type="search" className="dispatch-day__search" aria-label="Buscar vehículo, chofer o auxiliar" placeholder="Buscar vehículo, chofer o auxiliar…"
       value={search} onChange={event => setSearch(event.target.value)} />
 
     {visible.length > 0 ? <table className="dispatch-order__table dispatch-day__table">
-      <thead><tr><th scope="col">Vehículo</th><th scope="col">Pedidos</th><th scope="col">Hora de salida</th><th scope="col">Retorno previsto</th>
+      <thead><tr><th scope="col">Vehículo</th><th scope="col">Pedidos</th><th scope="col">Hora de salida</th><th scope="col">Retorno</th>
         <th scope="col">Personal</th><th scope="col">Estado</th><th scope="col"><span className="dispatch-sr">Acción</span></th></tr></thead>
-      <tbody>{visible.map(({ id, plate, departure, load, label, complete }) => <tr key={id} onClick={() => setOpened({ vehicleId: id })}>
-        <th scope="row"><i className="pi pi-truck" aria-hidden="true" />{plate}</th>
-        <td data-label="Pedidos" title={resumenRutas(load.map(routeLabel))}>{load.length}</td>
+      <tbody>{visible.map(({ key, id, plate, trip, last, departure, back, load, label, complete }) => { const entry = back?.entry; return <tr key={key} onClick={() => setOpened({ vehicleId: id, departureId: departure?.id ?? null })}>
+        <th scope="row"><i className="pi pi-truck" aria-hidden="true" />{plate}{trip && <small>Viaje {trip}</small>}</th>
+        <td data-label="Pedidos" title={trip && trip > 1 ? 'Los pedidos del camión se cuentan en el viaje 1' : resumenRutas(load.map(routeLabel))}>{trip && trip > 1 ? <span>—</span> : load.length}</td>
         <td data-label="Hora de salida">{departure ? <strong>{departure.time}</strong> : <span>Sin horario</span>}</td>
-        <td data-label="Retorno previsto">{departure?.returnTime ? <strong>{departure.returnTime}</strong> : <span>Sin horario</span>}</td>
+        <td data-label="Retorno">{entry ? <><strong>{entry}</strong><small>Llegó a planta{departure?.returnTime && ' · previsto ' + departure.returnTime}</small></>
+          : departure?.returnTime ? <><strong>{departure.returnTime}</strong><small>Previsto</small></> : <span>Sin horario</span>}</td>
         <td data-label="Personal" className="dispatch-day__crew">
           <div><i className="pi pi-user" role="img" aria-label="Chofer" />{departure?.driver.name ?? 'Sin chofer'}</div>
           <div><i className="pi pi-users" role="img" aria-label="Auxiliar" /><span>{departure?.assistant?.name ?? 'Sin auxiliar'}</span></div></td>
         <td data-label="Estado"><span className={'dispatch-tag ' + (complete ? 'dispatch-tag--loaded' : departure ? 'dispatch-tag--pending' : 'dispatch-tag--muted')}>{label}</span></td>
-        <td><button type="button" className="dispatch-btn" aria-haspopup="dialog">{complete ? 'Editar' : departure ? 'Completar' : 'Programar'}<span className="dispatch-sr"> {plate}</span></button></td>
-      </tr>)}</tbody>
+        <td>{last && tripsReady && <button type="button" className="dispatch-day__icon" aria-haspopup="dialog" aria-label={'Agregar otro viaje a ' + plate} title="Agregar otro viaje"
+          onClick={event => { event.stopPropagation(); setOpened({ vehicleId: id, departureId: null }); }}><i className="pi pi-plus" aria-hidden="true" /></button>}
+          <button type="button" className="dispatch-day__icon" aria-haspopup="dialog" aria-label={'Ver historial de ' + plate} title="Ver historial"
+          onClick={event => { event.stopPropagation(); setHistory({ id, plate }); }}><i className="pi pi-history" aria-hidden="true" /></button>
+          <button type="button" className="dispatch-btn" aria-haspopup="dialog">{complete ? 'Editar' : departure ? 'Completar' : 'Programar'}<span className="dispatch-sr"> {plate}</span></button></td>
+      </tr>; })}</tbody>
     </table> : <p className="dispatch-empty">{!rows.length ? 'Todavía no hay camiones con pedidos en esta fecha.'
       : search.trim() ? 'Ningún vehículo ni persona coincide.' : filter === 'pending' ? 'No queda ningún camión pendiente.' : 'Todavía no hay camiones programados.'}</p>}
 
-    {departures.length > 0 && <section className="dispatch-order__card" aria-labelledby="cumplimiento">
-      <h2 id="cumplimiento">Cumplimiento de despachos</h2>
-      <p className="dispatch-order__hint">La salida y el retorno reales los detecta el GPS al dejar la planta y al volver a ella.</p>
-      <table className="dispatch-order__table dispatch-day__real">
-        <thead><tr><th scope="col">Vehículo</th><th scope="col">Salida prevista</th><th scope="col">Salida real</th><th scope="col">Retorno previsto</th><th scope="col">Retorno real</th></tr></thead>
-        <tbody>{departures.map(({ vehicleId, plate, time, returnTime }) => {
-          const own = exits.filter(item => item.vehicleId === vehicleId);
-          const out = cumplimiento(date, time, own);
-          const back = retorno(date, time, returnTime, own, entries.filter(item => item.vehicleId === vehicleId));
-          return <tr key={vehicleId}><th scope="row">{plate}</th><td data-label="Salida prevista">{time}</td>
-            <td data-label="Salida real">{out.exit} <span className={'dispatch-tag ' + TONE[out.tone]}>{out.label}</span></td>
-            <td data-label="Retorno previsto">{returnTime ?? '—'}</td>
-            <td data-label="Retorno real">{back.entry ?? (back.label ? null : '—')} {back.label && <span className={'dispatch-tag ' + TONE[back.tone]}>{back.label}</span>}</td></tr>;
-        })}</tbody>
-      </table>
-    </section>}
-
-    {opened && <DepartureDialog date={date} vehicleId={opened.vehicleId} departures={departures} vehicles={vehicles} ordersOf={ordersOf}
-      ready={ready} returnReady={returnReady} onSaved={reload} onClose={() => setOpened(null)} />}
+    {history && <TruckHistoryDialog vehicleId={history.id} plate={history.plate} onClose={() => setHistory(null)} />}
+    {opened && <DepartureDialog date={date} vehicleId={opened.vehicleId} departureId={opened.departureId} departures={departures} vehicles={vehicles} ordersOf={ordersOf}
+      ready={ready} returnReady={returnReady} tripsReady={tripsReady} onSaved={reload} onClose={() => setOpened(null)} />}
   </div>;
 }

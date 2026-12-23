@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cumplimiento, retorno } from './cumplimiento';
+import { cumplimiento, porViaje, retorno, viajePrevisto } from './cumplimiento';
 
 const lima = (hora: string) => Date.parse(`2026-12-23T${hora}:00-05:00`);
 const salidas = (...horas: string[]) => horas.map(hora => ({ vehicleId: 1, at: new Date(lima(hora)).toISOString() }));
@@ -49,4 +49,24 @@ test('un paso corto por planta no es el regreso, y puede volver al día siguient
   assert.equal(vuelta('01:00', ['06:02'], [], '23:00'), '— En ruta');
   const { entry, label } = retorno('2026-12-23', '06:00', '01:00', salidas('06:02'), [{ vehicleId: 1, at: '2026-12-24T06:05:00Z' }], Date.parse('2026-12-24T09:00:00Z'));
   assert.deepEqual([entry, label], ['01:05', 'A tiempo']);
+});
+
+test('duración prevista y día del regreso', () => {
+  assert.deepEqual(viajePrevisto('2026-12-23', '13:35', '17:30'), { returnDate: '2026-12-23', duration: '3 h 55 min' });
+  assert.deepEqual(viajePrevisto('2026-12-31', '20:00', '02:00'), { returnDate: '2027-01-01', duration: '6 h' });
+  assert.equal(viajePrevisto('2026-12-23', '13:35', ''), null);
+  assert.equal(viajePrevisto('2026-12-23', '13:35', '13:35'), null);
+});
+
+const viajes = (horas: string[], salio: string[], volvio: string[], ahora = '20:00') => porViaje('2026-12-23', horas, salidas(...salio), salidas(...volvio))
+  .map(({ exits, entries }, i) => [cumplimiento('2026-12-23', horas[i], exits, lima(ahora)).exit, retorno('2026-12-23', horas[i], null, exits, entries, lima(ahora)).entry]);
+
+test('cada viaje del día se compara con su propia salida y regreso', () => {
+  assert.deepEqual(viajes(['06:00', '13:00'], ['06:05', '13:10'], ['12:00', '17:00']), [['06:05', '12:00'], ['13:10', '17:00']]);
+  // Recarga en 15 minutos: el regreso del primer viaje no es un simple paso por planta
+  assert.deepEqual(viajes(['06:00', '12:00'], ['06:05', '12:10'], ['11:55', '17:00']), [['06:05', '11:55'], ['12:10', '17:00']]);
+  // El primero no salió: la salida de la tarde es solo del segundo
+  assert.deepEqual(viajes(['06:00', '13:00'], ['13:10'], ['17:00']), [[null, null], ['13:10', '17:00']]);
+  // Sin registro de la primera vuelta: no toma prestada la del segundo viaje
+  assert.deepEqual(viajes(['06:00', '13:00'], ['06:05', '13:10'], ['17:00']), [['06:05', null], ['13:10', '17:00']]);
 });

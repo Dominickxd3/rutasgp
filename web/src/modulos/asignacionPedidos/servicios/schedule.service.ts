@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../compartido/api/api-fetch';
 import { sinServidor } from '../../../compartido/conexion/conexion';
 import { API_BASE_URL } from '../../flota/servicios/fleet.service';
-import type { Schedule, Staff } from '../tipos/schedule.types';
+import type { PastTrip, Schedule, Staff } from '../tipos/schedule.types';
 import { SinRespuesta } from './dispatch.service';
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
@@ -26,7 +26,9 @@ const post = (path: string, body: object) =>
 export const fetchSchedule = (date: string, signal: AbortSignal): Promise<Schedule> =>
   call('?date=' + encodeURIComponent(date), { signal }).then(response => response.json());
 export const fetchStaff = (): Promise<Staff[]> => call('/people').then(response => response.json());
-export const saveDeparture = (departure: { date: string; vehicleId: number; time: string; returnTime: string | null; driverId: number; assistantId: number | null }) =>
+export const fetchTruckHistory = (vehicleId: number, signal: AbortSignal): Promise<PastTrip[]> =>
+  call('/history?vehicleId=' + vehicleId, { signal }).then(response => response.json());
+export const saveDeparture = (departure: { date: string; vehicleId: number; departureId: number | null; time: string; returnTime: string | null; driverId: number; assistantId: number | null }) =>
   post('/departure', departure);
-export const removeDeparture = (date: string, vehicleId: number) => post('/remove', { date, vehicleId });
+export const removeDeparture = (date: string, vehicleId: number, departureId: number) => post('/remove', { date, vehicleId, departureId });
 export const confirmOrder = (date: string) => post('/confirm', { date });
