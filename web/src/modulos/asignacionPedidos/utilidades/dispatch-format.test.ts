@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aProductos, aTitulo, hoyEnLima, moverDia } from './dispatch-format';
+import { aProductos, aTitulo, hoyEnLima, moverDia, lunesDe } from './dispatch-format';
 
 test('las rutas se leen con mayúscula inicial y los enlaces en minúscula', () => {
   assert.equal(aTitulo('TRANSBORDOS EN LIMA'), 'Transbordos en Lima');
@@ -22,4 +22,10 @@ test('moverDia pasa de mes y de año', () => {
 test('hoyEnLima usa la hora de Perú y no la universal', () => {
   assert.equal(hoyEnLima(new Date('2026-12-24T04:59:00Z')), '2026-12-23');
   assert.equal(hoyEnLima(new Date('2026-12-24T05:00:00Z')), '2026-12-24');
+});
+
+test('la semana empieza el lunes, también para el domingo y al cambiar de año', () => {
+  assert.equal(lunesDe('2026-12-21'), '2026-12-21');
+  assert.equal(lunesDe('2026-12-27'), '2026-12-21');
+  assert.equal(lunesDe('2027-01-02'), '2026-12-28');
 });

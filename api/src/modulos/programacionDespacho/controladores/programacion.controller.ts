@@ -1,11 +1,13 @@
-import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { readWebSession } from '../../../comun/autenticacion/web-session';
+import { AdministradorGuard } from '../../accesoMovil/mobile-auth.module';
+import { OrdenCamionService } from '../servicios/orden-camion.service';
 import { PersonalDespachoService } from '../servicios/personal-despacho.service';
 import { ProgramacionService } from '../servicios/programacion.service';
-import { leerCamion, leerFecha, leerIdSalida, leerSalida, leerVehiculo } from '../validaciones/programacion.validation';
+import { leerCamion, leerConfirmacion, leerFecha, leerIdOrden, leerIdSalida, leerSalida, leerVehiculo } from '../validaciones/programacion.validation';
 
 /** Programación de salidas desde la web. Quien entra con «Solo consulta» la ve, pero no la cambia. */
 @ApiTags('orders')
@@ -14,6 +16,7 @@ export class ProgramacionController {
   constructor(
     private readonly programacion: ProgramacionService,
     private readonly personal: PersonalDespachoService,
+    private readonly ordenes: OrdenCamionService,
     private readonly config: ConfigService,
   ) {}
 
@@ -53,9 +56,19 @@ export class ProgramacionController {
   }
 
   @Post('confirm')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Genera una orden de despacho por cada salida y cierra sus pedidos' })
+  async confirmar(@Body() body: unknown, @Headers('cookie') cookie?: string) {
+    const { date, trucks } = leerConfirmacion(body);
+    return this.ordenes.generar(date, trucks, this.autor(cookie));
+  }
+
+  @Post('reopen')
   @HttpCode(204)
-  async confirmar(@Body() body: { date?: unknown } | undefined, @Headers('cookie') cookie?: string) {
-    await this.programacion.confirmar(leerFecha(body?.date), this.autor(cookie));
+  @UseGuards(AdministradorGuard)
+  @ApiOperation({ summary: 'Reabre una salida para poder cambiarla. Solo administradores, para casos excepcionales' })
+  async reabrir(@Body() body: unknown, @Headers('cookie') cookie?: string) {
+    await this.ordenes.reabrir(leerIdOrden(body), this.autor(cookie));
   }
 
   /** Queda registrado quién programó: la clave de la API sola no alcanza. */

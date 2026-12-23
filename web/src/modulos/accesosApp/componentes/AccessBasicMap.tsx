@@ -3,11 +3,12 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 
 import { mapConfig } from '../../../configuracion/map';
+import type { Geofence } from '../../geocercas/tipos/geofence.types';
 import type { AccessLocation } from '../servicios/access.service';
 import { accuracyRing } from '../utilidades/access-location';
 
 /** Respaldo sin Google: el mismo punto y margen sobre el mapa básico. */
-export function AccessBasicMap({ location, label }: { location: AccessLocation; label: string }) {
+export function AccessBasicMap({ location, label, area = null }: { location: AccessLocation; label: string; area?: Geofence | null }) {
   const container = useRef<HTMLDivElement>(null);
   const { latitude, longitude, accuracyM } = location;
   useEffect(() => {
@@ -29,7 +30,19 @@ export function AccessBasicMap({ location, label }: { location: AccessLocation; 
         map.addLayer({ id: 'margen', type: 'fill', source: 'margen', paint: { 'fill-color': '#dc2626', 'fill-opacity': 0.12, 'fill-outline-color': '#dc2626' } });
       });
     }
+    if (area) {
+      const ring: [number, number][] = area.shape === 'circle' ? accuracyRing(area.latitude, area.longitude, area.radius)
+        : [...area.vertices, area.vertices[0]].map((vertex) => [vertex.longitude, vertex.latitude]);
+      const bounds = new maplibregl.LngLatBounds([longitude, latitude], [longitude, latitude]);
+      ring.forEach((point) => bounds.extend(point));
+      map.fitBounds(bounds, { padding: 24, maxZoom: 17, animate: false });
+      map.on('load', () => {
+        map.addSource('geocerca', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } } });
+        map.addLayer({ id: 'geocerca', type: 'fill', source: 'geocerca', paint: { 'fill-color': '#16803c', 'fill-opacity': 0.14 } });
+        map.addLayer({ id: 'geocerca-borde', type: 'line', source: 'geocerca', paint: { 'line-color': '#16803c', 'line-width': 2 } });
+      });
+    }
     return () => map.remove();
-  }, [latitude, longitude, accuracyM]);
+  }, [latitude, longitude, accuracyM, area]);
   return <div ref={container} className="accesos__map" role="region" aria-label={label} />;
 }

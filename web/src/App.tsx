@@ -22,6 +22,7 @@ const TripsPage = lazy(() => import('./modulos/recorridos/paginas/TripsPage').th
 const GeofencesPage = lazy(() => import('./modulos/geocercas/paginas/GeofencesPage').then((page) => ({ default: page.GeofencesPage })));
 const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/paginas/OrderAssignmentPage').then((page) => ({ default: page.OrderAssignmentPage })));
 const DispatchPage = lazy(() => import('./modulos/asignacionPedidos/paginas/DispatchPage').then((page) => ({ default: page.DispatchPage })));
+const DeliveriesPage = lazy(() => import('./modulos/asignacionPedidos/paginas/DeliveriesPage').then((page) => ({ default: page.DeliveriesPage })));
 const AccessPage = lazy(() => import('./modulos/accesosApp/paginas/AccessPage').then((page) => ({ default: page.AccessPage })));
 const ChecklistPage = lazy(() => import('./modulos/checklist/paginas/ChecklistPage').then((page) => ({ default: page.ChecklistPage })));
 const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
@@ -108,6 +109,7 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
                 element={<OrderAssignmentPage />}
               />
               <Route path="despacho" element={<DispatchPage />} />
+              <Route path="entregas" element={<AdminOnly><DeliveriesPage /></AdminOnly>} />
             </Route>
             <Route
               path="*"

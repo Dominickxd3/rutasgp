@@ -31,4 +31,5 @@ export const fetchTruckHistory = (vehicleId: number, signal: AbortSignal): Promi
 export const saveDeparture = (departure: { date: string; vehicleId: number; departureId: number | null; time: string; returnTime: string | null; driverId: number; assistantId: number | null }) =>
   post('/departure', departure);
 export const removeDeparture = (date: string, vehicleId: number, departureId: number) => post('/remove', { date, vehicleId, departureId });
-export const confirmOrder = (date: string) => post('/confirm', { date });
+export const createOrders = (date: string, trucks: Array<{ vehicleId: number; departureId: number; orders: number[] }>) => post('/confirm', { date, trucks });
+export const reopenTruck = (id: number) => post('/reopen', { id });

@@ -1,5 +1,5 @@
 import type { Order } from '../tipos/dispatch.types';
-import { clientOf, groupLabel, kg, previousKg, productsOf, routeLabel } from '../utilidades/order-labels';
+import { clientOf, groupLabel, kg, porPesar, previousKg, productsOf, routeLabel } from '../utilidades/order-labels';
 
 export type RowState = { selection: number[]; saving: boolean; full: boolean; onToggle: (order: Order) => void };
 
@@ -26,9 +26,9 @@ export function OrderRow({ order, selection, saving, full, onToggle, detailed = 
     </span>
     <span role="cell" className="dispatch-cell-route">
       {route === 'Sin ruta' ? <span className="dispatch-tag dispatch-tag--pending">Sin ruta</span> : <strong title={route}>{route}</strong>}
-      <small title={groupLabel(order)}>{detailed ? order.supervisor_nombre?.trim() || 'Sin cartera' : groupLabel(order)}</small>
+      <small title={groupLabel(order)}>{order.supervisor_nombre?.trim() || 'Sin cartera'}</small>
     </span>
-    <span role="cell" className="dispatch-num dispatch-cell-weight"><strong>{kg(order.peso_neto)}</strong>
+    <span role="cell" className="dispatch-num dispatch-cell-weight">{porPesar(order) ? <span className="dispatch-tag dispatch-tag--muted">Por pesar</span> : <strong>{kg(order.peso_neto)}</strong>}
       {before && <small className="dispatch-changed" title="El peso cambió en el ERP después de cargarlo">Antes {before}</small>}</span>
   </div>;
 }

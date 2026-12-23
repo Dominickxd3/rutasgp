@@ -121,3 +121,5 @@ $soft: #f6f6f6;
   }
   .dispatch-picker__item { min-height: 2.75rem; }
 }
+// Con la orden confirmada se ve, pero no se elige
+.dispatch-picker__item:disabled { opacity: .55; cursor: not-allowed; }

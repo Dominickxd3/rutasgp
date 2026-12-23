@@ -1,4 +1,4 @@
-import { hoyEnLima } from './dispatch-format';
+import { DIAS_ADELANTE, hoyEnLima, moverDia } from './dispatch-format';
 
 /** Lo marcado y todavía sin confirmar. Vive en el navegador hasta que el servidor lo guarda. */
 export interface BorradorCarga { date: string; orders: number[]; truck: string }
@@ -9,7 +9,7 @@ const clave = (usuario: string) => 'rutas.carga-sin-confirmar:' + usuario;
 export function leerTexto(texto: string | null, hoy = hoyEnLima()): BorradorCarga | null {
   try {
     const dato = JSON.parse(texto ?? 'null') as (BorradorCarga & { saved: string }) | null;
-    if (!dato || dato.saved !== hoy || !/^\d{4}-\d{2}-\d{2}$/.test(dato.date) || dato.date > hoy) return null;
+    if (!dato || dato.saved !== hoy || !/^\d{4}-\d{2}-\d{2}$/.test(dato.date) || dato.date > moverDia(hoy, DIAS_ADELANTE)) return null;
     const orders = Array.isArray(dato.orders) ? dato.orders.filter(Number.isInteger) : [];
     return orders.length ? { date: dato.date, orders, truck: String(dato.truck ?? '') } : null;
   } catch {
