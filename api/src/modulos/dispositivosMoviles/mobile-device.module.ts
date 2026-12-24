@@ -19,11 +19,13 @@ import { MobileDeliveriesService } from './servicios/mobile-deliveries.service';
 import { MobileStopsService } from './servicios/mobile-stops.service';
 import { RoadPrewarmService } from './servicios/road-prewarm.service';
 
+export { MobileStopsService };
 export { phoneVehicleIdentity } from './utilidades/track-comparison';
 
 @Module({
   imports: [RoadMatchingModule, GeofencesModule, ClientGeofencesModule, MobileAuthModule],
   controllers: [EntregasController, MobileDeviceController, EnlaceApkController, ParadasController],
   providers: [DespachoCelularService, EvidenciasEntregaService, MobileDeviceService, MobileEventsService, MobileTrackingService, PhoneCompanionService, MobileDeliveriesService, MobileStopsService, MobileDiagnosticsService, RoadPrewarmService],
+  exports: [MobileStopsService],
 })
 export class MobileDeviceModule {}

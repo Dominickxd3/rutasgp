@@ -3,7 +3,7 @@ import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
-import { phoneVehicleIdentity } from '../../dispositivosMoviles/mobile-device.module';
+import { MobileStopsService, phoneVehicleIdentity } from '../../dispositivosMoviles/mobile-device.module';
 import { GeofencesService, isInsideSede } from '../../geocercas/geofences.module';
 import { ClientGeofencesService, insideZone } from '../../geocercasClientes/client-geofences.module';
 import type { FleetNotification, NotificationKind } from '../tipos/notification.types';
@@ -13,6 +13,8 @@ import { collectorOutages, SIGNAL_LOST_MOVING_MS, SIGNAL_LOST_MS, signalChanges 
 /** Tolerancia del borde de la sede y velocidad desde la que se considera en marcha. */
 const BORDE_SEDE_M = 20;
 const EN_MARCHA_KMH = 5;
+/** Una lectura más antigua que esto ya no dice dónde estaba el celular. */
+const POSICION_VIGENTE_MIN = 30;
 
 interface Celular { deviceId: string; unitId: string; model: string | null; asignaciones: Asignacion[] }
 
@@ -23,6 +25,7 @@ export class CelularesService {
     private readonly database: DatabaseService,
     private readonly geofences: GeofencesService,
     private readonly clientGeofences: ClientGeofencesService,
+    private readonly stops: MobileStopsService,
   ) {}
 
   async list(from: Date, to: Date): Promise<FleetNotification[]> {
@@ -31,7 +34,7 @@ export class CelularesService {
     const partes = await Promise.all([
       this.sedes(celulares, from, to), this.silencios(celulares, from, to), this.estados(celulares, from, to), this.bateria(celulares, from, to),
       this.paradas(celulares, from, to)]);
-    return partes.flat();
+    return this.conPosicion(partes.flat());
   }
 
   private async celulares(): Promise<Celular[]> {
@@ -51,10 +54,10 @@ export class CelularesService {
     }));
   }
 
-  private aviso(celular: Celular, id: string, kind: NotificationKind, at: Date, extra: Partial<FleetNotification> & Pick<NonNullable<FleetNotification['phone']>, 'battery' | 'last' | 'moving' | 'stop'> = {}): FleetNotification {
-    const { battery, last, moving, stop, ...resto } = extra;
+  private aviso(celular: Celular, id: string, kind: NotificationKind, at: Date, extra: Partial<FleetNotification> & Pick<NonNullable<FleetNotification['phone']>, 'battery' | 'last' | 'moving' | 'stop' | 'position'> = {}): FleetNotification {
+    const { battery, last, moving, stop, position, ...resto } = extra;
     return { id, kind, unitId: celular.unitId, plate: placaEn(celular.asignaciones, at.getTime()) ?? celular.model?.replace(/ \(.*\)$/, '') ?? 'Celular sin camión', sede: null, at: at.toISOString(),
-      phone: { deviceId: celular.deviceId, model: celular.model, battery, last, moving, stop }, ...resto };
+      phone: { deviceId: celular.deviceId, model: celular.model, battery, last, moving, stop, position }, ...resto };
   }
 
   private async sedes(celulares: Celular[], from: Date, to: Date): Promise<FleetNotification[]> {
@@ -128,7 +131,7 @@ export class CelularesService {
 
   /** Detenido 10 minutos o más fuera de la sede y de las geocercas de clientes. */
   private async paradas(celulares: Celular[], from: Date, to: Date): Promise<FleetNotification[]> {
-    const [{ recordset }, sedes, clientes] = await Promise.all([
+    const [{ recordset }, sedes, clientes, motivos] = await Promise.all([
       (await this.request(from, to)).query<{ id: string; deviceId: string; inicio: Date; fin: Date | null; latitude: number; longitude: number }>(`
         SELECT CONVERT(varchar(40), s.id_evento) AS id, s.device_id AS deviceId, s.fecha_gps_utc AS inicio, f.fin,
           CONVERT(float, s.latitud) AS latitude, CONVERT(float, s.longitud) AS longitude
@@ -141,7 +144,7 @@ export class CelularesService {
         WHERE s.tipo = 'STOP_START' AND s.latitud IS NOT NULL AND s.longitud IS NOT NULL
           AND s.fecha_gps_utc >= DATEADD(second, -${PARADA_LARGA_MS / 1_000}, @from)
           AND s.fecha_gps_utc <= DATEADD(second, -${PARADA_LARGA_MS / 1_000}, @to);`),
-      this.geofences.getActiveGeofences(), this.clientGeofences.list(),
+      this.geofences.getActiveGeofences(), this.clientGeofences.list(), this.motivos(from, to),
     ]);
     return this.conCelular(celulares, recordset, 'deviceId').flatMap(([celular, { id, inicio, fin, latitude, longitude }]) => {
       const at = avisoDeParada(inicio.getTime(), fin?.getTime() ?? null, to.getTime());
@@ -149,8 +152,41 @@ export class CelularesService {
       if (at === null || isInsideSede(punto, sedes, BORDE_SEDE_M).inside
         || clientes.some(({ geometry }) => insideZone(geometry, punto))) return [];
       return [this.aviso(celular, `celular-detenido-${id}`, 'celular-detenido', new Date(at),
-        { stop: { from: inicio.toISOString(), to: fin?.toISOString() ?? null, ...punto } })];
+        { position: punto, stop: { from: inicio.toISOString(), to: fin?.toISOString() ?? null, reply: motivos.get(`${celular.deviceId}|${inicio.toISOString()}`) } })];
     });
+  }
+
+  /** Agrega a cada aviso la última lectura GPS del celular hasta ese momento (o hasta su último dato, si se calló). */
+  private async conPosicion(avisos: FleetNotification[]): Promise<FleetNotification[]> {
+    const faltan = avisos.filter(({ phone }) => phone && !phone.position).slice(0, 500);
+    if (faltan.length === 0) return avisos;
+    const consulta = sqlRequest(await this.database.pool, 30_000);
+    const filas = faltan.map(({ unitId, at, kind, phone }, i) => {
+      consulta.input(`u${i}`, sql.VarChar(40), unitId).input(`t${i}`, sql.DateTime2(3), new Date(kind === 'celular-sin-senal' && phone?.last ? phone.last : at));
+      return `(${i}, @u${i}, @t${i})`;
+    });
+    const { recordset } = await consulta.query<{ i: number; latitude: number; longitude: number }>(`
+      SELECT a.i, p.latitude, p.longitude FROM (VALUES ${filas.join(', ')}) a(i, unidad, momento)
+      JOIN dbo.Vehiculos v ON CONVERT(varchar(40), v.id_unidad_proveedor) = a.unidad AND v.placa LIKE 'CEL-%'
+      CROSS APPLY (SELECT TOP (1) CONVERT(float, x.latitud) AS latitude, CONVERT(float, x.longitud) AS longitude FROM dbo.GPS_Posiciones x
+        WHERE x.id_vehiculo = v.id_vehiculo AND x.fecha_gps_utc <= a.momento AND x.fecha_gps_utc >= DATEADD(minute, -${POSICION_VIGENTE_MIN}, a.momento)
+        ORDER BY x.fecha_gps_utc DESC) p;`);
+    for (const { i, latitude, longitude } of recordset) faltan[i].phone!.position = { latitude, longitude };
+    return avisos;
+  }
+
+  /** Lo que contestó el chofer en cada parada. La app manda la misma hora de inicio que en el evento. */
+  private async motivos(from: Date, to: Date): Promise<Map<string, NonNullable<NonNullable<FleetNotification['phone']>['stop']>['reply']>> {
+    const dia = (ms: number) => new Date(ms - 5 * 60 * 60_000).toISOString().slice(0, 10);
+    try {
+      const { stops } = await this.stops.list(dia(from.getTime() - PARADA_LARGA_MS), dia(to.getTime()));
+      return new Map(stops.map(({ deviceId, startedAt, responseStatus, reason, notes, skipReason, foreignClient }) =>
+        [`${deviceId}|${startedAt}`, { status: responseStatus, reason, notes, skipReason, foreignClient }]));
+    } catch (error) {
+      // Falta ejecutar 048_paradas_moviles.sql: el aviso sale sin motivo
+      if ((error as { number?: number })?.number === 208) return new Map();
+      throw error;
+    }
   }
 
   /** Une cada fila con su celular; las de equipos retirados se descartan. */

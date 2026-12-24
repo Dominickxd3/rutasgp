@@ -17,7 +17,7 @@ export interface FleetAlert {
   /** Solo en «pedido-anulado», que siempre viene del servidor. */
   order?: { number: string };
   /** Solo en los avisos de celulares, que siempre vienen del servidor. `last`: último dato que mandó antes de callar. */
-  phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; stop?: { from: string; to: string | null; latitude: number; longitude: number } };
+  phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; position?: { latitude: number; longitude: number }; stop?: { from: string; to: string | null; reply?: { status: string; reason: string | null; notes: string | null; skipReason: string | null; foreignClient: string | null } } };
   /** Solo en los avisos de checklist, que siempre vienen del servidor. */
   checklist?: { id: string; date: string; inspector: string; findings: number };
 }
@@ -102,6 +102,24 @@ function stopText(stop: { from: string; to: string | null } | undefined): string
   const minutes = Math.round((Date.parse(stop.to) - Date.parse(stop.from)) / 60_000);
   const time = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
   return `Estuvo detenido ${time}, desde las ${hourClock.format(Date.parse(stop.from))}, fuera de la sede y de las geocercas de clientes.`;
+}
+
+const REASONS: Record<string, string> = { TRAFICO_VEHICULAR: 'Tráfico vehicular', FALLA_MECANICA: 'Falla mecánica', OTRO: 'Otro motivo' };
+const NOT_ASKED: Record<string, string> = {
+  BASE: 'estaba en la base', CLIENTE_DEL_DESPACHO: 'estaba en un cliente de su despacho',
+  SIN_DESPACHO: 'no tenía despacho', TODO_ENTREGADO: 'ya había entregado todo',
+};
+
+const conPunto = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/** Lo que contestó el chofer en una parada larga; null si su app todavía no lo envía. */
+export function stopReason({ phone }: Pick<FleetAlert, 'phone'>): string | null {
+  const reply = phone?.stop?.reply;
+  if (!reply) return null;
+  const place = reply.foreignClient ? ` En un cliente que no le toca: ${conPunto(reply.foreignClient)}` : '';
+  if (reply.reason) return `Motivo: ${REASONS[reply.reason] ?? reply.reason}${reply.notes ? ` · ${conPunto(reply.notes)}` : '.'}${place}`;
+  if (reply.skipReason) return `No se le pidió motivo: ${NOT_ASKED[reply.skipReason] ?? 'no correspondía'}.`;
+  return `${reply.status === 'SIN_RESPUESTA' ? 'El chofer no respondió el motivo.' : 'El chofer aún no responde el motivo.'}${place}`;
 }
 
 /** Qué pasó y el detalle; la placa se muestra aparte. */

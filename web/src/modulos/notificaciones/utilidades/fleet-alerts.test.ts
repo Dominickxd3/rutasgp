@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import type { FleetUnit } from '../../flota/tipos/fleet.types';
 import type { UnitPlace } from '../../flota/utilidades/unit-location.utils';
-import { alertText, detectFleetAlerts, type FleetMemory } from './fleet-alerts';
+import { alertText, detectFleetAlerts, stopReason, type FleetMemory } from './fleet-alerts';
 
 const START = Date.parse('2026-12-21T15:00:00-05:00');
 const lima = (time: number) => new Date(time - 5 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
@@ -52,8 +52,17 @@ test('los celulares no generan avisos', () => {
 
 test('la parada larga dice desde cuándo y, si ya terminó, cuánto duró', () => {
   const phone = { deviceId: 'a', model: null };
-  const punto = { latitude: -12, longitude: -77 };
   const from = '2026-12-24T14:00:00Z';
-  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { ...punto, from, to: null } } }).text, /^Desde las 09:00/);
-  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { ...punto, from, to: '2026-12-24T15:05:00Z' } } }).text, /detenido 1 h 5 min/);
+  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { from, to: null } } }).text, /^Desde las 09:00/);
+  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { from, to: '2026-12-24T15:05:00Z' } } }).text, /detenido 1 h 5 min/);
+});
+
+test('la parada muestra el motivo del chofer, o por qué no lo hay', () => {
+  const con = (reply?: object) => stopReason({ phone: { deviceId: 'a', model: null,
+    stop: { from: '', to: null, reply: reply && { status: 'PENDIENTE', reason: null, notes: null, skipReason: null, foreignClient: null, ...reply } } } });
+  assert.equal(con(), null);
+  assert.equal(con({ status: 'RESPONDIDA', reason: 'TRAFICO_VEHICULAR', notes: 'Choque en la vía' }), 'Motivo: Tráfico vehicular · Choque en la vía.');
+  assert.equal(con({ skipReason: 'SIN_DESPACHO' }), 'No se le pidió motivo: no tenía despacho.');
+  assert.equal(con({ foreignClient: 'CLIENTE S.A.C.' }), 'El chofer aún no responde el motivo. En un cliente que no le toca: CLIENTE S.A.C.');
+  assert.equal(con({ status: 'SIN_RESPUESTA' }), 'El chofer no respondió el motivo.');
 });

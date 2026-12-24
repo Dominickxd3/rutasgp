@@ -5,7 +5,7 @@ import {
   closeNotifications, loadDay, markAllRead, markRead, setMuted, setSound, useFleetNotifications, type FleetNotification,
 } from '../hooks/fleet-notifications.store';
 import { alertStyle, useShowCancelled, useShowChecklist, useShowPhone, useShowUnit } from '../hooks/useFleetAlerts';
-import { alertText, type FleetAlertKind } from '../utilidades/fleet-alerts';
+import { alertText, stopReason, type FleetAlertKind } from '../utilidades/fleet-alerts';
 import { DAY_MS, groupByDay, limaDayStart, timeAgo } from '../utilidades/notification-dates';
 import './notifications.scss';
 
@@ -123,6 +123,7 @@ function OpenPanel() {
             <ul>
               {ofDay.map((item) => {
                 const { title, text } = alertText(item);
+                const reason = stopReason(item);
                 return (
                   <li key={item.id} className={`notification ${item.read ? '' : 'is-unread'}`}>
                     <span className={`notification__icon is-${item.kind}`}>
@@ -132,6 +133,10 @@ function OpenPanel() {
                       <span>{title}</span>
                       <strong>{item.plate}</strong>
                       <p>{text}</p>
+                      {reason && <p className="notification__reason">{reason}</p>}
+                      {item.phone?.position && (
+                        <p className="notification__position">Posición: {item.phone.position.latitude.toFixed(5)}, {item.phone.position.longitude.toFixed(5)}</p>
+                      )}
                       <time dateTime={new Date(item.at).toISOString()} title={exactTime.format(item.at)}>
                         {clock.format(item.at)} · {timeAgo(item.at, now)}
                       </time>
@@ -141,9 +146,9 @@ function OpenPanel() {
                         aria-label={`Marcar como leída: ${title}, ${item.plate}`} onClick={() => markRead(item.id)} />
                     )}
                     <div className="notification__actions">
-                    {item.phone?.stop && (
-                      <a className="notification__show" target="_blank" rel="noreferrer" aria-label={`Ver dónde se detuvo ${item.plate} en Google Maps`}
-                        href={`https://www.google.com/maps/search/?api=1&query=${item.phone.stop.latitude},${item.phone.stop.longitude}`}>
+                    {item.phone?.position && (
+                      <a className="notification__show" target="_blank" rel="noreferrer" aria-label={`Ver dónde estaba ${item.plate} en Google Maps`}
+                        href={`https://www.google.com/maps/search/?api=1&query=${item.phone.position.latitude},${item.phone.position.longitude}`}>
                         <i className="pi pi-map-marker" aria-hidden="true" /> Ver dónde
                       </a>
                     )}

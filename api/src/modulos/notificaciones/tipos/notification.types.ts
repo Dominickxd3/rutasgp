@@ -14,8 +14,9 @@ export interface FleetNotification {
   /** Solo en «pedido-anulado»: el pedido que el ERP anuló cuando ya estaba en ese camión. */
   order?: { number: string };
   /** Solo en los avisos «celular-…». `last`: último dato recibido antes de callar. */
-  /** `moving`: iba en marcha al callar. `stop`: parada larga; `to` null = sigue detenido. */
-  phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; stop?: { from: string; to: string | null; latitude: number; longitude: number } };
+  /** `position`: dónde estaba al ocurrir el aviso. */
+  /** `moving`: iba en marcha al callar. `stop`: parada larga; `to` null = sigue detenido; `reply` = lo que contestó el chofer (app 1.17 o posterior). */
+  phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; position?: { latitude: number; longitude: number }; stop?: { from: string; to: string | null; reply?: { status: string; reason: string | null; notes: string | null; skipReason: string | null; foreignClient: string | null } } };
   /** Solo en los avisos de checklist. */
   checklist?: { id: string; date: string; inspector: string; findings: number };
 }

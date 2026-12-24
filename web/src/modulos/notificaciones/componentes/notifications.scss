@@ -172,6 +172,9 @@
   &:hover { background: $soft; i { transform: translate(2px, -2px); } }
 }
 
+.notifications-panel .notification__position { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.notifications-panel .notification__reason { margin-top: 4px; padding: 6px 8px; border-radius: $radius-sm; background: #fff4e5; color: #7c2d12; font-weight: 600; overflow-wrap: anywhere; }
+
 .notifications-panel__empty {
   padding: 72px 20px; color: $muted; font-size: 0.87rem; line-height: 1.5; text-align: center; text-wrap: balance;
   i { display: block; margin-bottom: 14px; font-size: 1.7rem; }
