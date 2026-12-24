@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { limaDayStart } from './notification-dates';
-import { mergeAlerts, replaceRange, withRead, type StoredAlert } from './notification-history';
+import { mergeAlerts, replaceRange, toAnnounce, withRead, type StoredAlert } from './notification-history';
 
 const MIN = 60_000;
 const alert = (id: string, minute: number, change: Partial<StoredAlert> = {}): StoredAlert =>
@@ -34,4 +34,11 @@ test('todo lo anterior a «marcar todo» queda leído', () => {
 test('el día empieza a la medianoche de Lima', () => {
   assert.equal(limaDayStart(Date.parse('2026-12-21T04:59:00Z')), Date.parse('2026-12-20T05:00:00Z'));
   assert.equal(limaDayStart(Date.parse('2026-12-21T05:00:00Z')), Date.parse('2026-12-21T05:00:00Z'));
+});
+
+test('solo se avisa lo nuevo y reciente que esta pestaña no detectó antes', () => {
+  const now = 10 * 60 * 60_000;
+  const alert = (id: string, at: number, unitId = id) => ({ id, kind: 'salida' as const, unitId, plate: '', sede: null, at });
+  const stored = [alert('nuevo', now), alert('ya-visto', now), alert('viejo', now - 3 * 60 * 60_000), alert('en-vivo', now, 'camion')];
+  assert.deepEqual(toAnnounce(stored, new Set(['ya-visto']), [alert('vivo-1', now - 60_000, 'camion')], now).map(({ id }) => id), ['nuevo']);
 });

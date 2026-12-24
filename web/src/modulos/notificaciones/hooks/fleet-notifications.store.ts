@@ -5,7 +5,7 @@ import { sonarAviso, tocarTimbre } from '../servicios/sonido.service';
 import type { FleetAlert } from '../utilidades/fleet-alerts';
 import { DAY_MS, limaDayStart } from '../utilidades/notification-dates';
 import {
-  mergeAlerts, replaceRange, withRead, type ReadState, type StoredAlert,
+  mergeAlerts, replaceRange, sameEvent, toAnnounce, withRead, type ReadState, type StoredAlert,
 } from '../utilidades/notification-history';
 
 export interface FleetNotification extends StoredAlert { read: boolean }
@@ -89,8 +89,15 @@ export const loadToday = () => loadRange(limaDayStart(Date.now()) - OVERLAP_MS, 
 /** Lee el día completo que empieza en `start`. */
 export const loadDay = (start: number) => loadRange(start, Math.min(start + DAY_MS - 1, Date.now()));
 
-/** Checklists y pedidos anulados de hoy, que solo conoce el servidor; null si todavía no respondió. */
-export const storedReceived = () => (state.loaded ? stored.filter((item) => item.checklist || item.order) : null);
+let known: Set<string> | null = null;
+/** Novedades del servidor que esta pestaña no ha avisado. La primera lectura solo se memoriza: al abrir la web no se avisa de lo anterior. */
+export function takeFresh(): StoredAlert[] {
+  const fresh = known ? toAnnounce(stored, known, live, Date.now()) : [];
+  known = new Set([...(known ?? []), ...stored.map(({ id }) => id)]);
+  return fresh;
+}
+/** Quita lo que el servidor ya informó. */
+export const notStored = (alerts: FleetAlert[]) => alerts.filter((alert) => !stored.some((item) => sameEvent(item, alert)));
 
 export function addNotifications(alerts: FleetAlert[]): void {
   live = [...alerts.map((alert) => ({ ...alert, id: `vivo-${Date.now()}-${nextLive++}` })), ...live];

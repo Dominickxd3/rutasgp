@@ -3,15 +3,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { vigia } from '../../../compartido/conexion/conexion';
 import { SESSION_EXPIRED_EVENT } from '../../../compartido/api/api-fetch';
 import { fetchSession, login, loginWithGoogle, logout } from '../servicios/session.service';
-import { obtenerPunto } from '../servicios/ubicacion.service';
+import { obtenerPunto, type Punto } from '../servicios/ubicacion.service';
 import type { AccessOptions, SessionUser } from '../tipos/session.types';
 
 /** Hora de ingreso de esta pestaña, para «Tiempo conectado» del perfil. */
 export const SESSION_START_KEY = 'gp_session_start_time';
-/** La persona eligió «Ahora no» en la ventana de ubicación; vale hasta el siguiente ingreso. */
-export const LOCATION_LATER_KEY = 'gp_ubicacion_despues';
-/** Este navegador ya dio la ubicación alguna vez: no se vuelve a abrir la ventana por una lectura fallida. */
-export const LOCATION_WORKED_KEY = 'gp_ubicacion_activada';
 
 interface SessionValue {
   /** undefined mientras se comprueba; null sin sesión. */
@@ -19,8 +15,10 @@ interface SessionValue {
   /** Por qué se muestra el inicio de sesión (sesión vencida o servidor sin respuesta). */
   notice: string;
   options: AccessOptions;
-  signIn: (username: string, password: string) => Promise<void>;
-  signInWithGoogle: (idToken: string) => Promise<void>;
+  /** Ingresó en esta pestaña, así que su ubicación ya se guardó. */
+  located: boolean;
+  signIn: (username: string, password: string, punto: Punto) => Promise<void>;
+  signInWithGoogle: (idToken: string, punto: Punto) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -28,6 +26,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  const [located, setLocated] = useState(false);
   const [notice, setNotice] = useState('');
   const [options, setOptions] = useState<AccessOptions>({ googleClientId: null, supportWhatsapp: null });
 
@@ -57,16 +56,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enter = useCallback((found: SessionUser) => {
-    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); localStorage.removeItem(LOCATION_LATER_KEY); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(SESSION_START_KEY, String(Date.now())); } catch { /* sin almacenamiento */ }
     setNotice('');
+    setLocated(true);
     setUser(found);
   }, []);
 
-  const signIn = useCallback(async (username: string, password: string) => {
-    enter(await login(username, password));
+  const signIn = useCallback(async (username: string, password: string, punto: Punto) => {
+    enter(await login(username, password, punto));
   }, [enter]);
-  const signInWithGoogle = useCallback(async (idToken: string) => {
-    enter(await loginWithGoogle(idToken));
+  const signInWithGoogle = useCallback(async (idToken: string, punto: Punto) => {
+    enter(await loginWithGoogle(idToken, punto));
   }, [enter]);
 
   const signOut = useCallback(async () => {
@@ -76,8 +76,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, notice, options, signIn, signInWithGoogle, signOut }),
-    [user, notice, options, signIn, signInWithGoogle, signOut]);
+  const value = useMemo(() => ({ user, located, notice, options, signIn, signInWithGoogle, signOut }),
+    [user, located, notice, options, signIn, signInWithGoogle, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

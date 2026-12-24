@@ -32,6 +32,13 @@ export function parseUbicacion(value: unknown): WebPoint {
   return { latitude, longitude, accuracyM: within(accuracy, 20_000_000) && accuracy >= 0 ? Math.round(accuracy) : null };
 }
 
+/** Sin ubicación no se ingresa a la web. */
+export function parseUbicacionDeIngreso(value: unknown): WebPoint {
+  const ubicacion = value && typeof value === 'object' ? (value as { ubicacion?: unknown }).ubicacion : undefined;
+  if (!ubicacion) throw new BadRequestException('Para ingresar tienes que compartir tu ubicación. Si ya la permitiste, recarga la página.');
+  return parseUbicacion(ubicacion);
+}
+
 /** Por qué el navegador no dio el punto; así el administrador sabe qué corregir. */
 const MOTIVOS = {
   BLOQUEADA: 'la persona tiene bloqueado el permiso en su navegador',

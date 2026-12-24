@@ -184,3 +184,14 @@ $red: #dc2626;
   h4 { margin: 16px 0 4px; font-size: 0.86rem; }
   h4:first-child { margin-top: 0; }
 }
+
+.apk-link {
+  p { margin: 0 0 12px; line-height: 1.5; }
+  label { display: block; margin-bottom: 4px; font-size: 0.82rem; font-weight: 600; }
+  input {
+    box-sizing: border-box; width: 100%; height: 42px; margin-bottom: 12px; padding: 0 12px;
+    border: 1px solid #d4d4d8; border-radius: 8px; background: #fafafa; color: inherit; font: inherit; font-size: 0.85rem; text-overflow: ellipsis;
+  }
+}
+.apk-link__copied { min-height: 1.5em; color: #15803d; font-size: 0.86rem; }
+.apk-link__error { color: #b91c1c; }

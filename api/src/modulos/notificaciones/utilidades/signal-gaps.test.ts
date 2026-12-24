@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { collectorOutages, signalChanges } from './signal-gaps';
+import { collectorOutages, SIGNAL_LOST_MOVING_MS, signalChanges } from './signal-gaps';
 
 const MIN = 60_000;
 const DAY = 1_440 * MIN;
@@ -26,4 +26,8 @@ test('si el que se detuvo fue el sistema, no se culpa al camión', () => {
   assert.deepEqual(outages, [{ from: 2 * MIN, to: 60 * MIN }]);
   assert.deepEqual(signalChanges({ last: 1 * MIN, next: 60 * MIN }, outages, 0, DAY), []);
   assert.equal(signalChanges({ last: 61 * MIN, next: 120 * MIN }, outages, 0, DAY).length, 2);
+});
+
+test('un celular que iba en marcha se avisa a los 10 minutos', () => {
+  assert.deepEqual(signalChanges({ last: 100 * MIN, next: null }, [], 0, 115 * MIN, SIGNAL_LOST_MOVING_MS), [{ kind: 'sin-senal', at: 110 * MIN }]);
 });

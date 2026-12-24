@@ -2,7 +2,9 @@ import type { FleetUnit } from '../../flota/tipos/fleet.types';
 import type { UnitPlace } from '../../flota/utilidades/unit-location.utils';
 import { communicationState } from '../../flota/utilidades/unit-status.utils';
 
-export type FleetAlertKind = 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
+export type PhoneAlertKind = 'celular-salida' | 'celular-ingreso' | 'celular-sin-senal' | 'celular-senal' | 'celular-gps-apagado'
+  | 'celular-sin-permiso' | 'celular-apagado' | 'celular-ubicacion' | 'celular-bateria' | 'celular-detenido';
+export type FleetAlertKind = PhoneAlertKind | 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
 
 export interface FleetAlert {
   kind: FleetAlertKind;
@@ -14,6 +16,8 @@ export interface FleetAlert {
   at: number;
   /** Solo en «pedido-anulado», que siempre viene del servidor. */
   order?: { number: string };
+  /** Solo en los avisos de celulares, que siempre vienen del servidor. `last`: último dato que mandó antes de callar. */
+  phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; stop?: { from: string; to: string | null; latitude: number; longitude: number } };
   /** Solo en los avisos de checklist, que siempre vienen del servidor. */
   checklist?: { id: string; date: string; inspector: string; findings: number };
 }
@@ -88,13 +92,37 @@ export function detectFleetAlerts(
   return { memory: next, alerts };
 }
 
+const dayClock = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
+
+const hourClock = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
+
+function stopText(stop: { from: string; to: string | null } | undefined): string {
+  if (!stop) return 'Fuera de la sede y de las geocercas de clientes.';
+  if (!stop.to) return `Desde las ${hourClock.format(Date.parse(stop.from))}, fuera de la sede y de las geocercas de clientes.`;
+  const minutes = Math.round((Date.parse(stop.to) - Date.parse(stop.from)) / 60_000);
+  const time = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return `Estuvo detenido ${time}, desde las ${hourClock.format(Date.parse(stop.from))}, fuera de la sede y de las geocercas de clientes.`;
+}
+
 /** Qué pasó y el detalle; la placa se muestra aparte. */
-export function alertText({ kind, sede, checklist, order }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order'>): { title: string; text: string } {
+export function alertText({ kind, sede, checklist, order, phone }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order' | 'phone'>): { title: string; text: string } {
   switch (kind) {
     case 'salida': return { title: 'Salida de sede', text: sede ?? 'Está fuera de la sede.' };
     case 'retorno': return { title: 'Ingreso a sede', text: sede ?? 'Está en la sede.' };
     case 'sin-senal': return { title: 'Sin comunicación GPS', text: 'No se reciben posiciones del vehículo.' };
     case 'senal': return { title: 'Comunicación GPS recuperada', text: 'El vehículo volvió a enviar su posición.' };
+    case 'celular-salida': return { title: 'Celular salió de la sede', text: sede ?? '' };
+    case 'celular-ingreso': return { title: 'Celular ingresó a la sede', text: sede ?? '' };
+    case 'celular-sin-senal': return { title: phone?.moving ? 'Celular dejó de compartir GPS en ruta' : 'Celular dejó de compartir GPS',
+      text: `${phone?.last ? `Último dato: ${dayClock.format(Date.parse(phone.last))}. ` : ''}Puede estar apagado, sin internet o con la app cerrada.` };
+    case 'celular-senal': return { title: 'Celular volvió a compartir GPS',
+      text: phone?.last ? `No enviaba datos desde ${dayClock.format(Date.parse(phone.last))}.` : 'Ya envía su posición.' };
+    case 'celular-gps-apagado': return { title: 'Ubicación apagada en el celular', text: 'La persona desactivó el GPS del equipo.' };
+    case 'celular-sin-permiso': return { title: 'Celular sin permiso de ubicación', text: 'La app no puede leer el GPS del equipo.' };
+    case 'celular-apagado': return { title: 'Celular apagado o reiniciado', text: 'El equipo avisó que se apagaba.' };
+    case 'celular-ubicacion': return { title: 'Ubicación activada en el celular', text: 'El equipo ya puede enviar su posición.' };
+    case 'celular-bateria': return { title: 'Celular con batería baja', text: `Le queda ${phone?.battery ?? 0} % y no está cargando.` };
+    case 'celular-detenido': return { title: 'Detenido más de 10 minutos', text: stopText(phone?.stop) };
     case 'pedido-anulado': return { title: 'Pedido anulado', text: `El pedido ${order?.number ?? ''} se anuló en el ERP y salió de este camión.` };
     case 'checklist': return { title: 'Inspección conforme', text: checklist?.inspector ?? 'Conductor no informado' };
     case 'checklist-fallas':

@@ -34,8 +34,8 @@ async function enter(path: string, body: object): Promise<SessionUser> {
     body: JSON.stringify(body),
   })).user;
 }
-export const login = (username: string, password: string) => enter('login', { username, password });
-export const loginWithGoogle = (idToken: string) => enter('google', { idToken });
+export const login = (username: string, password: string, ubicacion: Punto) => enter('login', { username, password, ubicacion });
+export const loginWithGoogle = (idToken: string, ubicacion: Punto) => enter('google', { idToken, ubicacion });
 
 /** `punto`: desde dónde se cierra la sesión, o por qué no se sabe. */
 export async function logout(punto: Punto | SinPunto): Promise<void> {

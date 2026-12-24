@@ -30,7 +30,7 @@ export class WebAccessService {
   ) {}
 
   /** Valida la contraseña y devuelve el usuario con la cookie de su sesión. */
-  async login(input: WebLoginInput, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
+  async login(input: WebLoginInput, point: WebPoint, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
     if (!this.secret()) {
       throw new ServiceUnavailableException('El servidor no tiene AUTH_SECRET configurado. Avisa a Sistemas.');
     }
@@ -51,14 +51,16 @@ export class WebAccessService {
     }
     this.attempts.registrarExito(input.username, null);
     await this.auditoria.registrarIngreso('INGRESO', user.username, null, ip, 'Con usuario y contraseña', 'WEB');
+    await this.auditoria.guardarUbicacion('INGRESO', user.username, point).catch(() => false);
 
     return this.open(user);
   }
 
   /** Valida la cuenta de Google y devuelve el usuario con la cookie de su sesión. */
-  async loginGoogle(idToken: string, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
+  async loginGoogle(idToken: string, point: WebPoint, ip: string | null = null): Promise<{ user: WebUser; cookie: string }> {
     const user = await this.google.login(idToken, undefined, ip);
     await this.auditoria.registrarIngreso('INGRESO', user.username, null, ip, 'Con Google', 'WEB');
+    await this.auditoria.guardarUbicacion('INGRESO', user.username, point).catch(() => false);
     return this.open(user, 'google');
   }
 

@@ -8,6 +8,9 @@ import { GeofenceDetectionService } from './servicios/geofence-detection.service
 import { PlantMovementsService } from './servicios/plant-movements.service';
 import { GeofencesService } from './servicios/geofences.service';
 
+export { isInsideSede } from './utilidades/geofence-geometry';
+export { GeofencesService };
+
 @Module({
   imports: [DatabaseModule, ClientGeofencesModule],
   controllers: [GeofencesController],

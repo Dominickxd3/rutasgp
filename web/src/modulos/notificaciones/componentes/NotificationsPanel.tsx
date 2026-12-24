@@ -4,17 +4,18 @@ import { dismissAllAlerts } from '../../../compartido/alertas/alerts.store';
 import {
   closeNotifications, loadDay, markAllRead, markRead, setMuted, setSound, useFleetNotifications, type FleetNotification,
 } from '../hooks/fleet-notifications.store';
-import { alertStyle, useShowCancelled, useShowChecklist, useShowUnit } from '../hooks/useFleetAlerts';
+import { alertStyle, useShowCancelled, useShowChecklist, useShowPhone, useShowUnit } from '../hooks/useFleetAlerts';
 import { alertText, type FleetAlertKind } from '../utilidades/fleet-alerts';
 import { DAY_MS, groupByDay, limaDayStart, timeAgo } from '../utilidades/notification-dates';
 import './notifications.scss';
 
-type Filter = 'todas' | 'sin-leer' | 'alertas' | 'checklist';
-const ALERTS: FleetAlertKind[] = ['sin-senal', 'pedido-anulado', 'checklist-fallas', 'checklist-riesgo'];
+type Filter = 'todas' | 'sin-leer' | 'alertas' | 'celulares' | 'checklist';
+const ALERTS: FleetAlertKind[] = ['sin-senal', 'celular-sin-senal', 'celular-gps-apagado', 'celular-sin-permiso', 'celular-apagado', 'celular-bateria', 'celular-detenido', 'pedido-anulado', 'checklist-fallas', 'checklist-riesgo'];
 const FILTERS: Array<{ id: Filter; label: string; empty: string }> = [
-  { id: 'todas', label: 'Todas', empty: 'Ningún camión salió, regresó ni dejó de comunicarse, y no llegó ningún checklist.' },
+  { id: 'todas', label: 'Todas', empty: 'Ningún camión ni celular salió, regresó o dejó de comunicarse, y no llegó ningún checklist.' },
   { id: 'sin-leer', label: 'Sin leer', empty: 'Ya leíste todas las notificaciones.' },
-  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha dejó de comunicarse, tuvo fallas en su checklist ni perdió un pedido anulado.' },
+  { id: 'alertas', label: 'Alertas', empty: 'Ningún camión en marcha ni celular dejó de comunicarse, y ningún camión tuvo fallas en su checklist ni perdió un pedido anulado.' },
+  { id: 'celulares', label: 'Celulares', empty: 'Sin novedades de los celulares.' },
   { id: 'checklist', label: 'Checklist', empty: 'No se recibió ningún checklist.' },
 ];
 const exactTime = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' });
@@ -32,6 +33,7 @@ function OpenPanel() {
   const showUnit = useShowUnit();
   const showChecklist = useShowChecklist();
   const showCancelled = useShowCancelled();
+  const showPhone = useShowPhone();
   const [filter, setFilter] = useState<Filter>('todas');
   const [now, setNow] = useState(Date.now);
   /** Día elegido (AAAA-MM-DD); vacío = lo reciente, desde `since`. */
@@ -55,7 +57,7 @@ function OpenPanel() {
   const today = new Date(limaDayStart(now)).toISOString().slice(0, 10);
   const from = day ? Date.parse(`${day}T00:00:00-05:00`) : since;
   const visible = items.filter((item) => item.at >= from && (!day || item.at < from + DAY_MS)
-    && (filter === 'todas' || (filter === 'sin-leer' ? !item.read : filter === 'checklist' ? Boolean(item.checklist) : ALERTS.includes(item.kind))));
+    && (filter === 'todas' || (filter === 'sin-leer' ? !item.read : filter === 'celulares' ? Boolean(item.phone) : filter === 'checklist' ? Boolean(item.checklist) : ALERTS.includes(item.kind))));
   const pickDay = (value: string) => {
     setDay(value);
     if (value) void loadDay(Date.parse(`${value}T00:00:00-05:00`));
@@ -68,7 +70,8 @@ function OpenPanel() {
     markRead(item.id);
     // Se cierra para no tapar el camión en el mapa
     closeNotifications();
-    if (item.checklist) showChecklist(item);
+    if (item.phone) showPhone(item.phone.deviceId);
+    else if (item.checklist) showChecklist(item);
     else if (item.order) showCancelled();
     else showUnit(item.unitId);
   };
@@ -137,9 +140,17 @@ function OpenPanel() {
                       <button type="button" className="notification__unread" title="Marcar como leída"
                         aria-label={`Marcar como leída: ${title}, ${item.plate}`} onClick={() => markRead(item.id)} />
                     )}
-                    <button type="button" className="notification__show" aria-label={`${item.checklist ? 'Ver inspección de' : item.order ? 'Ver pedidos anulados de' : 'Ver vehículo'} ${item.plate}`} onClick={() => show(item)}>
-                      {item.checklist ? 'Ver inspección' : item.order ? 'Ver anulados' : 'Ver vehículo'} <i className="pi pi-arrow-up-right" aria-hidden="true" />
+                    <div className="notification__actions">
+                    {item.phone?.stop && (
+                      <a className="notification__show" target="_blank" rel="noreferrer" aria-label={`Ver dónde se detuvo ${item.plate} en Google Maps`}
+                        href={`https://www.google.com/maps/search/?api=1&query=${item.phone.stop.latitude},${item.phone.stop.longitude}`}>
+                        <i className="pi pi-map-marker" aria-hidden="true" /> Ver dónde
+                      </a>
+                    )}
+                    <button type="button" className="notification__show" aria-label={`${item.phone ? 'Ver celular de' : item.checklist ? 'Ver inspección de' : item.order ? 'Ver pedidos anulados de' : 'Ver vehículo'} ${item.plate}`} onClick={() => show(item)}>
+                      {item.phone ? 'Ver celular' : item.checklist ? 'Ver inspección' : item.order ? 'Ver anulados' : 'Ver vehículo'} <i className="pi pi-arrow-up-right" aria-hidden="true" />
                     </button>
+                    </div>
                   </li>
                 );
               })}

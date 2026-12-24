@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 
 import { useAppState } from '../../../contexto/AppStateContext';
+import { useSession } from '../../acceso/contexto/SessionContext';
+import { ApkLinkDialog } from '../componentes/ApkLinkDialog';
 import { DeviceDetail } from '../componentes/DeviceDetail';
 import { DeviceDialogs, type DeviceDialog } from '../componentes/DeviceDialogs';
 import type { DeviceAction } from '../componentes/DeviceMenu';
@@ -30,6 +32,8 @@ export function MobileDevicesPage() {
   const api = useMobileDevices();
   const { devices, now, saving, loading } = api;
   const apk = useApkVersion();
+  const isAdmin = Boolean(useSession().user?.canEdit);
+  const [sharing, setSharing] = useState(false);
   // El celular abierto queda en la dirección (?celular=id): sobrevive a una recarga
   const [params, setParams] = useSearchParams();
   const openId = params.get('celular');
@@ -92,6 +96,12 @@ export function MobileDevicesPage() {
               <p>Dispositivos que acompañan a la flota</p>
             </div>
             <div className="celulares__head-tools">
+              {apk && isAdmin && (
+                <button type="button" className="celulares__icon-button" aria-haspopup="dialog" onClick={() => setSharing(true)}
+                  aria-label="Crear enlace para descargar la app" title="Crear enlace para descargar la app">
+                  <i className="pi pi-link" aria-hidden="true" />
+                </button>
+              )}
               {apk && (
                 <a className="celulares__icon-button" href={`/rutas-gp-updates/RUTAS-GP-${apk.code}.apk`} download
                   aria-label={`Descargar la aplicación RUTAS GP ${apk.name}`} title={`Descargar RUTAS GP ${apk.name}`}>
@@ -113,6 +123,7 @@ export function MobileDevicesPage() {
         </section>
       )}
 
+      {sharing && <ApkLinkDialog onClose={() => setSharing(false)} />}
       {dialog && dialogDevice && (
         <DeviceDialogs key={`${dialog.type}-${dialog.deviceId}`} dialog={dialog.type} device={dialogDevice} devices={devices}
           vehicles={api.vehicles} saving={saving} onClose={() => setDialog(null)} onAssign={api.assign}

@@ -91,6 +91,7 @@
 
 .notifications-panel__filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px 20px 12px;
   border-bottom: 1px solid $line;
@@ -139,9 +140,9 @@
   background: #e5edfc;
   color: #1d4ed8;
 
-  &.is-retorno, &.is-senal, &.is-checklist { background: #e6f6eb; color: #15803d; }
-  &.is-checklist-fallas, &.is-pedido-anulado { background: #ffe8dc; color: #9a3412; }
-  &.is-sin-senal, &.is-checklist-riesgo { background: #fde8e8; color: #c81e1e; }
+  &.is-retorno, &.is-senal, &.is-checklist, &.is-celular-ingreso, &.is-celular-senal, &.is-celular-ubicacion { background: #e6f6eb; color: #15803d; }
+  &.is-checklist-fallas, &.is-pedido-anulado, &.is-celular-apagado, &.is-celular-bateria, &.is-celular-detenido { background: #ffe8dc; color: #9a3412; }
+  &.is-sin-senal, &.is-checklist-riesgo, &.is-celular-sin-senal, &.is-celular-gps-apagado, &.is-celular-sin-permiso { background: #fde8e8; color: #c81e1e; }
   // PrimeIcons no trae el wifi tachado
   &.is-sin-senal::after {
     content: ''; position: absolute; width: 21px; height: 2px; border-radius: 2px;
@@ -163,8 +164,9 @@
   &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #2563eb; }
   &:hover { background: #e5edfc; }
 }
+.notifications-panel .notification__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 4px; }
 .notifications-panel .notification__show {
-  grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px;
+  display: inline-flex; text-decoration: none; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px;
   border: 0; border-radius: $radius-sm; background: transparent; color: $ink; font-size: 0.8rem; font-weight: 600;
   i { font-size: 0.65rem; transition: transform 0.15s; }
   &:hover { background: $soft; i { transform: translate(2px, -2px); } }

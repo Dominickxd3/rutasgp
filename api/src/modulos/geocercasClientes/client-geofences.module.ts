@@ -8,6 +8,9 @@ import { LocationAuditService } from './servicios/location-audit.service';
 import { LocationSchemaService } from './servicios/location-schema.service';
 import { ZoneActivityService } from './servicios/zone-activity.service';
 
+export { insideZone } from './utilidades/zone-visits';
+export { ClientGeofencesService };
+
 @Module({
   controllers: [ClientGeofencesController],
   providers: [ClientGeofencesService, ErpCustomersService, LocationSchemaService, LocationAuditService, ZoneActivityService,
