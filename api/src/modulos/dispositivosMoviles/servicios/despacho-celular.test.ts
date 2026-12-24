@@ -24,7 +24,8 @@ test('elige el día: el viaje nocturno manda hasta que regresa y basta con tener
   assert.equal(elegirDia([nocturna], [ayer, fila()], lima('2026-12-23T06:30')), '2026-12-23');
   assert.equal(elegirDia([], [fila()], lima('2026-12-23T22:00')), '2026-12-23');
   assert.equal(elegirDia([salida()], [], lima('2026-12-23T08:00')), '2026-12-23');
-  assert.equal(elegirDia([], [ayer], lima('2026-12-23T08:00')), '2026-12-22');
+  assert.equal(elegirDia([], [ayer], lima('2026-12-23T08:00')), null);
+  assert.equal(elegirDia([salida({ fecha: '2026-12-22' })], [ayer], lima('2026-12-23T08:00')), null);
   assert.equal(elegirDia([], [fila({ fecha: '20261220' })], lima('2026-12-23T08:00')), null);
 });
 
