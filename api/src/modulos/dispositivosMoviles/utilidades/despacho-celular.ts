@@ -61,13 +61,11 @@ const compacta = (fecha: string) => fecha.replaceAll('-', '');
 const destino = (idPedido: number) => `ped-${idPedido}`;
 export const idDespacho = (idVehiculo: number, fecha: string) => `${fecha}-V${idVehiculo}`;
 
-/** Un viaje nocturno de ayer manda hasta su retorno. Luego hoy, si hay salida o pedidos; si no, lo que quedó de ayer. */
+/** Un viaje nocturno de ayer manda hasta su retorno. Fuera de eso solo cuenta hoy: lo que quedó de ayer no se envía. */
 export function elegirDia(salidas: SalidaConfirmada[], filas: FilaPedido[], ahora: Date): string | null {
   const { hoy, ayer, hora } = enLima(ahora);
   if (salidas.some((s) => s.fecha === ayer && s.retorno !== null && s.retorno <= s.hora && hora < s.retorno)) return ayer;
-  const conPedidos = (dia: string) => filas.some((f) => f.fecha.trim() === compacta(dia));
-  if (salidas.some((s) => s.fecha === hoy) || conPedidos(hoy)) return hoy;
-  return conPedidos(ayer) ? ayer : null;
+  return salidas.some((s) => s.fecha === hoy) || filas.some((f) => f.fecha.trim() === compacta(hoy)) ? hoy : null;
 }
 
 export interface Cierre { dispatchId: string; destinationId: string; result: string }
