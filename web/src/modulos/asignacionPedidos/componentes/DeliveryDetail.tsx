@@ -65,7 +65,7 @@ function Evidence({ delivery }: { delivery: Delivery }) {
         <div><dt>Recibido por</dt><dd>{receiver?.trim() || 'Sin nombre'}</dd></div>
       </dl></section>
     <section><h3>Evidencias fotográficas</h3>
-      {photos.length > 0 ? <ul className="delivery-photos">{photos.map(({ id: photoId, type }) => <li key={photoId}>{image(photoId, type)}<strong>{nombreFoto(type)}</strong></li>)}</ul>
+      {photos.length > 0 ? <ul className="delivery-photos">{photos.map(({ id: photoId, type }) => <li key={photoId}>{image(photoId, type)}<strong>{nombreFoto(type)}<small><i className="pi pi-search-plus" aria-hidden="true" /> Toque la foto para ampliarla</small></strong></li>)}</ul>
         : <p className="delivery-detail__box">Todavía no llegan fotos del celular.</p>}</section>
     <section className="delivery-card"><header><h3>Firma del receptor</h3>
       <span className={'dispatch-tag dispatch-tag--' + (signature ? 'loaded' : 'muted')}>{signature ? 'Registrada' : 'Sin firma'}</span></header>
@@ -73,8 +73,10 @@ function Evidence({ delivery }: { delivery: Delivery }) {
     <section><h3>Ubicación registrada</h3>
       <div className="delivery-card delivery-place">
         {location && geofences && <AccessMap location={location} area={area} label="Lugar donde se guardó la entrega y geocerca del cliente" />}
-        <div><strong className={'is-' + place.tone}><i className={'pi ' + (geofence.status === 'DENTRO' ? 'pi-check-circle' : geofence.status === 'FUERA' ? 'pi-exclamation-circle' : 'pi-map-marker')} aria-hidden="true" /> {place.label}</strong>
+        <div className="delivery-place__foot"><div><strong className={'is-' + place.tone}><i className={'pi ' + (geofence.status === 'DENTRO' ? 'pi-check-circle' : geofence.status === 'FUERA' ? 'pi-exclamation-circle' : 'pi-map-marker')} aria-hidden="true" /> {place.label}</strong>
           {position && <small>{position.accuracyMeters !== null && `Precisión GPS: ${Math.round(position.accuracyMeters)} metros · `}{old > 0 ? `Última posición conocida, de ${old} min antes` : 'Registrado a las ' + horaEntrega(delivery)}</small>}</div>
+          {position && <a className="dispatch-btn" href={`https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`} target="_blank" rel="noreferrer"
+            aria-label="Abrir la ubicación de la entrega en Google Maps"><i className="pi pi-external-link" aria-hidden="true" /> Ver en Google Maps</a>}</div>
       </div></section>
     <section><h3>Observaciones</h3><p className="delivery-detail__box">{notes?.trim() || 'Sin observaciones.'}</p></section>
     {shown && <LargePhoto url={deliveryPhotoUrl(id, shown.id)} title={nombreFoto(shown.type)} onClose={() => setLarge(null)} />}
