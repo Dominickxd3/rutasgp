@@ -26,6 +26,8 @@ export interface ParadaCelular {
 }
 
 export interface SalidaConfirmada {
+  /** La orden de despacho: define qué pedidos lleva este viaje. */
+  despacho: number;
   anio: number; correlativo: number; fecha: string; hora: string; retorno: string | null; chofer: string; auxiliar: string | null;
 }
 /** Una fila por producto de cada pedido. */
@@ -113,19 +115,20 @@ function centro(geometry: Ubicacion['geometry']): { latitude: number; longitude:
   };
 }
 
-/** Los pedidos del día y los de ayer que siguen en el camión sin cerrar. */
+/**
+ * Con orden de despacho, solo los pedidos de esa orden (`deLaOrden`), los mismos que muestra la web.
+ * Sin orden todavía, los de ese día que están en el camión. Lo que quedó cargado de otros días no se envía.
+ */
 export function armarDespacho(
   idVehiculo: number, fecha: string, salida: SalidaConfirmada | null, filas: FilaPedido[], pesos: Map<number, number>,
-  ubicaciones: Ubicacion[], cierres: Cierre[] = [],
+  ubicaciones: Ubicacion[], cierres: Cierre[] = [], deLaOrden: Set<number> | null = null,
 ): DespachoCelular {
   const id = idDespacho(idVehiculo, fecha);
   const cerrados = yaCerrados(cierres, idVehiculo, id);
-  const anterior = new Date(Date.parse(`${fecha}T00:00:00Z`) - DIA_MS).toISOString().slice(0, 10);
-  const dias = new Set([compacta(fecha), compacta(anterior)]);
   const paradas = new Map<string, ParadaCelular>();
   for (const fila of filas) {
     const parte = destino(fila.id_pvt);
-    if (!dias.has(fila.fecha.trim()) || cerrados.has(parte)) continue;
+    if (!(deLaOrden ? deLaOrden.has(fila.id_pvt) : fila.fecha.trim() === compacta(fecha)) || cerrados.has(parte)) continue;
     let parada = paradas.get(parte);
     if (!parada) {
       // Con dos geocercas del mismo cliente no se sabe cuál es la de esta entrega: manda la dirección

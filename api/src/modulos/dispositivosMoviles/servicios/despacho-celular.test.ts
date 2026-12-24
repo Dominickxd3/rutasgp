@@ -6,7 +6,7 @@ import { armarDespacho, elegirDia, pedidosQuery, viajeActual, type FilaPedido, t
 import { DespachoCelularService } from './despacho-celular.service';
 
 const salida = (cambios: Partial<SalidaConfirmada> = {}): SalidaConfirmada => ({
-  anio: 2026, correlativo: 12, fecha: '2026-12-23', hora: '05:00', retorno: '15:00', chofer: 'Chofer de Prueba', auxiliar: null, ...cambios,
+  despacho: 90, anio: 2026, correlativo: 12, fecha: '2026-12-23', hora: '05:00', retorno: '15:00', chofer: 'Chofer de Prueba', auxiliar: null, ...cambios,
 });
 const fila = (cambios: Partial<FilaPedido> = {}): FilaPedido => ({
   id_pvt: 1, numero: '00001', fecha: '20261223', id_analit: 7, cliente: 'Cliente B', direccion: 'Av. Uno 123', distrito: 'COMAS',
@@ -36,15 +36,15 @@ test('con varios viajes en el día muestra el que toca', () => {
   assert.equal(viajeActual([], '2026-12-23', lima('2026-12-23T08:00')), null);
 });
 
-test('una parada por pedido, con peso, dirección y ubicación, sin los de hace días', () => {
+test('una parada por pedido, con peso, dirección y ubicación, sin los de otros días', () => {
   const d = armarDespacho(5, '2026-12-23', salida(), [
     fila(), fila({ producto: 'Pavo', unidades: 1, kilos: 9.5 }), fila({ id_pvt: 2, numero: '00002' }),
     fila({ id_pvt: 4, id_analit: 8, cliente: 'Cliente A', producto: null, unidades: null, kilos: null, distrito: 'CHACHAPOYAS' }),
     fila({ id_pvt: 5, fecha: '20261222' }), fila({ id_pvt: 6, fecha: '20261220' }),
   ], new Map([[4, 33]]), [lugar(99, [7])]);
   assert.equal(d.number, 'OD-2026-0012');
-  assert.deepEqual(d.stops.map((s) => [s.id, s.name]), [['ped-4', 'Cliente A'], ['ped-1', 'Cliente B'], ['ped-2', 'Cliente B'], ['ped-5', 'Cliente B']]);
-  assert.deepEqual(d.stops.map((s) => s.orders[0].weightKg), [33, 30, 20.5, 20.5]);
+  assert.deepEqual(d.stops.map((s) => [s.id, s.name]), [['ped-4', 'Cliente A'], ['ped-1', 'Cliente B'], ['ped-2', 'Cliente B']]);
+  assert.deepEqual(d.stops.map((s) => s.orders[0].weightKg), [33, 30, 20.5]);
   assert.deepEqual(d.stops.slice(0, 2).map((s) => s.address), ['Av. Uno 123', 'Av. Uno 123, COMAS']);
   assert.deepEqual(d.stops.slice(0, 2).map((s) => s.latitude), [null, -12]);
 });
@@ -81,8 +81,23 @@ class Servicio extends DespachoCelularService {
   ids = [1];
   protected override async carga() { return new Map(this.ids.map((id) => [id, 20])); }
   protected override async cierres() { return []; }
-  protected override async consultarErp() { this.consultas += 1; if (this.cae) throw new Error('ERP caído'); return [fila()]; }
+  protected override async pedidosDeLaOrden() { return this.orden; }
+  orden = [1];
+  protected override async consultarErp() { this.consultas += 1; if (this.cae) throw new Error('ERP caído'); return this.erp; }
+  erp = [fila()];
 }
+
+test('con orden de despacho llegan solo sus pedidos, aunque el camión tenga más cargados', async () => {
+  const s = new Servicio();
+  s.ids = Array.from({ length: 16 }, (_, i) => i + 1);
+  s.orden = [3, 5, 7, 9, 16];
+  s.erp = s.ids.map((id) => fila({ id_pvt: id, fecha: id > 10 ? '20261222' : '20261223' }));
+  const ids = async (hora: string) => (await s.leer(1, [], lima(`2026-12-23T${hora}`)))?.stops.map((p) => Number(p.id.slice(4))).sort((a, b) => a - b);
+  assert.deepEqual(await ids('08:00'), s.orden);
+  // Aún sin orden: los de hoy que están en el camión
+  s.filasSalida = [];
+  assert.deepEqual(await ids('08:01'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
 
 test('no repite la consulta al ERP y, si se cae, usa lo leído o avisa que no sabe', async () => {
   const s = new Servicio();

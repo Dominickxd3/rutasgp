@@ -30,7 +30,9 @@ export class DespachoCelularService {
       const dia = elegirDia(salidas, filas, ahora);
       if (!dia) return null;
       const cierres = ids.length ? await this.cierres(ids) : [];
-      return armarDespacho(idVehiculo, dia, viajeActual(salidas, dia, ahora), filas, pesos, ubicaciones, cierres);
+      const viaje = viajeActual(salidas, dia, ahora);
+      const deLaOrden = viaje ? new Set(await this.pedidosDeLaOrden(viaje.despacho)) : null;
+      return armarDespacho(idVehiculo, dia, viaje, filas, pesos, ubicaciones, cierres, deLaOrden);
     } catch (error) {
       this.logger.warn(`No se pudo leer el despacho del camión ${idVehiculo}: ${error instanceof Error ? error.message : error}`);
       return undefined;
@@ -50,12 +52,18 @@ export class DespachoCelularService {
       .input('vehiculo', sql.Int, idVehiculo)
       .input('hoy', sql.Date, new Date(`${hoy}T00:00:00Z`)).input('ayer', sql.Date, new Date(`${ayer}T00:00:00Z`))
       .query<SalidaConfirmada>(`
-        SELECT o.anio, o.correlativo, CONVERT(char(10), o.fecha_despacho, 23) AS fecha, CONVERT(char(5), s.hora_programada, 108) AS hora,
+        SELECT o.id_despacho AS despacho, o.anio, o.correlativo, CONVERT(char(10), o.fecha_despacho, 23) AS fecha, CONVERT(char(5), s.hora_programada, 108) AS hora,
           ${tablas.retorno === 1 ? 'CONVERT(char(5), s.hora_retorno, 108)' : 'CONVERT(char(5), NULL)'} AS retorno, s.chofer, s.auxiliar
         FROM dbo.Distribucion_SalidaProgramada s
         JOIN dbo.Distribucion_Despacho o ON o.id_salida = s.id_salida AND o.vigente = 1
         WHERE s.id_vehiculo = @vehiculo AND s.vigente = 1 AND o.fecha_despacho IN (@hoy, @ayer);`);
     return recordset;
+  }
+
+  protected async pedidosDeLaOrden(idDespacho: number): Promise<number[]> {
+    const { recordset } = await sqlRequest(await this.database.pool, 5_000).input('despacho', sql.Int, idDespacho)
+      .query<{ id: number }>('SELECT id_pedido_erp AS id FROM dbo.Distribucion_DespachoPedido WHERE id_despacho = @despacho AND vigente = 1;');
+    return recordset.map(({ id }) => id);
   }
 
   protected async carga(idVehiculo: number): Promise<Map<number, number>> {
