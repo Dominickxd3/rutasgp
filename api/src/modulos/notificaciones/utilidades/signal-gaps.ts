@@ -1,5 +1,7 @@
 /** Minutos sin reporte para dar la señal por perdida (el mismo valor que usa la web). */
 export const SIGNAL_LOST_MS = 30 * 60_000;
+/** Un celular que iba en marcha se avisa antes: detenido envía menos seguido, en ruta no debería callarse. */
+export const SIGNAL_LOST_MOVING_MS = 10 * 60_000;
 /** La recolección corre cada 30 s: un hueco mayor es del sistema, no del camión. */
 const COLLECTOR_DOWN_MS = 5 * 60_000;
 
@@ -19,9 +21,9 @@ export function collectorOutages(collections: number[], from: number, to: number
  * sistema estuvo sin recoger, no se puede afirmar que el camión perdió la señal.
  */
 export function signalChanges(
-  gap: SignalGap, outages: Array<{ from: number; to: number }>, from: number, to: number,
+  gap: SignalGap, outages: Array<{ from: number; to: number }>, from: number, to: number, limit = SIGNAL_LOST_MS,
 ): SignalChange[] {
-  const lostAt = gap.last + SIGNAL_LOST_MS;
+  const lostAt = gap.last + limit;
   if (gap.next !== null && gap.next < lostAt) return [];
   if (outages.some((outage) => outage.from < lostAt && outage.to > gap.last)) return [];
   const changes: SignalChange[] = [{ kind: 'sin-senal', at: lostAt }];

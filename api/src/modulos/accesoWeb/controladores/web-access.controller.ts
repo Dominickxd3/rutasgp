@@ -4,7 +4,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ClientIp } from '../../../comun/http/client-ip';
 import { Public } from '../../../comun/decoradores/public.decorator';
 import { WebAccessService } from '../servicios/web-access.service';
-import { parseGoogleLogin, parseMotivo, parsePuntoOpcional, parseUbicacion, parseWebLogin } from '../validaciones/web-access.validation';
+import { parseGoogleLogin, parseMotivo, parsePuntoOpcional, parseUbicacion, parseUbicacionDeIngreso, parseWebLogin } from '../validaciones/web-access.validation';
 
 interface CookieReply {
   header(name: string, value: string): unknown;
@@ -21,7 +21,7 @@ export class WebAccessController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Iniciar sesión en la web con el usuario del ERP' })
   async login(@Body() body: unknown, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
-    const { user, cookie } = await this.access.login(parseWebLogin(body), ip);
+    const { user, cookie } = await this.access.login(parseWebLogin(body), parseUbicacionDeIngreso(body), ip);
     reply.header('Set-Cookie', cookie);
     return { user };
   }
@@ -31,7 +31,7 @@ export class WebAccessController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Iniciar sesión en la web con una cuenta de Google aprobada para la web' })
   async google(@Body() body: unknown, @ClientIp() ip: string | null, @Res({ passthrough: true }) reply: CookieReply) {
-    const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body), ip);
+    const { user, cookie } = await this.access.loginGoogle(parseGoogleLogin(body), parseUbicacionDeIngreso(body), ip);
     reply.header('Set-Cookie', cookie);
     return { user };
   }

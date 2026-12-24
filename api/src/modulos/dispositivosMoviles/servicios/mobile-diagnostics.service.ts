@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
@@ -28,16 +28,23 @@ interface DiagnosticsRow {
   version_codigo: number | null;
 }
 
+/** Avisos de batería: al bajar de 20 % y otra vez al bajar de 10 %, si no está cargando. */
+const nivelSql = (bateria: string, cargando: string) =>
+  `CASE WHEN ISNULL(${cargando}, 0) = 1 OR ${bateria} IS NULL OR ${bateria} > 20 THEN 0 WHEN ${bateria} > 10 THEN 1 ELSE 2 END`;
+
 const optional = (value: string | number | null) => (value === null ? null : Number(value));
 
 /** Diagnóstico técnico de cada celular y su actividad (asignaciones y avisos). */
 @Injectable()
 export class MobileDiagnosticsService {
+  private readonly logger = new Logger(MobileDiagnosticsService.name);
+
   constructor(private readonly database: DatabaseService) {}
 
   /** Guarda el último diagnóstico; uno más antiguo que el guardado se ignora. */
   async save(deviceId: string, data: MobileDiagnostics): Promise<{ saved: true }> {
     const pool = await this.database.pool;
+    await this.anotarBateria(deviceId, data);
     try {
       await pool.request()
         .input('device', sql.VarChar(128), deviceId)
@@ -81,6 +88,27 @@ export class MobileDiagnosticsService {
       throw error;
     }
     return { saved: true };
+  }
+
+  /** Deja escrito cuándo bajó la batería, comparando con el diagnóstico anterior. No debe impedir que se guarde el nuevo. */
+  private async anotarBateria(deviceId: string, { batteryPercent, charging, observedAt }: MobileDiagnostics): Promise<void> {
+    if (batteryPercent === null || batteryPercent > 20 || charging) return;
+    try {
+      await (await this.database.pool).request()
+        .input('device', sql.VarChar(128), deviceId)
+        .input('observed', sql.DateTime2(3), new Date(observedAt))
+        .input('battery', sql.TinyInt, batteryPercent)
+        .input('charging', sql.Bit, charging)
+        .query(`
+          INSERT INTO dbo.GPS_AlertasBateriaMovil (device_id, bateria_pct, observado_utc)
+          SELECT @device, @battery, @observed
+          WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.GPS_DiagnosticoMovil d WHERE d.device_id = @device
+              AND (d.observado_utc > @observed OR ${nivelSql('d.bateria_pct', 'd.cargando')} >= ${nivelSql('@battery', '@charging')}));`);
+    } catch (error) {
+      // 208: falta ejecutar 047_alertas_bateria_celular.sql
+      if (!missingTable(error)) this.logger.warn(`No se anotó la batería baja: ${error instanceof Error ? error.message : error}`);
+    }
   }
 
   /** Último diagnóstico por celular. Vacío si la tabla todavía no existe. */

@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { GoogleButton } from '../componentes/GoogleButton';
+import { LocationDialog } from '../componentes/LocationDialog';
 import { LoginIllustration } from '../componentes/LoginIllustration';
 import { PasswordHelp } from '../componentes/PasswordHelp';
 import { useSession } from '../contexto/SessionContext';
+import { obtenerPunto, type Punto, type SinPunto } from '../servicios/ubicacion.service';
 import { readRememberedUser, rememberUser } from '../utilidades/remembered-user';
 import './login-page.scss';
 
 const ACCESS_REQUEST = 'Hola, necesito acceso a la web Distribución de rutas. ¿Me pueden ayudar?';
+
+type Attempt = (punto: Punto) => Promise<void>;
 
 export function LoginPage() {
   const { notice, options, signIn, signInWithGoogle } = useSession();
@@ -19,6 +23,8 @@ export function LoginPage() {
   const [sending, setSending] = useState(false);
   // Cada intento tiene su número: el mismo error repetido vuelve a sacudirse
   const [failure, setFailure] = useState<{ text: string; attempt: number } | null>(null);
+  /** Ingreso en espera de la ubicación. */
+  const [waiting, setWaiting] = useState<{ motivo: SinPunto['motivo']; attempt: Attempt } | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -27,10 +33,17 @@ export function LoginPage() {
     return () => { document.title = previous; };
   }, []);
 
-  const enter = useCallback(async (attempt: () => Promise<void>): Promise<boolean> => {
+  const enter = useCallback(async (attempt: Attempt): Promise<boolean> => {
     setSending(true);
     try {
-      await attempt();
+      const punto = await obtenerPunto({ preguntar: true, esperaMs: 12_000 });
+      if ('motivo' in punto) {
+        setWaiting({ motivo: punto.motivo, attempt });
+        setSending(false);
+        return true;
+      }
+      setWaiting(null);
+      await attempt(punto);
       return true;
     } catch (reason) {
       setFailure((current) => ({ text: (reason as Error).message, attempt: (current?.attempt ?? 0) + 1 }));
@@ -42,14 +55,14 @@ export function LoginPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (sending) return;
-    const entered = await enter(async () => {
-      await signIn(username, password);
+    const entered = await enter(async (punto) => {
+      await signIn(username, password, punto);
       rememberUser(remember ? username.trim() : null);
     });
     if (!entered) passwordRef.current?.select();
   }
   const enterWithGoogle = useCallback((idToken: string) => {
-    void enter(() => signInWithGoogle(idToken));
+    void enter((punto) => signInWithGoogle(idToken, punto));
   }, [enter, signInWithGoogle]);
 
   const message = failure?.text ?? notice;
@@ -109,7 +122,7 @@ export function LoginPage() {
 
           {options.googleClientId && <GoogleButton clientId={options.googleClientId} onToken={enterWithGoogle} />}
 
-          <p className="login-request">Por seguridad se registra tu ingreso y, si lo permites en el navegador, desde dónde entras.</p>
+          <p className="login-request">Para ingresar debes compartir tu ubicación: se registra desde dónde entras.</p>
 
           {options.supportWhatsapp && (
             <p className="login-request">
@@ -124,6 +137,10 @@ export function LoginPage() {
       </section>
 
       <section className="login-art"><LoginIllustration /></section>
+      {waiting && (
+        <LocationDialog motivo={waiting.motivo} buscando={sending} cancelLabel="Cancelar"
+          onRetry={() => void enter(waiting.attempt)} onCancel={() => setWaiting(null)} />
+      )}
       {helpOpen && (
         <PasswordHelp username={username} whatsapp={options.supportWhatsapp} onClose={() => setHelpOpen(false)} />
       )}

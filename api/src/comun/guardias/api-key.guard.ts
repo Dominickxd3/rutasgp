@@ -91,6 +91,7 @@ export class ApiKeyGuard implements CanActivate {
     if ((mobileRoute === 'POST /api/mobile/positions/batch'
       || mobileRoute === 'POST /api/mobile/deliveries/batch'
       || mobileRoute === 'POST /api/mobile/deliveries/photos'
+      || mobileRoute === 'POST /api/mobile/stops/batch'
       || mobileRoute === 'GET /api/mobile/device/changes'
       || mobileRoute === 'POST /api/mobile/device/location-states'
       || mobileRoute === 'POST /api/mobile/device/diagnostics'

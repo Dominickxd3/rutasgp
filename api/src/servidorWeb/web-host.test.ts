@@ -9,6 +9,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
 import { createHttpAdapter, enableCompression } from '../comun/http/http-adapter';
+import { firmarEnlace } from './enlace-apk';
 import { configureWebHost } from './web-host';
 
 class SampleController {
@@ -35,10 +36,13 @@ test('Fastify sirve la web, las actualizaciones y la API sin mezclarlas', async 
   writeFileSync(join(updates, 'privado.txt'), 'no');
   const previous = process.env.RUTAS_GP_UPDATES_DIR;
   process.env.RUTAS_GP_UPDATES_DIR = updates;
+  const previousSecret = process.env.AUTH_SECRET;
+  process.env.AUTH_SECRET = 'secreto';
 
   const app = await NestFactory.create<NestFastifyApplication>(SampleModule, createHttpAdapter(false), { logger: false });
   t.after(async () => {
     await app.close();
+    if (previousSecret === undefined) delete process.env.AUTH_SECRET; else process.env.AUTH_SECRET = previousSecret;
     if (previous === undefined) delete process.env.RUTAS_GP_UPDATES_DIR;
     else process.env.RUTAS_GP_UPDATES_DIR = previous;
     rmSync(root, { recursive: true, force: true });
@@ -66,6 +70,16 @@ test('Fastify sirve la web, las actualizaciones y la API sin mezclarlas', async 
   assert.equal(apk.headers['content-encoding'], undefined);
   for (const path of ['', '/', '/privado.txt', '/..%2fweb%2findex.html']) {
     assert.equal((await get(`/rutas-gp-updates${path}`)).statusCode, 404, path);
+  }
+
+  const link = '/descargar-app/' + firmarEnlace({ version: 12, vence: Date.now() + 60_000 }, 'secreto');
+  assert.match((await get(link)).body, new RegExp(`${link}/RUTAS-GP-12\\.apk`));
+  const shared = await get(`${link}/RUTAS-GP-12.apk`);
+  assert.equal(shared.body, 'apk');
+  assert.equal(shared.headers['cache-control'], 'no-store');
+  const old = '/descargar-app/' + firmarEnlace({ version: 12, vence: Date.now() - 1 }, 'secreto');
+  for (const path of [old, `${old}/RUTAS-GP-12.apk`, `${link}/privado.txt`, `${link}/x/RUTAS-GP-12.apk`, `${link}0`, '/descargar-app', '/descargar-app/']) {
+    assert.equal((await get(path)).statusCode, 410, path);
   }
 
   const data = await get('/api/datos/', { 'accept-encoding': 'gzip' });

@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import type { FleetUnit } from '../../flota/tipos/fleet.types';
 import type { UnitPlace } from '../../flota/utilidades/unit-location.utils';
-import { detectFleetAlerts, type FleetMemory } from './fleet-alerts';
+import { alertText, detectFleetAlerts, type FleetMemory } from './fleet-alerts';
 
 const START = Date.parse('2026-12-21T15:00:00-05:00');
 const lima = (time: number) => new Date(time - 5 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
@@ -48,4 +48,12 @@ test('un camión estacionado con el motor apagado que deja de reportar no es una
 
 test('los celulares no generan avisos', () => {
   assert.deepEqual(run([[0, SEDE], [1, OUT], [2, OUT]], 'CEL-0001'), []);
+});
+
+test('la parada larga dice desde cuándo y, si ya terminó, cuánto duró', () => {
+  const phone = { deviceId: 'a', model: null };
+  const punto = { latitude: -12, longitude: -77 };
+  const from = '2026-12-24T14:00:00Z';
+  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { ...punto, from, to: null } } }).text, /^Desde las 09:00/);
+  assert.match(alertText({ kind: 'celular-detenido', sede: null, phone: { ...phone, stop: { ...punto, from, to: '2026-12-24T15:05:00Z' } } }).text, /detenido 1 h 5 min/);
 });

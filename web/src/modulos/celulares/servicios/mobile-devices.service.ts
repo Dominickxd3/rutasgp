@@ -98,6 +98,10 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return (await response.json()) as T;
 }
 
+export interface ApkLink { path: string; expiresAt: string; versionName: string; sha256: string }
+/** Enlace de una hora para descargar la aplicación. */
+export const createApkLink = () => request<ApkLink>('/mobile/apk-link', { method: 'POST' });
+
 export function fetchMobileDevices(): Promise<MobileDevice[]> {
   return request<MobileDevice[]>('/mobile/devices');
 }

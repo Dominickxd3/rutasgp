@@ -16,6 +16,17 @@ export function isRead(alert: StoredAlert, read: ReadState): boolean {
 export const withRead = (read: ReadState, id: string): ReadState =>
   ({ ...read, ids: [...read.ids.filter((item) => item !== id), id].slice(-MAX_READ_IDS) });
 
+/** La misma novedad, vista por el servidor y por esta pestaña. */
+export const sameEvent = (a: FleetAlert, b: FleetAlert): boolean =>
+  a.kind === b.kind && a.unitId === b.unitId && Math.abs(a.at - b.at) <= SAME_EVENT_MS;
+
+/** Hasta cuándo una novedad recién recibida merece sonar: un celular que vuelve manda de golpe lo de horas atrás. */
+const RECENT_MS = 2 * 60 * 60_000;
+
+/** Lo que llegó del servidor y todavía no se avisó. */
+export const toAnnounce = (stored: StoredAlert[], known: Set<string>, live: StoredAlert[], now: number): StoredAlert[] =>
+  stored.filter((alert) => !known.has(alert.id) && now - alert.at <= RECENT_MS && !live.some((item) => sameEvent(item, alert)));
+
 /** Cambia lo guardado de un periodo por lo que acaba de responder el servidor. */
 export function replaceRange(stored: StoredAlert[], loaded: StoredAlert[], from: number, to: number): StoredAlert[] {
   const ids = new Set(loaded.map(({ id }) => id));
@@ -29,8 +40,7 @@ export function replaceRange(stored: StoredAlert[], loaded: StoredAlert[], from:
 export function mergeAlerts(stored: StoredAlert[], live: StoredAlert[], read: ReadState): Array<StoredAlert & { read: boolean }> {
   const pending = [...live];
   const merged = stored.map((alert) => {
-    const twin = pending.findIndex((item) =>
-      item.kind === alert.kind && item.unitId === alert.unitId && Math.abs(item.at - alert.at) <= SAME_EVENT_MS);
+    const twin = pending.findIndex((item) => sameEvent(item, alert));
     const matched = twin < 0 ? null : pending.splice(twin, 1)[0];
     return { ...alert, read: isRead(alert, read) || (matched !== null && isRead(matched, read)) };
   });

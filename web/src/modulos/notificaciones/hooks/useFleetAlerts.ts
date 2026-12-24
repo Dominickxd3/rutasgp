@@ -6,13 +6,23 @@ import { useAppState } from '../../../contexto/AppStateContext';
 import { locateUnits, placeKind } from '../../flota/utilidades/unit-location.utils';
 import { alertText, detectFleetAlerts, type FleetAlert, type FleetAlertKind, type FleetMemory } from '../utilidades/fleet-alerts';
 import { prepararSonido } from '../servicios/sonido.service';
-import { addNotifications, isQuiet, loadToday, openNotifications, ring, storedReceived } from './fleet-notifications.store';
+import { addNotifications, isQuiet, loadToday, notStored, openNotifications, ring, takeFresh } from './fleet-notifications.store';
 
 export const alertStyle: Record<FleetAlertKind, { tone: AlertTone; icon: string }> = {
   salida: { tone: 'info', icon: 'pi-sign-out' },
   retorno: { tone: 'success', icon: 'pi-sign-in' },
   'sin-senal': { tone: 'error', icon: 'pi-wifi' },
   senal: { tone: 'success', icon: 'pi-wifi' },
+  'celular-salida': { tone: 'info', icon: 'pi-mobile' },
+  'celular-ingreso': { tone: 'success', icon: 'pi-mobile' },
+  'celular-sin-senal': { tone: 'error', icon: 'pi-mobile' },
+  'celular-senal': { tone: 'success', icon: 'pi-mobile' },
+  'celular-gps-apagado': { tone: 'error', icon: 'pi-map-marker' },
+  'celular-sin-permiso': { tone: 'error', icon: 'pi-map-marker' },
+  'celular-apagado': { tone: 'warning', icon: 'pi-power-off' },
+  'celular-ubicacion': { tone: 'success', icon: 'pi-map-marker' },
+  'celular-detenido': { tone: 'warning', icon: 'pi-clock' },
+  'celular-bateria': { tone: 'warning', icon: 'pi-bolt' },
   'pedido-anulado': { tone: 'warning', icon: 'pi-ban' },
   checklist: { tone: 'success', icon: 'pi-check-square' },
   'checklist-fallas': { tone: 'warning', icon: 'pi-exclamation-circle' },
@@ -54,13 +64,19 @@ export function useShowCancelled(): () => void {
   return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'cancelled' } }), [navigate]);
 }
 
+/** Abre la ficha del celular del aviso. */
+export function useShowPhone(): (deviceId: string) => void {
+  const navigate = useNavigate();
+  return useCallback((deviceId) => navigate(`/monitoreo/celulares?${new URLSearchParams({ celular: deviceId })}`), [navigate]);
+}
+
 /** Vigila la flota y avisa salidas y retornos a sede, y pérdidas de señal. */
 export function useFleetAlerts(): void {
   const { snapshot, geofences, plantGeofenceSync, error } = useAppState();
   const showUnit = useShowUnit();
   const showChecklist = useShowChecklist();
   const showCancelled = useShowCancelled();
-  const seenReceived = useRef<Set<string> | null>(null);
+  const showPhone = useShowPhone();
   const memory = useRef<FleetMemory>(new Map());
   const sedesKey = useRef('');
 
@@ -70,11 +86,7 @@ export function useFleetAlerts(): void {
   useEffect(() => {
     const refresh = async () => {
       if (!(await loadToday())) return;
-      const received = storedReceived() ?? [];
-      const known = seenReceived.current;
-      seenReceived.current = new Set([...(known ?? []), ...received.map(({ id }) => id)]);
-      // La primera lectura solo se memoriza: al abrir la web no se avisa de lo que ya había llegado
-      const fresh = known ? received.filter(({ id }) => !known.has(id)) : [];
+      const fresh = takeFresh();
       if (fresh.length) ring();
       if (!fresh.length || isQuiet()) return;
       if (fresh.length > MAX_SEPARATE) {
@@ -85,15 +97,19 @@ export function useFleetAlerts(): void {
       fresh.forEach((alert) => {
         const { title, text } = alertText(alert);
         notify({ ...alertStyle[alert.kind], title: `${title} · ${alert.plate}`, text,
-          action: alert.order ? { label: 'Ver anulados', run: showCancelled } : { label: 'Ver inspección', run: () => showChecklist(alert) } });
+          action: alert.phone ? { label: 'Ver celular', run: () => showPhone(alert.phone!.deviceId) }
+            : alert.order ? { label: 'Ver anulados', run: showCancelled }
+              : alert.checklist ? { label: 'Ver inspección', run: () => showChecklist(alert) }
+                : { label: 'Ver vehículo', run: () => showUnit(alert.unitId) } });
       });
     };
     void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, HISTORY_REFRESH_MS);
+    // También con la pestaña en segundo plano: el sonido sirve justo cuando nadie la está mirando
+    const timer = window.setInterval(() => void refresh(), HISTORY_REFRESH_MS);
     const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [showChecklist, showCancelled]);
+  }, [showChecklist, showCancelled, showPhone, showUnit]);
 
   useEffect(() => {
     // Con datos atrasados o sin las sedes cargadas no se puede afirmar nada
@@ -106,7 +122,7 @@ export function useFleetAlerts(): void {
 
     const result = detectFleetAlerts(memory.current, snapshot.units, locateUnits(snapshot.units, sedes));
     memory.current = result.memory;
-    const { alerts } = result;
+    const alerts = notStored(result.alerts);
     if (alerts.length === 0) return;
     addNotifications(alerts);
     ring();

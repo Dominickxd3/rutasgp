@@ -33,6 +33,7 @@ test('están permitidas todas las rutas que llama la app con su token', () => {
   for (const ruta of [
     'POST /api/mobile/positions/batch', 'POST /api/mobile/events/batch',
     'POST /api/mobile/deliveries/batch', 'POST /api/mobile/deliveries/photos?entrega=a&foto=b&tipo=FIRMA',
+    'POST /api/mobile/stops/batch',
     'GET /api/mobile/device/config?deviceId=a', 'GET /api/mobile/device/changes?deviceId=a&since=1',
     'POST /api/mobile/device/diagnostics', 'POST /api/mobile/device/location-states',
     'POST /api/mobile/checklist/personal', 'POST /api/mobile/checklist/inspecciones', 'POST /api/mobile/checklist/fotos',
@@ -45,6 +46,7 @@ test('están permitidas todas las rutas que llama la app con su token', () => {
   }
   // Ver las entregas es de la web, no del celular
   assert.equal(allowed('GET', '/api/deliveries', bearer), false);
+  assert.equal(allowed('GET', '/api/long-stops', bearer), false);
 });
 
 test('la sesión de la web abre la API y pone el nombre real en la auditoría', () => {
