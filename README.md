@@ -1,4 +1,4 @@
 # Web compilada
 
-Salida de `vite build` del commit `bc6144b81a0c1c45e1364e8ea3aa9a70dbc94361`, para servidores donde no se puede compilar.
+Salida de `vite build` del commit `6a5d47dd5e7de4d9bebc60803a24066b234b614e`, para servidores donde no se puede compilar.
 No contiene claves.
