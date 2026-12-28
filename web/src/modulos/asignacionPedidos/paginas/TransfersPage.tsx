@@ -4,12 +4,13 @@ import { PlanDialog } from '../componentes/PlanDialog';
 import { PlannedTransfers } from '../componentes/PlannedTransfers';
 import { TransferDetail } from '../componentes/TransferDetail';
 import { TransferDialog } from '../componentes/TransferDialog';
+import { TransferStatus } from '../componentes/TransferStatus';
 import { useDispatchBoard } from '../hooks/useDispatchBoard';
 import { useSchedule } from '../hooks/useSchedule';
 import { useTransfers } from '../hooks/useTransfers';
 import { buscarPersonas } from '../utilidades/buscar-personas';
 import { hoyEnLima } from '../utilidades/dispatch-format';
-import { estadoTrasbordo, horaTrasbordo, MOTIVOS, porTrasbordar, previstoDe, RECEPTORES, receptorDe, type PorTrasbordar } from '../utilidades/trasbordos';
+import { horaTrasbordo, MOTIVOS, porTrasbordar, previstoDe, RECEPTORES, receptorDe, type PorTrasbordar } from '../utilidades/trasbordos';
 import './dispatch.scss';
 import '../componentes/dispatch-order.scss';
 import '../componentes/deliveries.scss';
@@ -85,14 +86,14 @@ export function TransfersPage() {
           {transfers.length > 1 && <input type="search" className="dispatch-day__search" aria-label="Buscar placa, persona, pedido o cliente" placeholder="Buscar placa, persona, pedido o cliente…" value={search} onChange={event => setSearch(event.target.value)} />}
           {visible.length > 0 ? <table className="dispatch-order__table dispatch-day__table delivery-table transfer-table">
             <thead><tr><th scope="col">Entregó</th><th scope="col">Recibió</th><th scope="col">Hora</th><th scope="col">Pedidos y motivo</th><th scope="col">Estado</th><th scope="col"><span className="dispatch-sr">Acción</span></th></tr></thead>
-            <tbody>{visible.map(item => { const status = estadoTrasbordo(item); return <tr key={item.id} onClick={() => setOpened(item.id)}>
+            <tbody>{visible.map(item => <tr key={item.id} onClick={() => setOpened(item.id)}>
               <th scope="row"><i className="pi pi-truck" aria-hidden="true" />{item.from.plate}</th>
               <td data-label="Recibió"><strong>{receptorDe(item)}</strong><small>{RECEPTORES[item.type].label}</small></td>
               <td data-label="Hora"><strong>{horaTrasbordo(item.at)}</strong>{from !== to && <small>{short(item.date)}</small>}</td>
               <td data-label="Pedidos y motivo"><strong>{item.orders.length === 1 ? '1 pedido' : item.orders.length + ' pedidos'}</strong><small>{MOTIVOS[item.reason]}</small></td>
-              <td data-label="Estado"><span className={'dispatch-tag dispatch-tag--' + status.tone}>{status.label}</span></td>
+              <td data-label="Estado"><TransferStatus transfer={item} /></td>
               <td><button type="button" className="dispatch-btn" aria-haspopup="dialog">Ver<span className="dispatch-sr"> trasbordo de {item.from.plate}</span></button></td>
-            </tr>; })}</tbody>
+            </tr>)}</tbody>
           </table> : loaded && ready && (transfers.length ? <p className="dispatch-empty">Ningún trasbordo coincide con la búsqueda.</p>
             : empty('pi-arrow-right-arrow-left', 'Sin trasbordos en este periodo', 'Registra uno cuando un camión le pase pedidos a otro, al camión del cliente o a una agencia. Los choferes envían las fotos desde la app.'))}
         </>}

@@ -145,3 +145,19 @@ $panel: #f4f4f4;
 .dispatch-btn.transfer-map { display: inline-flex; align-items: center; gap: .4rem; margin: .15rem 0; color: $ink; text-decoration: none; }
 .dispatch-trip > .transfer-explain { display: flex; gap: .6rem; margin: 1rem 0; padding: .7rem .8rem; border-radius: .7rem; background: $panel; font-size: .82rem; i { margin-top: .15rem; } }
 .dispatch-trip > .transfer-explain + * { border-top: 0; padding-top: 0; }
+// Faltan fotos: «!» dentro de un círculo rojo
+.transfer-alert {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: #b91c1c;
+  font-size: .8rem;
+  font-weight: 600;
+  b { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; box-sizing: border-box; border: 2px solid #dc2626; border-radius: 50%; color: #dc2626; font-size: .85rem; font-weight: 800; line-height: 1; }
+}
+@media (max-width: 720px) {
+  .dispatch-btn.transfer-map { box-sizing: border-box; max-width: 100%; padding-inline: .6rem; font-size: .76rem; white-space: normal; text-align: left; }
+  .delivery-detail .dispatch-form__head:has(.transfer-alert) .dispatch-dialog__icon { display: none; }
+}
+.transfer-line .dispatch-link .transfer-alert { margin-top: .25rem; text-decoration: underline; text-underline-offset: 2px; }

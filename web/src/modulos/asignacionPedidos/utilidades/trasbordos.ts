@@ -57,12 +57,13 @@ export function porTrasbordar(orders: Order[], truckOrders: TruckOrder[], transf
   }
   return { groups: [...groups.values()].sort((a, b) => b.orders.length - a.orders.length || a.vehicleId - b.vehicleId), unassigned: pending.filter(order => !order.id_vehiculo) };
 }
-export type TransferTag = { label: string; title: string; tone: 'transfer' | 'loaded' };
+/** Una sola etiqueta; `title` dice si ya se pasó o falta, y a quién. */
+export type TransferTag = { label: 'Pedido con trasbordo'; title: string };
 export function etiquetaDe(order: Order, transfers: Transfer[], plans: TransferPlan[]): TransferTag | null {
   const ultimo = historialDe(transfers, order.id_pedido).at(-1);
-  if (ultimo) return { label: 'Trasbordado', tone: 'loaded', title: ultimo.to ? `Vino de ${ultimo.from.plate}, ${horaTrasbordo(ultimo.at)}` : `${ultimo.from.plate} lo entregó a ${receptorDe(ultimo)}, ${horaTrasbordo(ultimo.at)}` };
+  if (ultimo) return { label: 'Pedido con trasbordo', title: ultimo.to ? `Ya se pasó: vino de ${ultimo.from.plate}, ${horaTrasbordo(ultimo.at)}` : `Ya se pasó: ${ultimo.from.plate} lo entregó a ${receptorDe(ultimo)}, ${horaTrasbordo(ultimo.at)}` };
   const previsto = previstoDe(order, plans);
   if (!previsto) return null;
-  const quien = previsto.to === 'AGENCIA' ? 'A la agencia ' + (previsto.agency ?? '') : previsto.to === 'CLIENTE' ? 'Al camión del cliente' : 'Su ruta es de trasbordos';
-  return { label: 'Va a trasbordo', tone: 'transfer', title: quien.trim() + (previsto.place ? ' · ' + previsto.place : ' · Falta indicar el punto de encuentro') };
+  const quien = previsto.to === 'AGENCIA' ? 'a la agencia ' + (previsto.agency ?? '') : previsto.to === 'CLIENTE' ? 'al camión del cliente' : 'su ruta es de trasbordos';
+  return { label: 'Pedido con trasbordo', title: 'Falta pasarlo: ' + quien.trim() + (previsto.place ? ' · ' + previsto.place : ' · falta indicar el punto de encuentro') };
 }

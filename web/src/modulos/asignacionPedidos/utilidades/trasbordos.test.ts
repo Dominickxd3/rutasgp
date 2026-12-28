@@ -19,14 +19,17 @@ const entrega = (orderId: number, plate: string) => ({ id: 'e' + orderId, orderI
 test('el historial sigue la cadena A → B → C y olvida lo anulado', () => {
   const lista = [paso(3, B, C, [10]), paso(1, A, B, [10, 11]), paso(2, A, C, [10], { cancelled: { by: 'x', at: '', reason: 'error' } })];
   assert.deepEqual(historialDe(lista, 10).map(({ id }) => id), [1, 3]);
-  assert.deepEqual(etiquetaDe(pedido(10, C), lista, []), { label: 'Trasbordado', tone: 'loaded', title: 'Vino de BBB-002, 08:00' });
+  assert.deepEqual(etiquetaDe(pedido(10, C), lista, []), { label: 'Pedido con trasbordo', title: 'Ya se pasó: vino de BBB-002, 08:00' });
 });
 
 test('va a trasbordo por su ruta o porque lo marcaron; «ninguno» manda sobre la ruta', () => {
   assert.equal(previstoDe(pedido(1, A), []), null);
   assert.equal(previstoDe(pedido(1, A, '017'), [])?.to, null);
   assert.equal(previstoDe(pedido(1, A, '017'), [{ orderId: 1, to: 'NINGUNO', agency: null, place: null }]), null);
-  assert.equal(etiquetaDe(pedido(1, A), [], [{ orderId: 1, to: 'AGENCIA', agency: 'Ejemplo', place: 'Km 20' }])?.title, 'A la agencia Ejemplo · Km 20');
+  assert.equal(etiquetaDe(pedido(1, A), [], [{ orderId: 1, to: 'AGENCIA', agency: 'Ejemplo', place: 'Km 20' }])?.title, 'Falta pasarlo: a la agencia Ejemplo · Km 20');
+  assert.equal(etiquetaDe(pedido(1, A, '017'), [], [])?.label, 'Pedido con trasbordo');
+  assert.match(etiquetaDe(pedido(1, A, '017'), [paso(1, A, null, [1])], [])!.title, /^Ya se pasó: AAA-001 lo entregó a/);
+  assert.equal(etiquetaDe(pedido(1, A), [], []), null);
 });
 
 test('cada camión responde por lo suyo: entregó, trasbordó o le pasaron', () => {

@@ -9,7 +9,7 @@ import './transfers.scss';
 export type RowState = { selection: number[]; saving: boolean; full: boolean; onToggle: (order: Order) => void;
   /** null = todavía no se sabe dónde se entrega cada pedido. */
   places: Map<number, OrderPlace> | null; onPlace: (order: Order) => void;
-  /** «Va a trasbordo» o «Trasbordado». */
+  /** «Pedido con trasbordo»; los demás no llevan etiqueta. */
   transferTag?: (order: Order) => TransferTag | null };
 
 /** Un pedido. En la ventana de su camión (`detailed`) lista todos los productos; con `readOnly` no se marca. */
@@ -34,7 +34,7 @@ export function OrderRow({ order, selection, saving, full, onToggle, places, onP
       <strong title={clientOf(order)}>{clientOf(order)}</strong>
       {detailed ? products.map((product, index) => <small key={index}>{product}</small>)
         : <small title={products.join('\n')}>{products.join(', ')}</small>}
-      {tag && <span className={'dispatch-tag dispatch-tag--' + tag.tone} title={tag.title}>{tag.label}</span>}
+      {tag && <span className="dispatch-tag dispatch-tag--transfer" title={tag.title}>{tag.label}</span>}
       {place && <button type="button" className="dispatch-place" aria-haspopup="dialog" title={'Punto de entrega: ' + lugarDe(place)} onClick={() => onPlace(order)}>
         <i className="pi pi-map-marker" aria-hidden="true" /><span>{lugarDe(place)}</span>
         {place.clientPoints > 1 && <span className="dispatch-tag dispatch-tag--muted">{place.clientPoints} puntos</span>}

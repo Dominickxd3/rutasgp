@@ -7,9 +7,10 @@ import { cancelTransfer, transferPhotoUrl } from '../servicios/trasbordos.servic
 import type { Transfer, TransferTruck } from '../tipos/trasbordo.types';
 import { aTitulo } from '../utilidades/dispatch-format';
 import { kg } from '../utilidades/order-labels';
-import { distancia, estadoTrasbordo, fotosDe, horaTrasbordo, LEJOS_M, MOTIVOS, nombreFotoTrasbordo, receptorDe } from '../utilidades/trasbordos';
+import { distancia, fotosDe, horaTrasbordo, LEJOS_M, MOTIVOS, nombreFotoTrasbordo, receptorDe } from '../utilidades/trasbordos';
 import { FloatingWindow } from './FloatingWindow';
 import { LargePhoto } from './LargePhoto';
+import { TransferStatus } from './TransferStatus';
 import { TransferOrderDetail } from './TransferOrderDetail';
 import './deliveries.scss';
 import './transfers.scss';
@@ -26,7 +27,6 @@ export function TransferDetail({ transfer, onChanged, onClose }: { transfer: Tra
   const [reason, setReason] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { id, type, from, to, orders, photos, cancelled, received, meters } = transfer;
-  const status = estadoTrasbordo(transfer);
   const shown = photos.find(photo => photo.id === large);
   const place = from.position ?? to?.position;
 
@@ -48,7 +48,7 @@ export function TransferDetail({ transfer, onChanged, onClose }: { transfer: Tra
     <small>{truck.number}<br />{truck.driver}{truck.assistant && <><br />{truck.assistant}</>}</small></div>;
 
   return <><FloatingWindow title={`${from.plate} → ${receptorDe(transfer)}`} subtitle={`Trasbordo · ${transfer.date.split('-').reverse().join('/')}, ${horaTrasbordo(transfer.at)}`} icon="pi pi-arrow-right-arrow-left"
-    className={'delivery-detail' + (orderId === null ? '' : ' is-behind')} onClose={onClose} tag={<span className={'dispatch-tag dispatch-tag--' + status.tone}>{status.label}</span>}
+    className={'delivery-detail' + (orderId === null ? '' : ' is-behind')} onClose={onClose} tag={<TransferStatus transfer={transfer} withText />}
     footer={isAdmin && !cancelled && (reason === null ? <button type="button" className="dispatch-btn" onClick={() => setReason('')}>Anular trasbordo</button> : <>
       <button type="button" className="dispatch-btn" disabled={saving} onClick={() => setReason(null)}>No anular</button>
       <button type="button" className="dispatch-btn dispatch-btn--primary" disabled={saving || !reason.trim()} onClick={() => void cancel()}>{saving ? 'Anulando…' : 'Confirmar anulación'}</button></>)}>

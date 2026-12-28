@@ -90,7 +90,7 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
   const orderable = truckOrdersReady && load.length > 0 && (!saved || changed);
   const trip = viajePrevisto(date, time, back);
 
-  const tagOf = (item: Order) => { const tag = etiquetaDe(item, transfers, plans); return tag && <span className={'dispatch-tag dispatch-tag--' + tag.tone} title={tag.title}>{tag.label}</span>; };
+  const tagOf = (item: Order) => { const tag = etiquetaDe(item, transfers, plans); return tag && <span className="dispatch-tag dispatch-tag--transfer" title={tag.title}>{tag.label}</span>; };
 
   async function run(action: () => Promise<void>, done: string) {
     setSaving(true);
@@ -226,7 +226,7 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
   </dialog>
     {transferring && order && <TransferDialog date={date} orderId={order.id} orders={vehicles.flatMap(item => ordersOf(item.id_vehiculo))} vehicles={vehicles} departures={departures} truckOrders={truckOrders} transfers={transfers}
       onSaved={id => { setTransferring(false); setTransferId(id); reloadTransfers(); onSaved(); }} onClose={() => setTransferring(false)} />}
-    {detail && <OrderDetailDialog order={detail} tag={tagOf(detail)} plate={plate} transfers={historialDe(transfers, detail.id_pedido)} onOpenTransfer={setTransferId} onClose={() => setDetailId(null)} />}
+    {detail && <OrderDetailDialog order={detail} tag={tagOf(detail)} note={etiquetaDe(detail, transfers, plans)?.title} plate={plate} transfers={historialDe(transfers, detail.id_pedido)} onOpenTransfer={setTransferId} onClose={() => setDetailId(null)} />}
     {opened && <TransferDetail key={opened.id} transfer={opened} onChanged={() => { reloadTransfers(); onSaved(); }} onClose={() => setTransferId(null)} />}
   </>;
 }

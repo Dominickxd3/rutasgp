@@ -246,7 +246,7 @@ $panel: #f4f4f4;
   }
   i:first-child { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: $panel; font-size: .8rem; }
   i:last-child { flex: none; color: $muted; font-size: .75rem; }
-  span:not(.dispatch-tag) { flex: 1; min-width: 0; }
+  button > span:not(.dispatch-tag, .transfer-alert) { flex: 1; min-width: 0; }
   .dispatch-tag { flex: none; }
   strong, small { display: block; overflow-wrap: anywhere; }
   strong { font-size: .88rem; }
