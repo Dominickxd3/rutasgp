@@ -1,6 +1,7 @@
 import { ERP_LINKED_SERVER } from '../../../comun/erp/erp-server';
 import { elegirDirecciones } from '../../geocercasClientes/utilidades/direccion-cliente';
 import type { PuntoResuelto } from '../../puntosEntrega/puntos-entrega.module';
+import type { TrasbordosDelCamion } from '../../trasbordos/trasbordos.module';
 import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
 
 /** Pedidos de la orden de despacho del camión: sin orden no se envía nada. El orden de visita lo decide el chofer. */
@@ -24,6 +25,10 @@ export interface ParadaCelular {
   latitude: number | null;
   longitude: number | null;
   orders: Array<{ id: number; number: string; weightKg: number; products: Array<{ name: string; units: number; weightKg: number }> }>;
+  /** No va al local: se entrega a otro vehículo en un punto de encuentro. */
+  transfer?: { to: 'CLIENTE' | 'AGENCIA'; agency: string | null; place: string | null };
+  /** Placa del camión que lo trasbordó a este. */
+  receivedFrom?: string;
 }
 
 export interface SalidaConfirmada {
@@ -120,7 +125,7 @@ function centro(geometry: Ubicacion['geometry']): { latitude: number; longitude:
 export function armarDespacho(
   idVehiculo: number, fecha: string, salida: SalidaConfirmada, deLaOrden: Set<number>, filas: FilaPedido[], pesos: Map<number, number>,
   ubicaciones: Ubicacion[], cierres: Cierre[] = [],
-  puntos: Map<number, PuntoResuelto> = new Map(),
+  puntos: Map<number, PuntoResuelto> = new Map(), trasbordos?: Pick<TrasbordosDelCamion, 'previstos' | 'recibidos'>,
 ): DespachoCelular {
   const id = idDespacho(idVehiculo, fecha);
   const cerrados = yaCerrados(cierres, idVehiculo, id);
@@ -142,6 +147,15 @@ export function armarDespacho(
         address: [aprobado?.name, lugar && [lugar.direccion, lugar.distrito].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || null,
         latitude: punto?.latitude ?? null, longitude: punto?.longitude ?? null, orders: [],
       };
+      const previsto = trasbordos?.previstos.get(fila.id_pvt);
+      if (previsto && previsto.to !== 'NINGUNO') {
+        const { to, agency, place } = previsto;
+        // Sin coordenadas: las del local del cliente llevarían al chofer a otro sitio
+        Object.assign(parada, { transfer: { to, agency, place }, latitude: null, longitude: null,
+          address: `Trasbordo ${to === 'AGENCIA' ? `a la agencia ${agency ?? ''}`.trim() : 'al camión del cliente'}${place ? ` · ${place}` : ''}` });
+      }
+      const origen = trasbordos?.recibidos.get(fila.id_pvt);
+      if (origen) parada.receivedFrom = origen;
       paradas.set(parte, parada);
     }
     let pedido = parada.orders.find((o) => o.id === fila.id_pvt);

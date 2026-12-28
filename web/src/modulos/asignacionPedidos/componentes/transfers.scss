@@ -1,0 +1,113 @@
+// Trasbordos: registrar, ver las pruebas y el camino de cada pedido.
+$ink: #000;
+$muted: #5e5e5e;
+$line: #e2e2e2;
+$panel: #f4f4f4;
+
+.dispatch-tag--transfer { background: #ede9fe; color: #5b21b6; }
+.dispatch-dialog.transfer-window { width: min(92vw, 660px); }
+
+.dispatch .transfer-form {
+  small { display: block; color: $muted; font-size: .76rem; font-weight: 400; }
+  .transfer-form__error { margin-bottom: 1rem; }
+}
+.transfer-form__title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.transfer-form__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; .is-wide { grid-column: 1 / -1; } }
+
+.dispatch .transfer-orders {
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid $line;
+  border-radius: .8rem;
+  list-style: none;
+  li + li { border-top: 1px solid $line; }
+  label { display: flex; align-items: center; gap: .75rem; padding: .65rem .8rem; color: $ink; font-size: .84rem; font-weight: 400; cursor: pointer; &:hover { background: #fafafa; } }
+  input { flex: none; }
+  label > span:nth-of-type(1) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  strong { display: block; }
+  .dispatch-num { flex: none; }
+  .transfer-planned { color: #5b21b6; }
+}
+
+.dispatch .transfer-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  label { position: relative; display: grid; align-content: start; gap: .4rem; padding: .75rem .8rem; border: 1px solid #cfcfcf; border-radius: .8rem; color: $ink; font-size: .84rem; font-weight: 400; cursor: pointer; }
+  label.is-selected { border-color: $ink; box-shadow: inset 0 0 0 1px $ink; }
+  label:has(:focus-visible) { outline: 2px solid $ink; outline-offset: 2px; }
+  // La tarjeta entera es el control: el círculo solo lo usan el teclado y los lectores
+  input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+  strong { display: block; }
+}
+
+.transfer-crew {
+  small { display: block; margin-top: .15rem; color: $muted; font-size: .78rem; font-weight: 400; overflow-wrap: anywhere; span { display: block; } }
+  a { color: $ink; }
+}
+.dispatch .transfer-upload {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .4rem;
+  flex: 1;
+  min-height: 9rem;
+  background: $panel;
+  color: $ink;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  i { font-size: 1.3rem; }
+  &:has(:focus-visible) { outline: 2px solid $ink; outline-offset: -2px; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+}
+.delivery-photos li:has(.transfer-upload) { display: flex; flex-direction: column; }
+.dispatch .transfer-cancel { display: grid; gap: .3rem; small { color: $muted; font-size: .78rem; font-weight: 400; } }
+
+.transfer-line {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li { position: relative; padding: 0 0 1rem 1.5rem; font-size: .86rem; }
+  li::before { content: ''; position: absolute; top: .3rem; left: .1rem; width: .6rem; height: .6rem; border-radius: 50%; background: $ink; }
+  li:not(:last-child)::after { content: ''; position: absolute; top: 1.1rem; bottom: -.15rem; left: .37rem; width: 1px; background: #bdbdbd; }
+  li:last-child { padding-bottom: 0; }
+  .is-pending::before { box-sizing: border-box; border: 2px solid $ink; background: #fff; }
+  strong { display: block; }
+  small { display: block; margin: .1rem 0 .2rem; color: $muted; font-size: .78rem; }
+}
+
+// ---------- Pantalla Trasbordos ----------
+
+.transfer-period { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; .dispatch-day__filters { margin-right: auto; } label { width: 9.5rem; } }
+.transfer-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: .8rem;
+  h3 { margin: 0 0 .5rem; font-size: .84rem; }
+  ol { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: .82rem; }
+  li { display: flex; justify-content: space-between; gap: .75rem; span { min-width: 0; overflow-wrap: anywhere; } strong { flex: none; font-variant-numeric: tabular-nums; } }
+}
+.transfer-table td small { display: block; }
+
+@container (max-width: 720px) { .transfer-summary { grid-template-columns: minmax(0, 1fr); } .transfer-period label { flex: 1; width: auto; min-width: 8.5rem; } }
+@media (max-width: 560px) {
+  .dispatch .transfer-types { grid-template-columns: minmax(0, 1fr); label { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; } label:not(:has(i)) { grid-template-columns: minmax(0, 1fr); } }
+  .transfer-form__fields { grid-template-columns: minmax(0, 1fr); }
+}
+.dispatch-day__search + .dispatch-trip__hint { margin-top: .5rem; }
+
+// Filtro «Trasbordo» de Asignación, junto a Carteras
+.dispatch-filters:has(.dispatch-filter__transfer) { grid-template-columns: minmax(0, 3fr) minmax(12rem, 1fr) auto; }
+.dispatch .dispatch-filter__transfer[aria-pressed='true'] { border-color: $ink; background: $ink; color: #fff; }
+@container (max-width: 720px) {
+  .dispatch-filters:has(.dispatch-filter__transfer) { grid-template-columns: minmax(0, 1fr); }
+  .transfer-period .dispatch-day__filters { flex: 1 0 100%; }
+}

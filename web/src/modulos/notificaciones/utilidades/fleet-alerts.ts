@@ -4,7 +4,7 @@ import { communicationState } from '../../flota/utilidades/unit-status.utils';
 
 export type PhoneAlertKind = 'celular-salida' | 'celular-ingreso' | 'celular-sin-senal' | 'celular-senal' | 'celular-gps-apagado'
   | 'celular-sin-permiso' | 'celular-apagado' | 'celular-ubicacion' | 'celular-bateria' | 'celular-detenido';
-export type FleetAlertKind = PhoneAlertKind | 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'sin-orden' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
+export type FleetAlertKind = PhoneAlertKind | 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'sin-orden' | 'trasbordo-evidencia' | 'trasbordo-pendiente' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
 
 export interface FleetAlert {
   kind: FleetAlertKind;
@@ -18,6 +18,8 @@ export interface FleetAlert {
   order?: { number: string };
   /** Solo en «sin-orden», que siempre viene del servidor. */
   load?: { since: string; orders: number; status: 'ESPERA' | 'CON_ORDEN' | 'SIN_CARGA'; orderedAt: string | null };
+  /** Solo en los avisos «trasbordo-…», que siempre vienen del servidor. */
+  transfer?: { to: string | null; orders: number; status: 'FALTA' | 'RESUELTO'; resolvedAt: string | null };
   /** Solo en los avisos de celulares, que siempre vienen del servidor. `last`: último dato que mandó antes de callar. */
   phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; position?: { latitude: number; longitude: number }; stop?: { from: string; to: string | null; reply?: { status: string; reason: string | null; notes: string | null; skipReason: string | null; foreignClient: string | null } } };
   /** Solo en los avisos de checklist, que siempre vienen del servidor. */
@@ -116,6 +118,14 @@ function loadText(load: FleetAlert['load']): string {
   return `Lleva ${since}, sin conductor ni auxiliar. El chofer aún no los recibe en la app.`;
 }
 
+function transferText(kind: FleetAlertKind, transfer: FleetAlert['transfer']): string {
+  if (!transfer) return '';
+  const orders = transfer.orders === 1 ? '1 pedido' : `${transfer.orders} pedidos`;
+  const missing = kind === 'trasbordo-evidencia' ? `Pasó ${orders} a ${transfer.to ?? 'otro vehículo'} y faltaban sus fotos` : `Volvió a la sede con ${orders} para ${transfer.to ?? 'trasbordo'} y no había ningún trasbordo registrado`;
+  return transfer.resolvedAt ? `Resuelto a las ${hourClock.format(Date.parse(transfer.resolvedAt))}: ${missing.charAt(0).toLowerCase()}${missing.slice(1)}.`
+    : transfer.status === 'RESUELTO' ? `${missing}. Ya está resuelto.` : `${missing.replace('faltaban', 'faltan').replace('había', 'hay')}.`;
+}
+
 const REASONS: Record<string, string> = { TRAFICO_VEHICULAR: 'Tráfico vehicular', FALLA_MECANICA: 'Falla mecánica', OTRO: 'Otro motivo' };
 const NOT_ASKED: Record<string, string> = {
   BASE: 'estaba en la base', CLIENTE_DEL_DESPACHO: 'estaba en un cliente de su despacho',
@@ -135,7 +145,7 @@ export function stopReason({ phone }: Pick<FleetAlert, 'phone'>): string | null 
 }
 
 /** Qué pasó y el detalle; la placa se muestra aparte. */
-export function alertText({ kind, sede, checklist, order, phone, load }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order' | 'phone' | 'load'>): { title: string; text: string } {
+export function alertText({ kind, sede, checklist, order, phone, load, transfer }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order' | 'phone' | 'load' | 'transfer'>): { title: string; text: string } {
   switch (kind) {
     case 'salida': return { title: 'Salida de sede', text: sede ?? 'Está fuera de la sede.' };
     case 'retorno': return { title: 'Ingreso a sede', text: sede ?? 'Está en la sede.' };
@@ -155,6 +165,8 @@ export function alertText({ kind, sede, checklist, order, phone, load }: Pick<Fl
     case 'celular-detenido': return { title: 'Detenido más de 10 minutos', text: stopText(phone?.stop) };
     case 'pedido-anulado': return { title: 'Pedido anulado', text: `El pedido ${order?.number ?? ''} se anuló en el ERP y salió de este camión.` };
     case 'sin-orden': return { title: 'Falta la orden de despacho', text: loadText(load) };
+    case 'trasbordo-evidencia': return { title: 'Trasbordo sin evidencia', text: transferText(kind, transfer) };
+    case 'trasbordo-pendiente': return { title: 'Trasbordo sin registrar', text: transferText(kind, transfer) };
     case 'checklist': return { title: 'Inspección conforme', text: checklist?.inspector ?? 'Conductor no informado' };
     case 'checklist-fallas':
     case 'checklist-riesgo': {

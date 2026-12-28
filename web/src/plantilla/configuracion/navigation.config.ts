@@ -20,6 +20,7 @@ export function createNavigation(
       items: [
         { path: '/distribucion/asignacion', label: 'Asignación de pedidos', icon: 'pi pi-truck' },
         { path: '/distribucion/despacho', label: 'Despacho', icon: 'pi pi-clock' },
+        { path: '/distribucion/trasbordos', label: 'Trasbordos', icon: 'pi pi-arrow-right-arrow-left' },
         // Firmas y fotos de los clientes: el servidor solo las entrega a administradores
         ...(isAdmin ? [{ path: '/distribucion/entregas', label: 'Entregas', icon: 'pi pi-box' }] : []),
       ],

@@ -1,3 +1,4 @@
+import type { TrasbordoCelular } from '../../trasbordos/trasbordos.module';
 import type { DespachoCelular } from '../utilidades/despacho-celular';
 
 export const MOBILE_EVENT_TYPES = ['STOP_START', 'STOP_END', 'GEOFENCE_ENTER', 'GEOFENCE_EXIT'] as const;
@@ -46,6 +47,8 @@ export interface MobileDeviceConfig {
   route: null;
   /** Pedidos del camión y su salida. Sin el campo: no se pudo consultar y el celular conserva el suyo. */
   dispatch?: DespachoCelular | null;
+  /** Trasbordos recientes de este camión, con lo que falta de su evidencia. Sin el campo: no se pudo consultar. */
+  transfers?: TrasbordoCelular[];
   geofences: MobileGeofence[];
   /** IMEI y número de serie registrados a mano en la web (Android no deja leerlos). */
   identity: MobileDeviceIdentity;

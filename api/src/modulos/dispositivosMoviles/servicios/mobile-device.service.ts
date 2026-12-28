@@ -10,6 +10,7 @@ MobileDeviceRow,MobileGeofence,MobileLocationNotice
 import { AccessValidityService, type AutorCambio } from '../../accesoMovil/mobile-auth.module';
 import { AccountDeviceLinkService } from '../../accesoMovil/servicios/account-device-link.service';
 import { ClientGeofencesService } from '../../geocercasClientes/servicios/client-geofences.service';
+import { TrasbordosService } from '../../trasbordos/trasbordos.module';
 import { DespachoCelularService } from './despacho-celular.service';
 import { MobileDiagnosticsService } from './mobile-diagnostics.service';
 import { phoneVehicleIdentity } from '../utilidades/track-comparison';
@@ -35,6 +36,7 @@ export class MobileDeviceService {
     private readonly diagnostics: MobileDiagnosticsService,
     private readonly vigencia: AccessValidityService,
     private readonly despachos: DespachoCelularService,
+    private readonly trasbordos: TrasbordosService,
   ) {}
 
   /**
@@ -109,6 +111,7 @@ export class MobileDeviceService {
       // No hay ruta planificada: el chofer elige el orden de los clientes de su despacho.
       route: null,
       dispatch: vehicle && row?.id_vehiculo ? await this.despachos.leer(Number(row.id_vehiculo), clientes) : null,
+      transfers: vehicle && row?.id_vehiculo ? await this.trasbordos.paraCelular(Number(row.id_vehiculo)) : [],
       geofences,
       identity: (await this.identidades([deviceId])).get(deviceId) ?? SIN_IDENTIDAD,
     };

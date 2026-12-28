@@ -23,5 +23,8 @@ export const CARGAS_SIN_ORDEN = `
     WHERE dp.id_pedido_erp = c.pedido AND d.id_vehiculo = c.vehiculo AND d.creada_utc >= c.desde
   ) o
   WHERE (o.creada_utc IS NULL OR o.creada_utc > c.limite)
+    -- Llegó por trasbordo a un camión que ya tenía su orden
+    AND NOT EXISTS (SELECT 1 FROM dbo.Distribucion_DespachoPedido y JOIN dbo.Distribucion_Despacho z ON z.id_despacho = y.id_despacho
+      WHERE y.id_pedido_erp = c.pedido AND z.id_vehiculo = c.vehiculo AND z.creada_utc < c.desde AND (z.reabierta_utc IS NULL OR z.reabierta_utc > c.desde))
     AND NOT EXISTS (SELECT 1 FROM dbo.Distribucion_CargaPedidoHistorial x
       WHERE x.id_pedido_erp = c.pedido AND x.fecha_utc > c.desde AND x.fecha_utc <= c.limite);`;

@@ -141,7 +141,7 @@
   color: #1d4ed8;
 
   &.is-retorno, &.is-senal, &.is-checklist, &.is-celular-ingreso, &.is-celular-senal, &.is-celular-ubicacion { background: #e6f6eb; color: #15803d; }
-  &.is-checklist-fallas, &.is-pedido-anulado, &.is-sin-orden, &.is-celular-apagado, &.is-celular-bateria, &.is-celular-detenido { background: #ffe8dc; color: #9a3412; }
+  &.is-checklist-fallas, &.is-pedido-anulado, &.is-sin-orden, &.is-trasbordo-evidencia, &.is-trasbordo-pendiente, &.is-celular-apagado, &.is-celular-bateria, &.is-celular-detenido { background: #ffe8dc; color: #9a3412; }
   &.is-sin-senal, &.is-checklist-riesgo, &.is-celular-sin-senal, &.is-celular-gps-apagado, &.is-celular-sin-permiso { background: #fde8e8; color: #c81e1e; }
   // PrimeIcons no trae el wifi tachado
   &.is-sin-senal::after {

@@ -5,6 +5,7 @@ import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
 import { PuntosEntregaService } from '../../puntosEntrega/puntos-entrega.module';
+import { TrasbordosService } from '../../trasbordos/trasbordos.module';
 import { ORDENES_LISTAS } from '../../programacionDespacho/consultas/orden-camion.queries';
 import { TABLAS_LISTAS } from '../../programacionDespacho/consultas/programacion.queries';
 import {
@@ -20,7 +21,8 @@ export class DespachoCelularService {
   private readonly logger = new Logger(DespachoCelularService.name);
   private readonly detalles = new Map<number, { filas: FilaPedido[]; leido: number }>();
 
-  constructor(private readonly database: DatabaseService, private readonly puntos: PuntosEntregaService) {}
+  constructor(private readonly database: DatabaseService, private readonly puntos: PuntosEntregaService,
+    private readonly trasbordos: TrasbordosService) {}
 
   /** null = el camión no tiene orden de despacho; undefined = no se pudo consultar y el celular conserva el que tenía. */
   async leer(idVehiculo: number, ubicaciones: ClientGeofence[], ahora = new Date()): Promise<DespachoCelular | null | undefined> {
@@ -30,14 +32,17 @@ export class DespachoCelularService {
       const viaje = dia && viajeActual(salidas, dia, ahora);
       if (!viaje) return null;
       const [pesos, deLaOrden] = await Promise.all([this.carga(idVehiculo), this.pedidosDeLaOrden(viaje.despacho).then((lista) => new Set(lista))]);
-      const ids = [...pesos.keys()].filter((id) => deLaOrden.has(id));
+      const aBordo = [...pesos.keys()].filter((id) => deLaOrden.has(id));
+      const trasbordos = await this.trasbordos.delCamion(idVehiculo, aBordo);
+      // Los que ya recibió el cliente o la agencia terminaron ahí
+      const ids = aBordo.filter((id) => !trasbordos.entregados.has(id));
       const filas = await this.pedidos(ids, ahora.getTime());
       const cierres = ids.length ? await this.cierres(ids) : [];
       // Fuera de la caché del ERP: si en la web se cambia el punto, el celular lo recibe en su siguiente consulta
       const puntos = await this.puntos.resolver([...new Map(filas.map((f) => [f.id_pvt, {
         orderId: f.id_pvt, clientId: f.id_analit, localCode: f.local?.trim() || null, clientLocals: f.locales ?? 0,
       }])).values()]);
-      return armarDespacho(idVehiculo, dia, viaje, deLaOrden, filas, pesos, ubicaciones, cierres, puntos);
+      return armarDespacho(idVehiculo, dia, viaje, deLaOrden, filas, pesos, ubicaciones, cierres, puntos, trasbordos);
     } catch (error) {
       this.logger.warn(`No se pudo leer el despacho del camión ${idVehiculo}: ${error instanceof Error ? error.message : error}`);
       return undefined;

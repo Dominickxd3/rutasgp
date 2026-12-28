@@ -19,6 +19,7 @@ import { OrdersModule } from './modulos/pedidos/orders.module';
 import { ConsumoMapasModule } from './modulos/consumoMapas/consumo-mapas.module';
 import { PuntosEntregaModule } from './modulos/puntosEntrega/puntos-entrega.module';
 import { ProgramacionDespachoModule } from './modulos/programacionDespacho/programacion-despacho.module';
+import { TrasbordosModule } from './modulos/trasbordos/trasbordos.module';
 import { WebAccessModule } from './modulos/accesoWeb/web-access.module';
 import { MobileAuthModule } from './modulos/accesoMovil/mobile-auth.module';
 import { MobilePositionModule } from './modulos/posicionesMoviles/mobile-position.module';
@@ -57,6 +58,7 @@ import { MapStylesModule } from './modulos/estilosMapa/map-styles.module';
     TripsModule,
     OrdersModule,
     ProgramacionDespachoModule,
+    TrasbordosModule,
     PuntosEntregaModule,
     ConsumoMapasModule,
     WebAccessModule,

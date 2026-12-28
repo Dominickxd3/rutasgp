@@ -84,7 +84,9 @@ export const guardarSalida = (retorno: boolean, ordenes: boolean) => `
   INSERT dbo.Distribucion_SalidaProgramada
     (id_orden, id_vehiculo, hora_programada, id_chofer, chofer, id_auxiliar, auxiliar, registrada_por${retorno ? ', hora_retorno' : ''})
   VALUES (@orden, @vehiculo, CONVERT(time(0), @hora), @idChofer, @chofer, @idAuxiliar, @auxiliar, @usuario${retorno ? ', CONVERT(time(0), @retorno)' : ''});
-  COMMIT;`;
+  DECLARE @nueva int = SCOPE_IDENTITY();
+  COMMIT;
+  SELECT @nueva AS id;`;
 
 export const quitarSalida = (ordenes: boolean) => `
   UPDATE s SET vigente = 0, cerrada_por = @usuario, cerrada_utc = SYSUTCDATETIME()

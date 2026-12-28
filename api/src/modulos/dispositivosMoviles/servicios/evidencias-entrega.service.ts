@@ -4,10 +4,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import sql from 'mssql/msnodesqlv8';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
+import { escribirArchivo } from '../../../comun/archivos/escribir-archivo';
 import { leerRango } from '../../checklist/utilidades/consulta';
 import { esJpeg, leerUuid } from '../../checklist/utilidades/inspeccion';
 import { reducirFoto } from '../../checklist/utilidades/reducir-foto';
@@ -77,7 +78,7 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
     if (!guardada) throw new ConflictException('Esa fotografía no pertenece a una entrega recibida.');
     const destino = join(this.carpeta(guardada), `${id}.${tipo}.jpg`);
     if (!await stat(destino).then(() => true, () => false)) {
-      await this.intentar('guardar la fotografía', async () => this.escribir(destino, await reducirFoto(contenido)));
+      await this.intentar('guardar la fotografía', async () => escribirArchivo(destino, await reducirFoto(contenido)));
     }
     await this.porCopiar(entregaId);
     return { id };
@@ -138,7 +139,7 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
     const rutas = rutasEntrega(this.compartida, e, pedido);
     for (const f of await this.fotos(e)) {
       const destino = rutas.foto(f);
-      if (!await stat(destino).then(() => true, () => false)) await this.escribir(destino, await readFile(this.archivo(e, f)));
+      if (!await stat(destino).then(() => true, () => false)) await escribirArchivo(destino, await readFile(this.archivo(e, f)));
     }
   }
 
@@ -205,19 +206,6 @@ export class EvidenciasEntregaService implements OnModuleInit, OnModuleDestroy {
       const partes = /^([0-9a-f-]{36})\.([A-Z_]{3,30})\.jpg$/.exec(nombre);
       return partes ? [{ id: partes[1], tipo: partes[2] }] : [];
     });
-  }
-
-  /** Nadie ve un archivo a medias: se escribe con otro nombre y luego se renombra. */
-  private async escribir(destino: string, datos: Buffer): Promise<void> {
-    await mkdir(dirname(destino), { recursive: true });
-    const temporal = join(dirname(destino), `${randomUUID()}.tmp`);
-    try {
-      await writeFile(temporal, datos, { flush: true });
-      await rename(temporal, destino);
-    } catch (error) {
-      await rm(temporal, { force: true }).catch(() => undefined);
-      throw error;
-    }
   }
 
   /** 503 ante una falla propia: el celular conserva la foto y la reintenta. */

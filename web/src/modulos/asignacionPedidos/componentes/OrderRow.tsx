@@ -2,19 +2,24 @@ import type { Order } from '../tipos/dispatch.types';
 import type { OrderPlace } from '../tipos/punto.types';
 import { clientOf, groupLabel, kg, porPesar, previousKg, productsOf, routeLabel } from '../utilidades/order-labels';
 import { FALTA, lugarDe } from '../utilidades/puntos';
+import type { TransferTag } from '../utilidades/trasbordos';
 import './place.scss';
+import './transfers.scss';
 
 export type RowState = { selection: number[]; saving: boolean; full: boolean; onToggle: (order: Order) => void;
   /** null = todavía no se sabe dónde se entrega cada pedido. */
-  places: Map<number, OrderPlace> | null; onPlace: (order: Order) => void };
+  places: Map<number, OrderPlace> | null; onPlace: (order: Order) => void;
+  /** «Va a trasbordo» o «Trasbordado». */
+  transferTag?: (order: Order) => TransferTag | null };
 
 /** Un pedido. En la ventana de su camión (`detailed`) lista todos los productos; con `readOnly` no se marca. */
-export function OrderRow({ order, selection, saving, full, onToggle, places, onPlace, detailed = false, readOnly = false }: RowState & {
+export function OrderRow({ order, selection, saving, full, onToggle, places, onPlace, transferTag, detailed = false, readOnly = false }: RowState & {
   order: Order; detailed?: boolean; readOnly?: boolean;
 }) {
   const route = routeLabel(order);
   const products = productsOf(order);
   const before = previousKg(order);
+  const tag = transferTag?.(order);
   const place = places?.get(order.id_pedido);
   const checked = selection.includes(order.id_pedido);
   return <div role="row"
@@ -29,6 +34,7 @@ export function OrderRow({ order, selection, saving, full, onToggle, places, onP
       <strong title={clientOf(order)}>{clientOf(order)}</strong>
       {detailed ? products.map((product, index) => <small key={index}>{product}</small>)
         : <small title={products.join('\n')}>{products.join(', ')}</small>}
+      {tag && <span className={'dispatch-tag dispatch-tag--' + tag.tone} title={tag.title}>{tag.label}</span>}
       {place && <button type="button" className="dispatch-place" aria-haspopup="dialog" title={'Punto de entrega: ' + lugarDe(place)} onClick={() => onPlace(order)}>
         <i className="pi pi-map-marker" aria-hidden="true" /><span>{lugarDe(place)}</span>
         {place.clientPoints > 1 && <span className="dispatch-tag dispatch-tag--muted">{place.clientPoints} puntos</span>}

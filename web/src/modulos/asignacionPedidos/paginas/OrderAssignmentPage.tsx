@@ -12,6 +12,7 @@ import { WeekCalendar } from '../componentes/WeekCalendar';
 import { TruckPicker } from '../componentes/TruckPicker';
 import { usePlaces } from '../hooks/usePlaces';
 import { useSchedule } from '../hooks/useSchedule';
+import { useTransfers } from '../hooks/useTransfers';
 import { dispatchRequest, SinRespuesta } from '../servicios/dispatch.service';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import { guardarBorrador, leerBorrador } from '../utilidades/borrador-carga';
@@ -19,6 +20,7 @@ import { hoyEnLima, ultimoDia } from '../utilidades/dispatch-format';
 import { camionesCerrados, camionesSinOrden } from '../utilidades/orden-camion';
 import { faltanPesar, porPesar, totalKg } from '../utilidades/order-labels';
 import { coincideLugar, contarLugares, mismoLocal } from '../utilidades/puntos';
+import { etiquetaDe, previstoDe } from '../utilidades/trasbordos';
 import './dispatch.scss';
 
 type Cancelled = {
@@ -70,6 +72,8 @@ export function OrderAssignmentPage() {
   /** Camión al que se le crea la orden de despacho. */
   const [orderTruck, setOrderTruck] = useState<number | null>(null);
   const { places, ready: canChoosePlace, reload: reloadPlaces } = usePlaces(date);
+  const { transfers, plans } = useTransfers(date);
+  const [onlyTransfer, setOnlyTransfer] = useState(false);
   const [placeOf, setPlaceOf] = useState<number | null>(null);
   useCambios(['pedidos'], () => setGeneration((current) => current + 1));
   const [saving, setSaving] = useState(false);
@@ -165,7 +169,8 @@ export function OrderAssignmentPage() {
     .some(value => value?.toLocaleLowerCase('es').includes(term)) || coincideLugar(places?.get(order.id_pedido), term);
   const showSelected = onlySelected && selection.length > 0;
   const visible = pendingOrders.filter(order => showSelected ? selection.includes(order.id_pedido)
-    : (!portfolio || order.supervisor?.trim() === portfolio) && matches(order));
+    : (!portfolio || order.supervisor?.trim() === portfolio) && (!onlyTransfer || previstoDe(order, plans)) && matches(order));
+  const toTransfer = pendingOrders.filter(order => previstoDe(order, plans)).length;
   // Quien busca un pedido ya cargado debe saber en qué camión está
   const loaded = term && !showSelected ? orders.filter(order => order.id_vehiculo !== null && matches(order)) : [];
   const loadedPlates = [...new Set(loaded.map(order => order.placa))];
@@ -196,7 +201,7 @@ export function OrderAssignmentPage() {
 
   const selectableIds = selectable.map(order => order.id_pedido);
   const withVisible = [...new Set([...selection, ...selectableIds])];
-  const rowState = { selection, saving, full: selection.length >= MAX_SELECTION, onToggle: toggle, places, onPlace: (order: Order) => setPlaceOf(order.id_pedido) };
+  const rowState = { transferTag: (order: Order) => etiquetaDe(order, transfers, plans), selection, saving, full: selection.length >= MAX_SELECTION, onToggle: toggle, places, onPlace: (order: Order) => setPlaceOf(order.id_pedido) };
   const stops = places ? contarLugares(selection, places) : 0;
   const placeOrder = orders.find(order => order.id_pedido === placeOf);
   const place = placeOf === null ? undefined : places?.get(placeOf);
@@ -316,6 +321,8 @@ export function OrderAssignmentPage() {
           <option value="">Carteras</option>
           {portfolios.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
         </select></label>
+        {(toTransfer > 0 || onlyTransfer) && <button type="button" className="dispatch-btn dispatch-filter__transfer" aria-pressed={onlyTransfer} disabled={saving}
+          onClick={() => { setOnlyTransfer(!onlyTransfer); setOnlySelected(false); }}>Trasbordo ({toTransfer})</button>}
       </div>
 
       <p className="dispatch-summary" role="status">

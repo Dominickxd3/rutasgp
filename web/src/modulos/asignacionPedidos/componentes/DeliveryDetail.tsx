@@ -1,24 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessMap } from '../../accesosApp/componentes/AccessMap';
 import type { AccessLocation } from '../../accesosApp/servicios/access.service';
 import { ChecklistPhoto } from '../../checklist/componentes/ChecklistPhoto';
 import { fetchClientGeofences, type ClientGeofenceDto } from '../../geocercas/servicios/client-geofences.service';
 import { deliveryPdfUrl, deliveryPhotoUrl } from '../servicios/delivery.service';
 import type { Delivery } from '../tipos/delivery.types';
+import type { Transfer } from '../tipos/trasbordo.types';
 import { aTitulo } from '../utilidades/dispatch-format';
 import { fechaEntrega, geocercaDelCliente, horaEntrega, nombreFoto, RESULTADOS, textoUbicacion, type Parada } from '../utilidades/entregas';
 import { kg, productsOf, routeLabel } from '../utilidades/order-labels';
+import { historialDe } from '../utilidades/trasbordos';
 import { FloatingWindow } from './FloatingWindow';
-import { nameOf, numberOf } from './TruckDeliveriesDialog';
+import { LargePhoto } from './LargePhoto';
+import { OrderTimeline } from './OrderTimeline';
+import { TransferDetail } from './TransferDetail';
+import { closedBy, nameOf, numberOf } from './TruckDeliveriesDialog';
 
 /** Todo lo que el chofer registró de un pedido. */
-export function DeliveryDetail({ stop, plate, onClose }: { stop: Parada; plate: string; onClose: () => void }) {
+export function DeliveryDetail({ stop, plate, transfers, onChanged, onClose }: { stop: Parada; plate: string; transfers: Transfer[]; onChanged: () => void; onClose: () => void }) {
+  const [opened, setOpened] = useState<number | null>(null);
+  const path = stop.order ? historialDe(transfers, stop.order.id_pedido) : [];
+  const transfer = path.find(({ id }) => id === opened);
   const { order, delivery } = stop;
   const result = delivery && RESULTADOS[delivery.result];
   const group = aTitulo(order?.grupo_nombre ?? '');
 
-  return <FloatingWindow title="Detalle de entrega" subtitle={`${plate} / Pedido #${numberOf(stop)}`} className="delivery-detail" onClose={onClose}
-    tag={<span className={'dispatch-tag dispatch-tag--' + (result?.tone ?? 'muted')}>{result?.label ?? 'Pendiente'}</span>}
+  return <><FloatingWindow title="Detalle de entrega" subtitle={`${plate} / Pedido #${numberOf(stop)}`} className="delivery-detail" onClose={onClose}
+    tag={<span className={'dispatch-tag dispatch-tag--' + (result?.tone ?? (stop.transfer ? 'loaded' : 'muted'))}>{result?.label ?? closedBy(stop) ?? 'Pendiente'}</span>}
     footer={delivery && <a className="dispatch-btn" href={deliveryPdfUrl(delivery.id)} download><i className="pi pi-download" aria-hidden="true" /> Constancia en PDF</a>}>
     <div className="delivery-body">
       <div><h3 className="delivery-detail__client">{nameOf(stop)}</h3>
@@ -27,9 +35,12 @@ export function DeliveryDetail({ stop, plate, onClose }: { stop: Parada; plate: 
         <div><dt>{productsOf(order).length > 1 ? 'Productos' : 'Producto'}</dt><dd>{productsOf(order).map((product, index) => <span key={index}>{product}</span>)}</dd></div>
         <div><dt>Peso del pedido</dt><dd>{kg(order.peso_neto)}</dd></div>
       </dl>}
-      {delivery ? <Evidence delivery={delivery} /> : <p className="delivery-detail__pending">Este pedido todavía no se entrega. Aquí aparecerán las fotos, la firma y la ubicación.</p>}
+      <OrderTimeline transfers={path} delivery={delivery} plate={stop.order?.placa?.trim() ?? plate} onOpen={setOpened} />
+      {delivery ? <Evidence delivery={delivery} /> : !stop.transfer && <p className="delivery-detail__pending">Este pedido todavía no se entrega. Aquí aparecerán las fotos, la firma y la ubicación.</p>}
     </div>
-  </FloatingWindow>;
+  </FloatingWindow>
+    {transfer && <TransferDetail key={transfer.id} transfer={transfer} onChanged={onChanged} onClose={() => setOpened(null)} />}
+  </>;
 }
 
 function Evidence({ delivery }: { delivery: Delivery }) {
@@ -81,14 +92,4 @@ function Evidence({ delivery }: { delivery: Delivery }) {
     <section><h3>Observaciones</h3><p className="delivery-detail__box">{notes?.trim() || 'Sin observaciones.'}</p></section>
     {shown && <LargePhoto url={deliveryPhotoUrl(id, shown.id)} title={nombreFoto(shown.type)} onClose={() => setLarge(null)} />}
   </>;
-}
-
-function LargePhoto({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="delivery-large" aria-label={title} onCancel={event => event.stopPropagation()} onClose={event => { event.stopPropagation(); onClose(); }}>
-    <header><h3>{title}</h3><button type="button" className="dispatch-dialog__close" aria-label="Cerrar foto" onClick={() => dialog.current?.close()}>
-      <i className="pi pi-times" aria-hidden="true" /></button></header>
-    <ChecklistPhoto url={url} alt={title} />
-  </dialog>;
 }

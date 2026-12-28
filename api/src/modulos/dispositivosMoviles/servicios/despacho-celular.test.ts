@@ -60,6 +60,14 @@ test('con dos geocercas del mismo cliente no adivina la ubicación', () => {
   assert.equal(armarDespacho(5, '2026-12-23', salida(), new Set([1]), [fila()], new Map(), [lugar(7), lugar(7)]).stops[0].latitude, null);
 });
 
+test('el pedido para trasbordo lleva el punto de encuentro y no las coordenadas del local', () => {
+  const { stops: [uno, dos] } = armarDespacho(5, '2026-12-23', salida(), new Set([1, 2]), [fila(), fila({ id_pvt: 2 })], new Map(), [lugar(7)], [], new Map(), {
+    previstos: new Map([[1, { orderId: 1, to: 'AGENCIA', agency: 'Agencia X', place: 'Km 20' }]]), recibidos: new Map([[2, 'AAA-001']]),
+  });
+  assert.deepEqual([uno.address, uno.latitude, uno.transfer], ['Trasbordo a la agencia Agencia X · Km 20', null, { to: 'AGENCIA', agency: 'Agencia X', place: 'Km 20' }]);
+  assert.deepEqual([dos.latitude, dos.transfer, dos.receivedFrom], [-12, undefined, 'AAA-001']);
+});
+
 test('solo acepta identificadores numéricos en la consulta al ERP', () => {
   assert.throws(() => pedidosQuery([]));
   assert.throws(() => pedidosQuery(["1) OR (1=1" as unknown as number]));
@@ -67,8 +75,9 @@ test('solo acepta identificadores numéricos en la consulta al ERP', () => {
 });
 
 class Servicio extends DespachoCelularService {
+  trasbordados = new Set<number>();
   consultas = 0; cae = false; filasSalida = [salida()];
-  constructor() { super(null as never, { resolver: async () => new Map() } as never); }
+  constructor() { super(null as never, { resolver: async () => new Map() } as never, { delCamion: async () => ({ entregados: this.trasbordados, previstos: new Map(), recibidos: new Map() }) } as never); }
   protected override async salidas() { return this.filasSalida; }
   ids = [1];
   protected override async carga() { return new Map(this.ids.map((id) => [id, 20])); }
@@ -113,4 +122,11 @@ test('el celular recibe el punto aprobado de cada pedido y no una geocerca de ot
     new Map(), [lugar(7)], [], new Map([[1, punto]]));
   assert.deepEqual(stops.map((s) => [s.address, s.latitude, s.longitude]),
     [['Local Norte · Av. Dos 456, ANCON', -11.7, -77.1], ['Av. Uno 123, COMAS', null, null]]);
+});
+
+test('lo que ya recibió el cliente o la agencia deja de mostrarse', async () => {
+  const servicio = new Servicio();
+  assert.equal((await servicio.leer(5, [], lima('2026-12-23T08:00')))?.stops.length, 1);
+  servicio.trasbordados.add(1);
+  assert.equal((await servicio.leer(5, [], lima('2026-12-23T08:00')))?.stops.length, 0);
 });

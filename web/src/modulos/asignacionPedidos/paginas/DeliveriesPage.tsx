@@ -4,6 +4,7 @@ import { TruckDeliveriesDialog } from '../componentes/TruckDeliveriesDialog';
 import { useDeliveries } from '../hooks/useDeliveries';
 import { useDispatchBoard } from '../hooks/useDispatchBoard';
 import { useSchedule } from '../hooks/useSchedule';
+import { useTransfers } from '../hooks/useTransfers';
 import { buscarPersonas } from '../utilidades/buscar-personas';
 import { hoyEnLima } from '../utilidades/dispatch-format';
 import { ESTADOS, repartos, type EstadoReparto } from '../utilidades/entregas';
@@ -20,8 +21,9 @@ export function DeliveriesPage() {
   const { board, error: boardError } = useDispatchBoard(date);
   const { loaded, list, error: listError } = useDeliveries(date);
   const { schedule } = useSchedule(date);
+  const { transfers, reload } = useTransfers(date);
 
-  const trucks = board && loaded ? repartos(board.orders, list?.deliveries ?? []) : null;
+  const trucks = board && loaded ? repartos(board.orders, list?.deliveries ?? [], transfers) : null;
   const crewOf = (plate: string) => (schedule?.departures ?? []).filter(item => item.plate.trim() === plate);
   const visible = (trucks ?? []).filter(truck => (status === 'TODOS' || truck.status === status)
     && buscarPersonas([{ id: 0, name: [truck.plate, truck.plate.replace('-', ''), ...crewOf(truck.plate).flatMap(item => [item.driver.name, item.assistant?.name ?? ''])].join(' ') }], search).length > 0);
@@ -52,19 +54,19 @@ export function DeliveriesPage() {
       {visible.length > 0 ? <table className="dispatch-order__table dispatch-day__table delivery-table">
         <thead><tr><th scope="col">Vehículo</th><th scope="col">Pedidos</th><th scope="col">Avance</th><th scope="col">Estado</th>
           <th scope="col"><span className="dispatch-sr">Acción</span></th></tr></thead>
-        <tbody>{visible.map(({ plate, stops, attended, complete, partial, failed, status: state }) => <tr key={plate} onClick={() => setOpened(plate)}>
+        <tbody>{visible.map(({ plate, stops, attended, complete, partial, failed, handed, passed, status: state }) => <tr key={plate} onClick={() => setOpened(plate)}>
           <th scope="row"><i className="pi pi-truck" aria-hidden="true" />{plate}</th>
           <td data-label="Pedidos">{stops.length}</td>
-          <td data-label="Avance" title={`${complete} completas, ${partial} parciales, ${failed} rechazadas o no realizadas`}>
-            <strong>{attended}/{stops.length} atendidos</strong>
+          <td data-label="Avance" title={`${complete} completas, ${partial} parciales, ${failed} rechazadas o no realizadas, ${handed} al camión del cliente o agencia`}>
+            <strong>{attended}/{stops.length} atendidos</strong>{passed.length > 0 && <small>{passed.length === 1 ? '1 pasó' : passed.length + ' pasaron'} a otro camión</small>}
             <div className="delivery-bar" aria-hidden="true">
-              <i className="is-ok" style={{ flexGrow: complete }} /><i className="is-partial" style={{ flexGrow: partial }} />
+              <i className="is-ok" style={{ flexGrow: complete + handed }} /><i className="is-partial" style={{ flexGrow: partial }} />
               <i className="is-bad" style={{ flexGrow: failed }} /><i style={{ flexGrow: stops.length - attended }} /></div></td>
           <td data-label="Estado"><span className={'dispatch-tag dispatch-tag--' + ESTADOS[state].tone}>{ESTADOS[state].label}</span></td>
           <td><button type="button" className="dispatch-btn" aria-haspopup="dialog">Ver<span className="dispatch-sr"> entregas de {plate}</span> <i className="pi pi-chevron-right" aria-hidden="true" /></button></td>
         </tr>)}</tbody>
       </table> : <p className="dispatch-empty">{trucks.length ? 'Ningún camión coincide con la búsqueda o el estado elegido.' : 'Todavía no hay camiones con pedidos en esta fecha.'}</p>}
-      {truck && <TruckDeliveriesDialog key={truck.plate} truck={truck} date={date} schedule={schedule} onClose={() => setOpened(null)} />}
+      {truck && <TruckDeliveriesDialog key={truck.plate} truck={truck} date={date} schedule={schedule} transfers={transfers} onChanged={reload} onClose={() => setOpened(null)} />}
     </div>}
   </section>;
 }

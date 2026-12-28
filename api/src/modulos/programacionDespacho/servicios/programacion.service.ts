@@ -58,7 +58,8 @@ export class ProgramacionService {
     }));
   }
 
-  async guardar(salida: NuevaSalida, usuario: string): Promise<void> {
+  /** Devuelve el id de la salida guardada. */
+  async guardar(salida: NuevaSalida, usuario: string): Promise<number> {
     const { returnReady } = await this.exigirTablas();
     if (salida.returnTime !== null && !returnReady) throw new ServiceUnavailableException('La hora de retorno todavía no está activada en la base.');
     const personas = await this.personal.listar();
@@ -67,12 +68,13 @@ export class ProgramacionService {
     const auxiliar: Persona | undefined = personas.find(({ id, role }) => id === salida.assistantId && role === 'auxiliar');
     if (salida.assistantId !== null && !auxiliar) throw new BadRequestException('El auxiliar elegido ya no figura como activo.');
     try {
-      await (await this.peticion(salida.date, usuario))
+      const { recordset } = await (await this.peticion(salida.date, usuario))
         .input('vehiculo', sql.Int, salida.vehicleId).input('salida', sql.Int, salida.departureId).input('hora', sql.VarChar(5), salida.time)
         .input('retorno', sql.VarChar(5), salida.returnTime)
         .input('idChofer', sql.Int, chofer.id).input('chofer', sql.NVarChar(200), chofer.name)
         .input('idAuxiliar', sql.Int, auxiliar?.id ?? null).input('auxiliar', sql.NVarChar(200), auxiliar?.name ?? null)
-        .query(guardarSalida(returnReady, await this.ordenes.listas()));
+        .query<{ id: number }>(guardarSalida(returnReady, await this.ordenes.listas()));
+      return recordset[0].id;
     } catch (error) {
       const number = (error as { number?: number }).number;
       if (number === 50941) throw new ConflictException('El camión elegido no está activo.');

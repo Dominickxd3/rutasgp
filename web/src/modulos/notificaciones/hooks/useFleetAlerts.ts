@@ -25,6 +25,8 @@ export const alertStyle: Record<FleetAlertKind, { tone: AlertTone; icon: string 
   'celular-bateria': { tone: 'warning', icon: 'pi-bolt' },
   'pedido-anulado': { tone: 'warning', icon: 'pi-ban' },
   'sin-orden': { tone: 'warning', icon: 'pi-file-edit' },
+  'trasbordo-evidencia': { tone: 'warning', icon: 'pi-camera' },
+  'trasbordo-pendiente': { tone: 'warning', icon: 'pi-arrow-right-arrow-left' },
   checklist: { tone: 'success', icon: 'pi-check-square' },
   'checklist-fallas': { tone: 'warning', icon: 'pi-exclamation-circle' },
   'checklist-riesgo': { tone: 'error', icon: 'pi-exclamation-triangle' },
@@ -71,6 +73,12 @@ export function useShowLoads(): () => void {
   return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'assigned' } }), [navigate]);
 }
 
+/** Abre los trasbordos, donde se suben las fotos o se registra el que falta. */
+export function useShowTransfers(): () => void {
+  const navigate = useNavigate();
+  return useCallback(() => navigate('/distribucion/trasbordos'), [navigate]);
+}
+
 /** Abre la ficha del celular del aviso. */
 export function useShowPhone(): (deviceId: string) => void {
   const navigate = useNavigate();
@@ -84,6 +92,7 @@ export function useFleetAlerts(): void {
   const showChecklist = useShowChecklist();
   const showCancelled = useShowCancelled();
   const showLoads = useShowLoads();
+  const showTransfers = useShowTransfers();
   const showPhone = useShowPhone();
   const memory = useRef<FleetMemory>(new Map());
   const sedesKey = useRef('');
@@ -108,6 +117,7 @@ export function useFleetAlerts(): void {
           action: alert.phone ? { label: 'Ver celular', run: () => showPhone(alert.phone!.deviceId) }
             : alert.order ? { label: 'Ver anulados', run: showCancelled }
             : alert.load ? { label: 'Ver camiones', run: showLoads }
+            : alert.transfer ? { label: 'Ver trasbordos', run: showTransfers }
               : alert.checklist ? { label: 'Ver inspección', run: () => showChecklist(alert) }
                 : { label: 'Ver vehículo', run: () => showUnit(alert.unitId) } });
       });
@@ -118,7 +128,7 @@ export function useFleetAlerts(): void {
     const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [showChecklist, showCancelled, showLoads, showPhone, showUnit]);
+  }, [showChecklist, showCancelled, showLoads, showPhone, showTransfers, showUnit]);
 
   useEffect(() => {
     // Con datos atrasados o sin las sedes cargadas no se puede afirmar nada
