@@ -24,6 +24,7 @@ const OrderAssignmentPage = lazy(() => import('./modulos/asignacionPedidos/pagin
 const DispatchPage = lazy(() => import('./modulos/asignacionPedidos/paginas/DispatchPage').then((page) => ({ default: page.DispatchPage })));
 const DeliveriesPage = lazy(() => import('./modulos/asignacionPedidos/paginas/DeliveriesPage').then((page) => ({ default: page.DeliveriesPage })));
 const AccessPage = lazy(() => import('./modulos/accesosApp/paginas/AccessPage').then((page) => ({ default: page.AccessPage })));
+const MapUsagePage = lazy(() => import('./modulos/consumoMapas/paginas/MapUsagePage').then((page) => ({ default: page.MapUsagePage })));
 const ChecklistPage = lazy(() => import('./modulos/checklist/paginas/ChecklistPage').then((page) => ({ default: page.ChecklistPage })));
 const MobileDevicesPage = lazy(() => import('./modulos/celulares/paginas/MobileDevicesPage').then((page) => ({ default: page.MobileDevicesPage })));
 
@@ -96,6 +97,7 @@ function AppRoutes({ onReady }: { onReady: () => void }) {
               <Route path="geocercas" element={<GeofencesPage />} />
               <Route path="celulares" element={<MobileDevicesPage />} />
               <Route path="accesos" element={<AdminOnly><AccessPage /></AdminOnly>} />
+              <Route path="mapas" element={<AdminOnly><MapUsagePage /></AdminOnly>} />
               <Route path="checklist" element={<AdminOnly><ChecklistPage /></AdminOnly>} />
             </Route>
             <Route path="distribucion">

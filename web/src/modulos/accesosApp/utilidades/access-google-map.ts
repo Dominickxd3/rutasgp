@@ -1,3 +1,4 @@
+import { contar } from '../../../compartido/mapas/consumo';
 import { loadMapsLibraries } from '../../../compartido/mapas/google-loader';
 import type { Geofence } from '../../geocercas/tipos/geofence.types';
 import type { AccessLocation } from '../servicios/access.service';
@@ -22,6 +23,7 @@ async function create(): Promise<AuditMap> {
   const { maps } = await loadMapsLibraries();
   const element = document.createElement('div');
   element.style.cssText = 'width:100%;height:100%';
+  contar('MAPA');
   const map = new maps.Map(element, {
     center: { lat: -12.0464, lng: -77.0428 }, zoom: 16, mapTypeId: 'roadmap', tilt: 0,
     mapTypeControl: false, streetViewControl: false, fullscreenControl: false, rotateControl: false, cameraControl: false,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { askConfirmation, notifySuccess } from '../../../compartido/alertas/alerts.store';
+import { askConfirmation, notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import { useSession } from '../../acceso/contexto/SessionContext';
-import { createOrders, fetchStaff, removeDeparture, reopenTruck, saveDeparture } from '../servicios/schedule.service';
+import { createOrders, fetchSchedule, fetchStaff, removeDeparture, reopenTruck, saveDeparture } from '../servicios/schedule.service';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import type { Departure, Person, Staff, TruckOrder } from '../tipos/schedule.types';
 import { viajePrevisto } from '../utilidades/cumplimiento';
@@ -67,7 +67,9 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
   const repeated = [driver, assistant].flatMap(person => person && busyIn(person.id) ? [{ name: person.name, plate: busyIn(person.id) }] : []);
   const clients = new Set(load.map(order => order.id_cliente)).size;
   const complete = truck !== null && Boolean(time) && Boolean(driver);
-  const status = estadoSalida(saved);
+  const status = estadoSalida(saved, truckOrdersReady && load.length > 0);
+  /** Hay algo por guardar y pedidos que esperan su orden: se hacen las dos cosas juntas. */
+  const orderable = truckOrdersReady && load.length > 0 && (!saved || changed);
   const trip = viajePrevisto(date, time, back);
 
   async function run(action: () => Promise<void>, done: string) {
@@ -96,10 +98,35 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
     void run(() => removeDeparture(date, truck, saved.id), 'Salida quitada');
   }
 
+  const askOrder = () => askConfirmation({ title: `¿Generar la orden de ${plate}?`, confirmLabel: 'Sí, generar',
+    text: `Sale a las ${time} con ${load.length === 1 ? '1 pedido' : load.length + ' pedidos'} (${totalKg(load)}${faltanPesar(load)}) y ${driver?.name}${assistant ? ' y ' + assistant.name : ', sin auxiliar'}. El chofer los recibirá en la app y el camión ya no aceptará más pedidos.` });
   async function confirm() {
-    if (truck === null || !saved || !(await askConfirmation({ title: `¿Generar la orden de ${plate}?`, confirmLabel: 'Sí, generar',
-      text: `Sale a las ${saved.time} con ${load.length === 1 ? '1 pedido' : load.length + ' pedidos'} (${totalKg(load)}${faltanPesar(load)}) y ${saved.driver.name}${saved.assistant ? ' y ' + saved.assistant.name : ', sin auxiliar'}. El camión ya no aceptará más pedidos.` }))) return;
+    if (truck === null || !saved || !(await askOrder())) return;
     void run(() => createOrders(date, [{ vehicleId: truck, departureId: saved.id, orders: load.map(({ id_pedido: id }) => id) }]), 'Orden generada');
+  }
+  /** Guarda la salida y genera su orden de una vez. */
+  async function saveAndOrder() {
+    if (truck === null || !time || !driver) return;
+    if (back === time) return setError('La hora de retorno debe ser distinta de la de salida.');
+    if (!(await askOrder())) return;
+    setSaving(true);
+    setError('');
+    try {
+      await saveDeparture({ date, vehicleId: truck, departureId: saved?.id ?? null, time, returnTime: back || null, driverId: driver.id, assistantId: assistant?.id ?? null });
+    } catch (failure) {
+      setError((failure as Error).message);
+      return setSaving(false);
+    }
+    try {
+      const trip = (await fetchSchedule(date, AbortSignal.timeout(20_000))).departures.find(item => item.vehicleId === truck && item.time === time);
+      if (!trip) throw new Error('Ábrela otra vez y pulsa «Generar orden».');
+      await createOrders(date, [{ vehicleId: truck, departureId: trip.id, orders: load.map(({ id_pedido: id }) => id) }]);
+      notifySuccess('Orden generada', plate + ' · ' + time);
+    } catch (failure) {
+      notifyError('La salida se guardó, pero falta su orden', (failure as Error).message);
+    }
+    onSaved();
+    close();
   }
   async function reopen() {
     if (!order || !(await askConfirmation({ title: `¿Reabrir la salida de ${plate}?`, confirmLabel: 'Sí, reabrir',
@@ -169,9 +196,11 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
       <footer className="dispatch-trip__foot">
         {order ? isAdmin && <button type="button" className="dispatch-btn" disabled={saving} onClick={() => void reopen()}>{saving ? 'Reabriendo…' : 'Reabrir salida'}</button> : <>
           {saved && <button type="button" className="dispatch-btn dispatch-btn--link" disabled={saving || !ready} onClick={() => void remove()}>Quitar viaje</button>}
-          <button type="submit" className={'dispatch-btn' + (saved && !changed ? '' : ' dispatch-btn--primary')} disabled={saving || !ready || !complete || (!!saved && !changed)}
+          <button type="submit" className={'dispatch-btn' + ((saved && !changed) || orderable ? '' : ' dispatch-btn--primary')} disabled={saving || !ready || !complete || (!!saved && !changed)}
             title={!ready ? 'Falta activar las órdenes de despacho en la base' : complete ? undefined : 'Completa vehículo, hora y chofer'}>
-            {saving ? 'Guardando…' : saved ? 'Guardar cambios' : 'Programar despacho'}</button>
+            {saving ? 'Guardando…' : saved ? 'Guardar cambios' : orderable ? 'Solo programar' : 'Programar despacho'}</button>
+          {orderable && <button type="button" className="dispatch-btn dispatch-btn--primary" disabled={saving || !ready || !complete}
+            title={complete ? undefined : 'Completa vehículo, hora y chofer'} onClick={() => void saveAndOrder()}>Generar orden</button>}
           {saved && !changed && <button type="button" className="dispatch-btn dispatch-btn--primary" disabled={saving || !truckOrdersReady || !load.length}
             title={!truckOrdersReady ? 'Falta activar las órdenes de despacho en la base' : load.length ? undefined : 'El viaje todavía no lleva pedidos'}
             onClick={() => void confirm()}>Generar orden</button>}

@@ -1,19 +1,25 @@
 import type { Order } from '../tipos/dispatch.types';
+import type { OrderPlace } from '../tipos/punto.types';
 import { clientOf, groupLabel, kg, porPesar, previousKg, productsOf, routeLabel } from '../utilidades/order-labels';
+import { FALTA, lugarDe } from '../utilidades/puntos';
+import './place.scss';
 
-export type RowState = { selection: number[]; saving: boolean; full: boolean; onToggle: (order: Order) => void };
+export type RowState = { selection: number[]; saving: boolean; full: boolean; onToggle: (order: Order) => void;
+  /** null = todavía no se sabe dónde se entrega cada pedido. */
+  places: Map<number, OrderPlace> | null; onPlace: (order: Order) => void };
 
 /** Un pedido. En la ventana de su camión (`detailed`) lista todos los productos; con `readOnly` no se marca. */
-export function OrderRow({ order, selection, saving, full, onToggle, detailed = false, readOnly = false }: RowState & {
+export function OrderRow({ order, selection, saving, full, onToggle, places, onPlace, detailed = false, readOnly = false }: RowState & {
   order: Order; detailed?: boolean; readOnly?: boolean;
 }) {
   const route = routeLabel(order);
   const products = productsOf(order);
   const before = previousKg(order);
+  const place = places?.get(order.id_pedido);
   const checked = selection.includes(order.id_pedido);
   return <div role="row"
     className={'dispatch-row' + (checked ? ' is-selected' : '') + (!order.puede_cargar && !readOnly ? ' is-locked' : '')}
-    onClick={event => { if (!readOnly && !(event.target as HTMLElement).closest('input')) onToggle(order); }}>
+    onClick={event => { if (!readOnly && !(event.target as HTMLElement).closest('input, button')) onToggle(order); }}>
     {!readOnly && <span role="cell" className="dispatch-cell-check"><input type="checkbox"
       aria-label={'Seleccionar pedido ' + (order.numero || order.id_pedido)}
       checked={checked} disabled={saving || !order.puede_cargar || (full && !checked)}
@@ -23,6 +29,11 @@ export function OrderRow({ order, selection, saving, full, onToggle, detailed = 
       <strong title={clientOf(order)}>{clientOf(order)}</strong>
       {detailed ? products.map((product, index) => <small key={index}>{product}</small>)
         : <small title={products.join('\n')}>{products.join(', ')}</small>}
+      {place && <button type="button" className="dispatch-place" aria-haspopup="dialog" title={'Punto de entrega: ' + lugarDe(place)} onClick={() => onPlace(order)}>
+        <i className="pi pi-map-marker" aria-hidden="true" /><span>{lugarDe(place)}</span>
+        {place.clientPoints > 1 && <span className="dispatch-tag dispatch-tag--muted">{place.clientPoints} puntos</span>}
+        {FALTA[place.status] && <span className={'dispatch-tag dispatch-tag--' + (place.status === 'ELEGIR' ? 'pending' : 'muted')}>{FALTA[place.status]}</span>}
+      </button>}
     </span>
     <span role="cell" className="dispatch-cell-route">
       {route === 'Sin ruta' ? <span className="dispatch-tag dispatch-tag--pending">Sin ruta</span> : <strong title={route}>{route}</strong>}

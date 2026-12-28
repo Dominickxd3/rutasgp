@@ -1,5 +1,7 @@
 import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 
+import { contar } from './consumo';
+
 /**
  * Carga única de Google Maps JavaScript API. La clave nunca se escribe en la consola.
  * - Producción: /config-mapa.js del servidor (window.__GP_MAPA__), fuera del repositorio.
@@ -33,7 +35,10 @@ function notify(failure: GoogleMapsFailure): void {
 function configure(): void {
   if (configured) return;
   configured = true;
-  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => notify('clave-rechazada');
+  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
+    contar('MAPA', true);
+    notify('clave-rechazada');
+  };
   setOptions({ key: apiKey, v: 'weekly', language: 'es', region: 'PE' });
 }
 

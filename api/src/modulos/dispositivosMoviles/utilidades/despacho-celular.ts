@@ -1,16 +1,17 @@
 import { ERP_LINKED_SERVER } from '../../../comun/erp/erp-server';
 import { elegirDirecciones } from '../../geocercasClientes/utilidades/direccion-cliente';
+import type { PuntoResuelto } from '../../puntosEntrega/puntos-entrega.module';
 import type { ClientGeofence } from '../../geocercasClientes/validaciones/client-geofences.validation';
 
-/** Pedidos que lleva el camión y su salida, si ya está confirmada. El orden de visita lo decide el chofer. */
+/** Pedidos de la orden de despacho del camión: sin orden no se envía nada. El orden de visita lo decide el chofer. */
 export interface DespachoCelular {
-  /** Estable durante el día: con él la app guarda qué pedidos se cerraron, se confirme o no la orden. */
+  /** Estable durante el día, aunque se reabra la orden: con él la app guarda qué pedidos se cerraron. */
   id: string;
-  number: string | null;
+  number: string;
   date: string;
-  departure: string | null;
+  departure: string;
   returnTime: string | null;
-  driver: string | null;
+  driver: string;
   assistant: string | null;
   stops: ParadaCelular[];
 }
@@ -34,6 +35,8 @@ export interface SalidaConfirmada {
 export interface FilaPedido {
   id_pvt: number; numero: string | null; fecha: string; id_analit: number | null; cliente: string | null;
   direccion: string | null; distrito: string | null; producto: string | null; unidades: number | null; kilos: number | null;
+  /** Código del local al que va el pedido y cuántos tiene el cliente en el ERP. */
+  local?: string | null; locales?: number;
 }
 
 const DIA_MS = 86_400_000;
@@ -57,15 +60,14 @@ export function viajeActual(viajes: SalidaConfirmada[], fecha: string, ahora: Da
   return delDia[i] ?? null;
 }
 
-const compacta = (fecha: string) => fecha.replaceAll('-', '');
 const destino = (idPedido: number) => `ped-${idPedido}`;
 export const idDespacho = (idVehiculo: number, fecha: string) => `${fecha}-V${idVehiculo}`;
 
-/** Un viaje nocturno de ayer manda hasta su retorno. Fuera de eso solo cuenta hoy: lo que quedó de ayer no se envía. */
-export function elegirDia(salidas: SalidaConfirmada[], filas: FilaPedido[], ahora: Date): string | null {
+/** Un viaje nocturno de ayer manda hasta su retorno. Fuera de eso solo cuenta hoy. */
+export function elegirDia(salidas: SalidaConfirmada[], ahora: Date): string | null {
   const { hoy, ayer, hora } = enLima(ahora);
   if (salidas.some((s) => s.fecha === ayer && s.retorno !== null && s.retorno <= s.hora && hora < s.retorno)) return ayer;
-  return salidas.some((s) => s.fecha === hoy) || filas.some((f) => f.fecha.trim() === compacta(hoy)) ? hoy : null;
+  return salidas.some((s) => s.fecha === hoy) ? hoy : null;
 }
 
 export interface Cierre { dispatchId: string; destinationId: string; result: string }
@@ -82,6 +84,7 @@ export function pedidosQuery(ids: number[]): string {
     throw new Error('Pedidos inválidos.');
   }
   const query = `SELECT p.id_pvt, RTRIM(p.pvt_numero) AS numero, p.pvt_fecreg AS fecha, p.id_analit, RTRIM(c.Ana_Descri) AS cliente,
+      NULLIF(RTRIM(p.ana_dircod),'') AS local, (SELECT COUNT(*) FROM dbGP_2024_GP.dbo.MA001092 z WHERE z.Id_analit=p.id_analit AND z.st_anulado='0') AS locales,
       COALESCE(NULLIF(RTRIM(e.Ana_DirGui),''), NULLIF(RTRIM(e.Ana_DirDes),''), NULLIF(RTRIM(c.Ana_DirGui),''), RTRIM(c.ana_direcc1)) AS direccion,
       CASE WHEN u.Id_Dist<>'00' THEN RTRIM(u.ds_Nombre) END AS distrito,
       x.producto, x.unidades, x.kilos
@@ -113,30 +116,30 @@ function centro(geometry: Ubicacion['geometry']): { latitude: number; longitude:
   };
 }
 
-/**
- * Con orden de despacho, solo los pedidos de esa orden (`deLaOrden`), los mismos que muestra la web.
- * Sin orden todavía, los de ese día que están en el camión. Lo que quedó cargado de otros días no se envía.
- */
+/** Solo los pedidos de la orden (`deLaOrden`), los mismos que muestra la web: lo demás que lleve el camión no se envía. */
 export function armarDespacho(
-  idVehiculo: number, fecha: string, salida: SalidaConfirmada | null, filas: FilaPedido[], pesos: Map<number, number>,
-  ubicaciones: Ubicacion[], cierres: Cierre[] = [], deLaOrden: Set<number> | null = null,
+  idVehiculo: number, fecha: string, salida: SalidaConfirmada, deLaOrden: Set<number>, filas: FilaPedido[], pesos: Map<number, number>,
+  ubicaciones: Ubicacion[], cierres: Cierre[] = [],
+  puntos: Map<number, PuntoResuelto> = new Map(),
 ): DespachoCelular {
   const id = idDespacho(idVehiculo, fecha);
   const cerrados = yaCerrados(cierres, idVehiculo, id);
   const paradas = new Map<string, ParadaCelular>();
   for (const fila of filas) {
     const parte = destino(fila.id_pvt);
-    if (!(deLaOrden ? deLaOrden.has(fila.id_pvt) : fila.fecha.trim() === compacta(fecha)) || cerrados.has(parte)) continue;
+    if (!deLaOrden.has(fila.id_pvt) || cerrados.has(parte)) continue;
     let parada = paradas.get(parte);
     if (!parada) {
-      // Con dos geocercas del mismo cliente no se sabe cuál es la de esta entrega: manda la dirección
-      const lugares = fila.id_analit === null ? [] : ubicaciones.filter(
+      const aprobado = puntos.get(fila.id_pvt)?.point ?? null;
+      // Con dos geocercas, o varios locales, no se sabe si la geocerca es la de esta entrega: manda la dirección
+      const lugares = fila.id_analit === null || (fila.locales ?? 0) > 1 ? [] : ubicaciones.filter(
         (u) => u.clienteId === fila.id_analit || u.otherCustomerIds?.includes(fila.id_analit!));
-      const punto = lugares.length === 1 ? centro(lugares[0].geometry) : null;
-      const [lugar] = elegirDirecciones([{ origen: 'ENTREGA', direccion: fila.direccion, distrito: fila.distrito, provincia: null, departamento: null }]);
+      const punto = aprobado ?? (lugares.length === 1 ? centro(lugares[0].geometry) : null);
+      const [lugar] = elegirDirecciones([{ origen: 'ENTREGA', direccion: aprobado?.address ?? fila.direccion, distrito: aprobado?.address ? aprobado.district : fila.distrito, provincia: null, departamento: null }]);
       parada = {
         id: parte, clientId: fila.id_analit, name: fila.cliente?.trim() || 'Cliente sin nombre',
-        address: lugar ? [lugar.direccion, lugar.distrito].filter(Boolean).join(', ') || null : null,
+        // Con marcador la app navega por coordenadas; el nombre del punto le dice al chofer a qué local va
+        address: [aprobado?.name, lugar && [lugar.direccion, lugar.distrito].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || null,
         latitude: punto?.latitude ?? null, longitude: punto?.longitude ?? null, orders: [],
       };
       paradas.set(parte, parada);
@@ -153,8 +156,8 @@ export function armarDespacho(
     pedido.weightKg = Math.round((pesado || pesos.get(pedido.id) || 0) * 1000) / 1000;
   }
   return {
-    id, date: fecha, number: salida && `OD-${salida.anio}-${String(salida.correlativo).padStart(4, '0')}`,
-    departure: salida?.hora ?? null, returnTime: salida?.retorno ?? null, driver: salida?.chofer ?? null, assistant: salida?.auxiliar ?? null,
+    id, date: fecha, number: `OD-${salida.anio}-${String(salida.correlativo).padStart(4, '0')}`,
+    departure: salida.hora, returnTime: salida.retorno, driver: salida.chofer, assistant: salida.auxiliar,
     stops: [...paradas.values()].sort((a, b) => a.name.localeCompare(b.name, 'es') || a.id.localeCompare(b.id)),
   };
 }

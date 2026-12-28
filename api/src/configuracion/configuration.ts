@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 const DEFAULT_FLEET_SOURCE_URL =
   'http://gyztec.sergps.com/plataforma/dao/MysqlRastreo.php' +
   '?action=listar_unidades_asignadas&id_usuario=464' +
@@ -110,6 +112,8 @@ export default () => {
     // Mapas de Google (opcional). Sin clave solo se ofrece OpenStreetMap.
     googleMaps: {
       apiKey: process.env.GOOGLE_MAPS_API_KEY?.trim() || '',
+      // Clave que usa el navegador: la carga index.html y cada publicación la conserva
+      webKeyFile: resolve(__dirname, '../../../web/dist/config-mapa.js'),
       dailyLimit: toInt(process.env.GOOGLE_MAPS_DAILY_TILE_LIMIT, 2_000, 0),
       monthlyLimit: toInt(process.env.GOOGLE_MAPS_MONTHLY_TILE_LIMIT, 10_000, 0),
       timeoutMs: toInt(process.env.GOOGLE_MAPS_TIMEOUT_MS, 8_000, 1_000),

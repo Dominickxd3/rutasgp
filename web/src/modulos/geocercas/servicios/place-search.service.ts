@@ -1,3 +1,4 @@
+import { contando } from '../../../compartido/mapas/consumo';
 import { loadPlacesLibrary } from '../../../compartido/mapas/google-loader';
 
 import type { Lugar } from '../tipos/geofence.types';
@@ -28,14 +29,14 @@ export async function searchPlaces(query: string): Promise<PlaceResult[]> {
   const text = query.trim();
   if (text.length < 3) return [];
   const { Place } = await loadPlacesLibrary();
-  const { places } = await Place.searchByText({
+  const { places } = await contando('TEXTO', Place.searchByText({
     textQuery: text,
     fields: ['id', 'displayName', 'formattedAddress', 'addressComponents', 'location'],
     locationBias: LIMA_BIAS,
     maxResultCount: MAX_RESULTS,
     language: 'es',
     region: 'pe',
-  });
+  }));
   return places.flatMap((place) => {
     const location = place.location;
     if (!location) return [];
@@ -56,13 +57,13 @@ const NEARBY_RADIUS = 150;
 /** Dirección aproximada de un punto, según los lugares de Google más cercanos. */
 export async function addressNear(point: LatLng): Promise<DireccionCercana | null> {
   const { Place, SearchNearbyRankPreference } = await loadPlacesLibrary();
-  const { places } = await Place.searchNearby({
+  const { places } = await contando('CERCANAS', Place.searchNearby({
     fields: ['addressComponents'],
     locationRestriction: { center: { lat: point.latitude, lng: point.longitude }, radius: NEARBY_RADIUS },
     maxResultCount: MAX_RESULTS,
     rankPreference: SearchNearbyRankPreference.DISTANCE,
     language: 'es',
     region: 'pe',
-  });
+  }));
   return direccionCercana(places.map((place) => place.addressComponents ?? []));
 }

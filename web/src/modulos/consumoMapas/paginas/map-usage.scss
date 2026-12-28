@@ -1,0 +1,66 @@
+$ink: #0f172a;
+$muted: #64748b;
+$line: #e2e8f0;
+
+.mapuse {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  color: $ink;
+  font-size: .86rem;
+
+  h1 { margin: 0; font-size: 1.2rem; }
+  h2 { margin: 0; font-size: .95rem; }
+  p { margin: 0; }
+  a { color: inherit; font-weight: 600; }
+}
+.mapuse__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; p { margin-top: .2rem; color: $muted; } }
+.mapuse__status { padding: .25rem .65rem; border-radius: 8px; font-weight: 600;
+  &.is-ok { background: #dcfce7; color: #166534; }
+  &.is-low { background: #fef3c7; color: #92400e; }
+  &.is-bad { background: #fee2e2; color: #991b1b; }
+}
+.mapuse__section { display: grid; gap: .75rem; max-width: 60rem; }
+.mapuse__note { color: $muted; font-size: .8rem; }
+.mapuse__error { padding: .6rem .8rem; border-radius: 8px; background: #fef2f2; color: #991b1b; overflow-wrap: anywhere; }
+
+.mapuse__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th, td { padding: .55rem .75rem .55rem 0; border-bottom: 1px solid $line; text-align: left; vertical-align: top; }
+  thead th { color: $muted; font-size: .76rem; font-weight: 500; }
+  tbody th { font-weight: 600; }
+  small { display: block; color: $muted; font-size: .74rem; font-weight: 400; }
+}
+.mapuse__bar { display: grid; gap: .3rem; max-width: 14rem;
+  progress { width: 100%; height: 5px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; background: $line; accent-color: #16a34a;
+    &::-webkit-progress-bar { background: $line; }
+    &::-webkit-progress-value { background: #16a34a; }
+  }
+  &.is-low progress::-webkit-progress-value { background: #f59e0b; }
+  &.is-bad progress::-webkit-progress-value { background: #dc2626; }
+}
+.mapuse__form { display: grid; gap: .35rem; max-width: 34rem;
+  > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  input { flex: 1 1 14rem; min-width: 0; min-height: 2.5rem; padding: 0 .75rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font: inherit; }
+}
+.mapuse__button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 8px; background: $ink; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  &:disabled { background: #cbd5e1; color: #475569; cursor: default; }
+}
+
+@container (max-width: 600px) {
+  .mapuse__table {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody tr { display: grid; gap: .3rem; padding: .7rem 0; border-bottom: 1px solid $line; }
+    tbody th, td { padding: 0; border: 0; }
+    td { display: flex; justify-content: space-between; gap: 1rem; &::before { content: attr(data-label); color: $muted; } }
+  }
+  .mapuse__bar { width: 60%; }
+}

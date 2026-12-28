@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Order } from '../tipos/dispatch.types';
 import type { Departure, TruckOrder } from '../tipos/schedule.types';
-import { camionesCerrados, pedidosPorViaje } from './orden-camion';
+import { camionesCerrados, camionesSinOrden, pedidosPorViaje } from './orden-camion';
 
 const viaje = (id: number, vehicleId = 1) => ({ id, vehicleId } as Departure);
 const pedidos = [1, 2, 3].map(id => ({ id_pedido: id } as Order));
@@ -16,6 +16,12 @@ test('el viaje confirmado conserva sus pedidos y los demás van en el siguiente'
 
 test('sin viaje por confirmar, un pedido fuera de la orden queda suelto', () => {
   assert.deepEqual(ids(pedidosPorViaje([viaje(10)], pedidos, [orden]).loose), [3]);
+});
+
+test('señala los camiones con pedidos fuera de toda orden', () => {
+  const cargados = [...pedidos.map(item => ({ ...item, id_vehiculo: 1 })), { id_pedido: 4, id_vehiculo: 2 }, { id_pedido: 5, id_vehiculo: null }] as Order[];
+  assert.deepEqual([...camionesSinOrden(cargados, [orden])], [[1, 1], [2, 1]]);
+  assert.equal(camionesSinOrden(cargados.slice(0, 2), [orden]).size, 0);
 });
 
 test('el camión se cierra al confirmar y se abre si se le programa otro viaje', () => {

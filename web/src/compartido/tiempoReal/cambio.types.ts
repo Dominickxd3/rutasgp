@@ -1,4 +1,4 @@
-export type TemaCambio = 'geocercas' | 'sedes' | 'estilos' | 'accesos' | 'celulares' | 'pedidos' | 'checklist';
+export type TemaCambio = 'geocercas' | 'sedes' | 'estilos' | 'accesos' | 'celulares' | 'pedidos' | 'puntos' | 'checklist';
 
 /** Algo que cambió otra persona (o el sistema) y que esta web debe volver a leer. */
 export interface Cambio {

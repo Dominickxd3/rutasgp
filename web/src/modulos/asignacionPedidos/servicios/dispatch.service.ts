@@ -23,5 +23,6 @@ export async function dispatchRequest<T>(path: string, init?: RequestInit): Prom
     const body = await response.json().catch(() => null) as { message?: unknown } | null;
     throw new Error(typeof body?.message === 'string' ? body.message : 'No se pudo consultar despacho.');
   }
-  return response.json() as Promise<T>;
+  // Las escrituras responden sin contenido
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }

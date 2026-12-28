@@ -17,7 +17,7 @@ import { PhoneCompanionService } from '../servicios/phone-companion.service';
 import { MobileDeliveriesService, parseDeliveries } from '../servicios/mobile-deliveries.service';
 
 /** Lo que obliga al celular a volver a leer su configuración. */
-const TEMAS_CELULAR = ['pedidos', 'celulares', 'geocercas', 'sedes'] as const;
+const TEMAS_CELULAR = ['pedidos', 'puntos', 'celulares', 'geocercas', 'sedes'] as const;
 /** Menos que el límite de IIS (120 s) y lo bastante largo para no gastar batería reconectando. */
 const ESPERA_CELULAR_MS = 50_000;
 

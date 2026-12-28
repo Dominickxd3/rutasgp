@@ -4,6 +4,7 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { sqlRequest } from '../../../baseDatos/sql-request';
 import { ConsultaService } from '../../checklist/checklist.module';
+import { CargasSinOrdenService } from '../../programacionDespacho/programacion-despacho.module';
 import type { FleetNotification } from '../tipos/notification.types';
 import { CelularesService } from './celulares.service';
 import { checklistNotification } from '../utilidades/checklist-notification';
@@ -24,7 +25,7 @@ export class NotificationsService {
   private readonly cache = new Map<string, { expiresAt: number; result: Promise<FleetNotification[]> }>();
 
   constructor(private readonly database: DatabaseService, private readonly inspecciones: ConsultaService,
-    private readonly celulares: CelularesService) {}
+    private readonly celulares: CelularesService, private readonly sinOrden: CargasSinOrdenService) {}
 
   list(from: Date, to: Date): Promise<FleetNotification[]> {
     const key = `${from.getTime()}|${Math.floor(to.getTime() / CACHE_MS)}`;
@@ -38,11 +39,12 @@ export class NotificationsService {
   }
 
   private async read(from: Date, to: Date): Promise<FleetNotification[]> {
-    const [movements, signal, cancelled, checklists, phones] = await Promise.all([
+    const [movements, signal, cancelled, checklists, phones, loads] = await Promise.all([
       this.movements(from, to), this.signal(from, to), this.cancelledOrders(from, to),
       this.opcional('checklist', async () => (await this.inspecciones.recibidas(from, to)).map(checklistNotification)),
-      this.opcional('celulares', () => this.celulares.list(from, to))]);
-    return [...movements, ...signal, ...cancelled, ...checklists, ...phones].sort((a, b) => b.at.localeCompare(a.at));
+      this.opcional('celulares', () => this.celulares.list(from, to)),
+      this.opcional('cargas sin orden', () => this.loadsWithoutOrder(from, to))]);
+    return [...movements, ...signal, ...cancelled, ...checklists, ...phones, ...loads].sort((a, b) => b.at.localeCompare(a.at));
   }
 
   /** Una falla aquí no deja sin avisos de los camiones. */
@@ -53,6 +55,12 @@ export class NotificationsService {
       this.logger.warn(`Sin avisos de ${origen}: ${error instanceof Error ? error.message : 'error desconocido'}`);
       return [];
     }
+  }
+
+  private async loadsWithoutOrder(from: Date, to: Date): Promise<FleetNotification[]> {
+    return (await this.sinOrden.listar(from, to)).map(({ vehicleId, unitId, plate, since, orders, status, orderedAt, at }) => ({
+      id: `sin-orden-${vehicleId}-${since.getTime()}`, kind: 'sin-orden', unitId, plate, sede: null, at: at.toISOString(),
+      load: { since: since.toISOString(), orders, status, orderedAt: orderedAt?.toISOString() ?? null } }));
   }
 
   /** Pedidos anulados en el ERP que salieron de su camión. */

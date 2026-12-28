@@ -24,6 +24,7 @@ export const alertStyle: Record<FleetAlertKind, { tone: AlertTone; icon: string 
   'celular-detenido': { tone: 'warning', icon: 'pi-clock' },
   'celular-bateria': { tone: 'warning', icon: 'pi-bolt' },
   'pedido-anulado': { tone: 'warning', icon: 'pi-ban' },
+  'sin-orden': { tone: 'warning', icon: 'pi-file-edit' },
   checklist: { tone: 'success', icon: 'pi-check-square' },
   'checklist-fallas': { tone: 'warning', icon: 'pi-exclamation-circle' },
   'checklist-riesgo': { tone: 'error', icon: 'pi-exclamation-triangle' },
@@ -64,6 +65,12 @@ export function useShowCancelled(): () => void {
   return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'cancelled' } }), [navigate]);
 }
 
+/** Abre los camiones con pedidos, donde se crea la orden que falta. */
+export function useShowLoads(): () => void {
+  const navigate = useNavigate();
+  return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'assigned' } }), [navigate]);
+}
+
 /** Abre la ficha del celular del aviso. */
 export function useShowPhone(): (deviceId: string) => void {
   const navigate = useNavigate();
@@ -76,6 +83,7 @@ export function useFleetAlerts(): void {
   const showUnit = useShowUnit();
   const showChecklist = useShowChecklist();
   const showCancelled = useShowCancelled();
+  const showLoads = useShowLoads();
   const showPhone = useShowPhone();
   const memory = useRef<FleetMemory>(new Map());
   const sedesKey = useRef('');
@@ -99,6 +107,7 @@ export function useFleetAlerts(): void {
         notify({ ...alertStyle[alert.kind], title: `${title} · ${alert.plate}`, text,
           action: alert.phone ? { label: 'Ver celular', run: () => showPhone(alert.phone!.deviceId) }
             : alert.order ? { label: 'Ver anulados', run: showCancelled }
+            : alert.load ? { label: 'Ver camiones', run: showLoads }
               : alert.checklist ? { label: 'Ver inspección', run: () => showChecklist(alert) }
                 : { label: 'Ver vehículo', run: () => showUnit(alert.unitId) } });
       });
@@ -109,7 +118,7 @@ export function useFleetAlerts(): void {
     const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [showChecklist, showCancelled, showPhone, showUnit]);
+  }, [showChecklist, showCancelled, showLoads, showPhone, showUnit]);
 
   useEffect(() => {
     // Con datos atrasados o sin las sedes cargadas no se puede afirmar nada

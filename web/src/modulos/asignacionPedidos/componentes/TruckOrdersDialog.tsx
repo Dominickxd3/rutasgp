@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import { moverDia, ultimoDia } from '../utilidades/dispatch-format';
 import { clientOf, faltanPesar, productsOf, routeLabel, totalKg } from '../utilidades/order-labels';
+import { coincideLugar, contarLugares } from '../utilidades/puntos';
 import { OrderRow, type RowState } from './OrderRow';
 
 const CLOSE_MS = 180;
@@ -34,8 +35,9 @@ export function TruckOrdersDialog({ vehicle, orders, others, date, loading, edit
   const term = search.trim().toLocaleLowerCase('es');
   const routes = [...new Set(orders.map(routeLabel))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   const visible = orders.filter(order => (!route || routeLabel(order) === route)
-    && (!term || [order.numero, clientOf(order), ...productsOf(order)].some(value => value?.toLocaleLowerCase('es').includes(term))));
+    && (!term || [order.numero, clientOf(order), ...productsOf(order)].some(value => value?.toLocaleLowerCase('es').includes(term)) || coincideLugar(rows.places?.get(order.id_pedido), term)));
   const clients = new Set(orders.map(order => order.id_cliente)).size;
+  const stops = rows.places && contarLugares(orders.map(order => order.id_pedido), rows.places);
   const loadable = visible.filter(order => order.puede_cargar).map(order => order.id_pedido);
   // Al filtrar no se desmarca nada: se avisa cuántos quedaron fuera de la vista
   const hidden = rows.selection.filter(id => !visible.some(order => order.id_pedido === id)).length;
@@ -91,6 +93,7 @@ export function TruckOrdersDialog({ vehicle, orders, others, date, loading, edit
       <dl className="dispatch-dialog__stats">
         <div><dt>{orders.length === 1 ? 'Pedido' : 'Pedidos'}</dt><dd>{orders.length}</dd></div>
         <div><dt>{clients === 1 ? 'Cliente' : 'Clientes'}</dt><dd>{clients}</dd></div>
+        {!!stops && <div><dt>{stops === 1 ? 'Lugar' : 'Lugares'}</dt><dd>{stops}</dd></div>}
         <div><dt>Peso neto</dt><dd>{totalKg(orders)}{faltanPesar(orders)}</dd></div>
       </dl>
       {editing && hidden > 0 && <p className="dispatch-dialog__note" role="status">{hidden === 1 ? '1 pedido marcado no se ve' : hidden + ' pedidos marcados no se ven'} con este filtro.</p>}

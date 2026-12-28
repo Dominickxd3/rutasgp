@@ -5,16 +5,20 @@ import { askConfirmation, notify, notifyError, notifySuccess } from '../../../co
 import { useSession } from '../../acceso/contexto/SessionContext';
 import { DateFilter } from '../componentes/DateFilter';
 import { AssignedTrucks } from '../componentes/AssignedTrucks';
+import { DepartureDialog } from '../componentes/DepartureDialog';
 import { OrderRow } from '../componentes/OrderRow';
+import { PlaceDialog } from '../componentes/PlaceDialog';
 import { WeekCalendar } from '../componentes/WeekCalendar';
 import { TruckPicker } from '../componentes/TruckPicker';
+import { usePlaces } from '../hooks/usePlaces';
 import { useSchedule } from '../hooks/useSchedule';
 import { dispatchRequest, SinRespuesta } from '../servicios/dispatch.service';
 import type { Order, Vehicle } from '../tipos/dispatch.types';
 import { guardarBorrador, leerBorrador } from '../utilidades/borrador-carga';
 import { hoyEnLima, ultimoDia } from '../utilidades/dispatch-format';
-import { camionesCerrados } from '../utilidades/orden-camion';
+import { camionesCerrados, camionesSinOrden } from '../utilidades/orden-camion';
 import { faltanPesar, porPesar, totalKg } from '../utilidades/order-labels';
+import { coincideLugar, contarLugares, mismoLocal } from '../utilidades/puntos';
 import './dispatch.scss';
 
 type Cancelled = {
@@ -62,7 +66,11 @@ export function OrderAssignmentPage() {
   const recovered = useRef(draft);
   const interrupted = useRef<Interrupted | null>(null);
   const [generation, setGeneration] = useState(0);
-  const { schedule } = useSchedule(date);
+  const { schedule, reload: reloadSchedule } = useSchedule(date);
+  /** Camión al que se le crea la orden de despacho. */
+  const [orderTruck, setOrderTruck] = useState<number | null>(null);
+  const { places, ready: canChoosePlace, reload: reloadPlaces } = usePlaces(date);
+  const [placeOf, setPlaceOf] = useState<number | null>(null);
   useCambios(['pedidos'], () => setGeneration((current) => current + 1));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -138,6 +146,8 @@ export function OrderAssignmentPage() {
     const locked = new Set(schedule?.truckOrders.flatMap(({ orderIds }) => orderIds));
     return (board?.orders ?? []).map(order => locked.has(order.id_pedido) ? { ...order, puede_cargar: false } : order);
   }, [board, schedule]);
+  // Sin orden no hay conductor ni auxiliar, y el chofer no recibe los pedidos
+  const missing = useMemo(() => schedule?.truckOrdersReady ? camionesSinOrden(orders, schedule.truckOrders) : new Map<number, number>(), [orders, schedule]);
   const pendingOrders = orders.filter(order => order.id_vehiculo === null);
   const selection = marked;
   // La cartera es el supervisor del pedido en el ERP
@@ -152,7 +162,7 @@ export function OrderAssignmentPage() {
   }, [board]);
   const term = search.trim().toLocaleLowerCase('es');
   const matches = (order: Order) => !term || [order.numero, order.cliente_nombre, order.productos, order.placa]
-    .some(value => value?.toLocaleLowerCase('es').includes(term));
+    .some(value => value?.toLocaleLowerCase('es').includes(term)) || coincideLugar(places?.get(order.id_pedido), term);
   const showSelected = onlySelected && selection.length > 0;
   const visible = pendingOrders.filter(order => showSelected ? selection.includes(order.id_pedido)
     : (!portfolio || order.supervisor?.trim() === portfolio) && matches(order));
@@ -186,7 +196,10 @@ export function OrderAssignmentPage() {
 
   const selectableIds = selectable.map(order => order.id_pedido);
   const withVisible = [...new Set([...selection, ...selectableIds])];
-  const rowState = { selection, saving, full: selection.length >= MAX_SELECTION, onToggle: toggle };
+  const rowState = { selection, saving, full: selection.length >= MAX_SELECTION, onToggle: toggle, places, onPlace: (order: Order) => setPlaceOf(order.id_pedido) };
+  const stops = places ? contarLugares(selection, places) : 0;
+  const placeOrder = orders.find(order => order.id_pedido === placeOf);
+  const place = placeOf === null ? undefined : places?.get(placeOf);
 
   async function assign(nextVehicle: number | null) {
     if (!selection.length || selectedOrders.length !== selection.length || saving || !sameSource) return;
@@ -206,6 +219,7 @@ export function OrderAssignmentPage() {
       if (view === 'assigned') setTruck('');
       notifySuccess(nextVehicle === null ? 'Carga retirada' : previous !== null ? 'Carga movida' : 'Carga confirmada',
         nextVehicle === null ? `${count} sin camión.` : `${count} en ${selectedTruck?.placa ?? 'el camión'}.`);
+      if (nextVehicle !== null && previous === null && schedule?.truckOrdersReady) void offerOrder(nextVehicle, selectedTruck?.placa ?? 'el camión');
     } catch (failure) {
       if (failure instanceof SinRespuesta) {
         interrupted.current = { orders: selection, vehicle: nextVehicle, count };
@@ -220,6 +234,12 @@ export function OrderAssignmentPage() {
     }
   }
 
+  /** El camión puede seguir recibiendo pedidos, pero nadie los reparte hasta que tenga su orden. */
+  async function offerOrder(vehicle: number, plate: string) {
+    if (await askConfirmation({ title: `Falta la orden de despacho de ${plate}`, confirmLabel: 'Crear orden', cancelLabel: 'Seguir cargando',
+      text: 'Con ella se define el conductor y el auxiliar. Hasta entonces, el chofer no recibe estos pedidos en la app.' })) setOrderTruck(vehicle);
+  }
+
   const tabs: Array<[View, string, number | undefined]> = [
     ['pending', 'Por asignar', board && pendingOrders.length],
     ['assigned', 'Asignados', board && orders.length - pendingOrders.length],
@@ -228,7 +248,7 @@ export function OrderAssignmentPage() {
 
   const actionBar = <footer className={'dispatch-actionbar' + (selection.length ? ' has-selection' : '') + (view === 'assigned' ? ' dispatch-actionbar--move' : '')}>
     <div className="dispatch-actionbar__info">
-      <strong>{selection.length === 1 ? '1 pedido seleccionado' : selection.length + ' pedidos seleccionados'}</strong>
+      <strong>{selection.length === 1 ? '1 pedido seleccionado' : selection.length + ' pedidos seleccionados'}{stops > 0 && (stops === 1 ? ' · 1 lugar' : ` · ${stops} lugares`)}</strong>
       <span>{totalKg(selectedOrders)}{faltanPesar(selectedOrders)}{previousPlate && sameSource ? ' · hoy en ' + previousPlate : ''}
         {/* Al filtrar no se desmarca nada: aquí se ve todo lo marcado, esté o no en la lista */}
         {view === 'pending' && selection.length > 0 && <> · <button type="button" className="dispatch-link" onClick={() => setOnlySelected(!showSelected)}>
@@ -289,7 +309,7 @@ export function OrderAssignmentPage() {
     {board && view === 'pending' && <>
       <div className="dispatch-filters">
         <label className="dispatch-search"><span className="dispatch-sr">Buscar</span>
-          <input type="search" value={search} disabled={saving} placeholder="Buscar pedido, cliente o producto…"
+          <input type="search" value={search} disabled={saving} placeholder="Buscar pedido, cliente, producto o lugar…"
             onChange={event => { setSearch(event.target.value); setOnlySelected(false); }} /></label>
         <label className="dispatch-filter"><span className="dispatch-sr">Cartera</span><select value={portfolio} disabled={saving}
           onChange={event => { setPortfolio(event.target.value); setOnlySelected(false); }}>
@@ -327,7 +347,7 @@ export function OrderAssignmentPage() {
       {actionBar}
     </>}
 
-    {board && view === 'assigned' && <AssignedTrucks date={date} closed={closed} loading={!updatedAt} onDate={changeDate} vehicles={board.vehicles} orders={orders}
+    {board && view === 'assigned' && <AssignedTrucks date={date} closed={closed} missing={missing} onOrder={setOrderTruck} loading={!updatedAt} onDate={changeDate} vehicles={board.vehicles} orders={orders}
       max={MAX_SELECTION} error={error} actions={actionBar} onSelectMany={setSelection} {...rowState} />}
 
     {board && view === 'cancelled' && <div className="dispatch-cancelled">
@@ -343,5 +363,14 @@ export function OrderAssignmentPage() {
       </article>)}
       {!board.cancelled.length && <p className="dispatch-empty">No hay pedidos anulados para la fecha.</p>}
     </div>}
+
+    {orderTruck !== null && schedule && updatedAt && <DepartureDialog key={orderTruck} date={date} vehicleId={orderTruck}
+      departureId={schedule.departures.filter(item => item.vehicleId === orderTruck && !schedule.truckOrders.some(({ departureId }) => departureId === item.id))
+        .sort((a, b) => a.time.localeCompare(b.time))[0]?.id ?? null}
+      departures={schedule.departures} vehicles={board?.vehicles ?? []} ordersOf={id => orders.filter(order => order.id_vehiculo === id)}
+      truckOrders={schedule.truckOrders} truckOrdersReady={schedule.truckOrdersReady} ready={schedule.ready} returnReady={schedule.returnReady} tripsReady={schedule.tripsReady}
+      onSaved={reloadSchedule} onClose={() => setOrderTruck(null)} />}
+    {placeOrder && place && <PlaceDialog key={placeOrder.id_pedido} order={placeOrder} place={place} sameLocal={mismoLocal(place, places!)} ready={canChoosePlace}
+      onSaved={reloadPlaces} onClose={() => setPlaceOf(null)} />}
   </section>;
 }

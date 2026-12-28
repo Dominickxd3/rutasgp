@@ -18,6 +18,14 @@ export function pedidosPorViaje(trips: Departure[], load: Order[], truckOrders: 
   return { byTrip, loose: draft ? [] : free };
 }
 
+/** Camiones con pedidos que no están en ninguna orden: el chofer todavía no los recibe en la app. Con cuántos son. */
+export function camionesSinOrden(orders: Order[], truckOrders: TruckOrder[]): Map<number, number> {
+  const inOrder = new Set(truckOrders.flatMap(({ orderIds }) => orderIds));
+  const missing = new Map<number, number>();
+  for (const { id_pedido: id, id_vehiculo: vehicle } of orders) if (vehicle !== null && !inOrder.has(id)) missing.set(vehicle, (missing.get(vehicle) ?? 0) + 1);
+  return missing;
+}
+
 /** Camiones que ya no aceptan pedidos: tienen orden confirmada y ningún viaje por confirmar. Con el número de su orden. */
 export function camionesCerrados({ departures, truckOrders }: Programado): Map<number, string> {
   return new Map(truckOrders

@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 
 import { verifyMobileToken } from '../../../comun/autenticacion/mobile-token';
 import { readWebSession } from '../../../comun/autenticacion/web-session';
+import { PARA_CONSULTA_KEY } from '../../../comun/decoradores/para-consulta.decorator';
 import { IS_PUBLIC_KEY } from '../../../comun/decoradores/public.decorator';
 import { AccessValidityService } from '../servicios/access-validity.service';
 
@@ -29,7 +30,8 @@ export class SesionVigenteGuard implements CanActivate {
     if (web) {
       const nivel = await this.vigencia.nivelSesionWeb(web);
       if (!nivel) throw new UnauthorizedException('Tu acceso a la web fue retirado. Comunícate con Sistemas.');
-      if (nivel === 'CONSULTA' && method !== 'GET' && method !== 'HEAD') {
+      if (nivel === 'CONSULTA' && method !== 'GET' && method !== 'HEAD'
+        && !this.reflector.getAllAndOverride<boolean>(PARA_CONSULTA_KEY, [context.getHandler(), context.getClass()])) {
         throw new ForbiddenException('Tu acceso es de solo consulta: no puedes hacer cambios.');
       }
       return true;

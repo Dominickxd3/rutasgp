@@ -17,16 +17,13 @@ const lugar = (clienteId: number, otherCustomerIds: number[] = []) => ({
 }) as unknown as ClientGeofence;
 const lima = (texto: string) => new Date(`${texto}:00-05:00`);
 
-test('elige el día: el viaje nocturno manda hasta que regresa y basta con tener pedidos', () => {
+test('elige el día: el viaje nocturno manda hasta que regresa y sin orden no hay día', () => {
   const nocturna = salida({ fecha: '2026-12-22', hora: '20:00', retorno: '06:00' });
-  const ayer = fila({ fecha: '20261222' });
-  assert.equal(elegirDia([nocturna, salida()], [ayer, fila()], lima('2026-12-23T04:00')), '2026-12-22');
-  assert.equal(elegirDia([nocturna], [ayer, fila()], lima('2026-12-23T06:30')), '2026-12-23');
-  assert.equal(elegirDia([], [fila()], lima('2026-12-23T22:00')), '2026-12-23');
-  assert.equal(elegirDia([salida()], [], lima('2026-12-23T08:00')), '2026-12-23');
-  assert.equal(elegirDia([], [ayer], lima('2026-12-23T08:00')), null);
-  assert.equal(elegirDia([salida({ fecha: '2026-12-22' })], [ayer], lima('2026-12-23T08:00')), null);
-  assert.equal(elegirDia([], [fila({ fecha: '20261220' })], lima('2026-12-23T08:00')), null);
+  assert.equal(elegirDia([nocturna, salida()], lima('2026-12-23T04:00')), '2026-12-22');
+  assert.equal(elegirDia([nocturna, salida()], lima('2026-12-23T06:30')), '2026-12-23');
+  assert.equal(elegirDia([nocturna], lima('2026-12-23T06:30')), null);
+  assert.equal(elegirDia([salida({ fecha: '2026-12-22' })], lima('2026-12-23T08:00')), null);
+  assert.equal(elegirDia([], lima('2026-12-23T08:00')), null);
 });
 
 test('con varios viajes en el día muestra el que toca', () => {
@@ -37,8 +34,8 @@ test('con varios viajes en el día muestra el que toca', () => {
   assert.equal(viajeActual([], '2026-12-23', lima('2026-12-23T08:00')), null);
 });
 
-test('una parada por pedido, con peso, dirección y ubicación, sin los de otros días', () => {
-  const d = armarDespacho(5, '2026-12-23', salida(), [
+test('una parada por pedido, con peso, dirección y ubicación, sin los que están fuera de la orden', () => {
+  const d = armarDespacho(5, '2026-12-23', salida(), new Set([1, 2, 4]), [
     fila(), fila({ producto: 'Pavo', unidades: 1, kilos: 9.5 }), fila({ id_pvt: 2, numero: '00002' }),
     fila({ id_pvt: 4, id_analit: 8, cliente: 'Cliente A', producto: null, unidades: null, kilos: null, distrito: 'CHACHAPOYAS' }),
     fila({ id_pvt: 5, fecha: '20261222' }), fila({ id_pvt: 6, fecha: '20261220' }),
@@ -50,15 +47,9 @@ test('una parada por pedido, con peso, dirección y ubicación, sin los de otros
   assert.deepEqual(d.stops.slice(0, 2).map((s) => s.latitude), [null, -12]);
 });
 
-test('sin orden confirmada llegan los pedidos, y confirmarla no cambia el identificador', () => {
-  const antes = armarDespacho(5, '2026-12-23', null, [fila()], new Map(), []);
-  assert.deepEqual([antes.stops.length, antes.driver, antes.number], [1, null, null]);
-  assert.equal(antes.id, armarDespacho(5, '2026-12-23', salida(), [fila()], new Map(), []).id);
-});
-
 test('quita lo cerrado otro día, deja lo cerrado hoy y permite reasignar lo no entregado', () => {
   const cierre = (dispatchId: string, result: string) => ({ dispatchId, result, destinationId: 'ped-1' });
-  const quedan = (...cierres: ReturnType<typeof cierre>[]) => armarDespacho(5, '2026-12-23', null, [fila()], new Map(), [], cierres).stops.length;
+  const quedan = (...cierres: ReturnType<typeof cierre>[]) => armarDespacho(5, '2026-12-23', salida(), new Set([1]), [fila()], new Map(), [], cierres).stops.length;
   assert.equal(quedan(cierre('2026-12-23-V5', 'COMPLETA')), 1);
   assert.equal(quedan(cierre('2026-12-22-V5', 'NO_REALIZADA')), 0);
   assert.equal(quedan(cierre('2026-12-23-V9', 'NO_REALIZADA')), 1);
@@ -66,7 +57,7 @@ test('quita lo cerrado otro día, deja lo cerrado hoy y permite reasignar lo no 
 });
 
 test('con dos geocercas del mismo cliente no adivina la ubicación', () => {
-  assert.equal(armarDespacho(5, '2026-12-23', null, [fila()], new Map(), [lugar(7), lugar(7)]).stops[0].latitude, null);
+  assert.equal(armarDespacho(5, '2026-12-23', salida(), new Set([1]), [fila()], new Map(), [lugar(7), lugar(7)]).stops[0].latitude, null);
 });
 
 test('solo acepta identificadores numéricos en la consulta al ERP', () => {
@@ -77,7 +68,7 @@ test('solo acepta identificadores numéricos en la consulta al ERP', () => {
 
 class Servicio extends DespachoCelularService {
   consultas = 0; cae = false; filasSalida = [salida()];
-  constructor() { super(null as never); }
+  constructor() { super(null as never, { resolver: async () => new Map() } as never); }
   protected override async salidas() { return this.filasSalida; }
   ids = [1];
   protected override async carga() { return new Map(this.ids.map((id) => [id, 20])); }
@@ -95,9 +86,9 @@ test('con orden de despacho llegan solo sus pedidos, aunque el camión tenga má
   s.erp = s.ids.map((id) => fila({ id_pvt: id, fecha: id > 10 ? '20261222' : '20261223' }));
   const ids = async (hora: string) => (await s.leer(1, [], lima(`2026-12-23T${hora}`)))?.stops.map((p) => Number(p.id.slice(4))).sort((a, b) => a - b);
   assert.deepEqual(await ids('08:00'), s.orden);
-  // Aún sin orden: los de hoy que están en el camión
+  // Sin orden el chofer no recibe nada, aunque el camión ya tenga pedidos de hoy
   s.filasSalida = [];
-  assert.deepEqual(await ids('08:01'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(await s.leer(1, [], lima('2026-12-23T08:01')), null);
 });
 
 test('no repite la consulta al ERP y, si se cae, usa lo leído o avisa que no sabe', async () => {
@@ -112,4 +103,14 @@ test('no repite la consulta al ERP y, si se cae, usa lo leído o avisa que no sa
   assert.equal(await nuevo.leer(1, [], base), undefined);
   nuevo.filasSalida = []; nuevo.ids = [];
   assert.equal(await nuevo.leer(1, [], base), null);
+});
+
+test('el celular recibe el punto aprobado de cada pedido y no una geocerca de otro local', () => {
+  const punto = { status: 'LISTO' as const, chosen: false, point: {
+    id: 3, clientId: 7, name: 'Local Norte', address: 'Av. Dos 456', district: 'ANCON', reference: null, schedule: null,
+    latitude: -11.7, longitude: -77.1, status: 'VALIDADO', localCode: '051' } };
+  const { stops } = armarDespacho(5, '2026-12-23', salida(), new Set([1, 2]), [fila({ local: '051', locales: 54 }), fila({ id_pvt: 2, local: '052', locales: 54 })],
+    new Map(), [lugar(7)], [], new Map([[1, punto]]));
+  assert.deepEqual(stops.map((s) => [s.address, s.latitude, s.longitude]),
+    [['Local Norte · Av. Dos 456, ANCON', -11.7, -77.1], ['Av. Uno 123, COMAS', null, null]]);
 });

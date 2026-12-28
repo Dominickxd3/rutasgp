@@ -120,7 +120,9 @@ $bad: #dc2626;
   justify-content: flex-end;
   padding: .75rem 1.1rem;
   border-top: 1px solid $line;
+  gap: .5rem;
   .dispatch-btn { display: inline-flex; align-items: center; gap: .45rem; color: $ink; text-decoration: none; }
+  .dispatch-btn--primary { color: #fff; }
 }
 .delivery-body, .delivery-large {
   .checklist__no-photo { display: grid; place-content: center; justify-items: center; gap: .4rem; min-height: 100%; padding: .5rem; box-sizing: border-box; color: $muted; font-size: .78rem; text-align: center; }

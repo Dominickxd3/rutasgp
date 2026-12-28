@@ -1,4 +1,4 @@
-export type TemaCambio = 'geocercas' | 'sedes' | 'estilos' | 'accesos' | 'celulares' | 'pedidos' | 'checklist';
+export type TemaCambio = 'geocercas' | 'sedes' | 'estilos' | 'accesos' | 'celulares' | 'pedidos' | 'puntos' | 'checklist';
 export type AccionCambio = 'CREAR' | 'MODIFICAR' | 'ACTIVAR' | 'DESACTIVAR' | 'IMPORTAR'
   /** Uno de los clientes de una geocerca compartida, que sigue activa. */
   | 'CLIENTE_ANULADO' | 'CLIENTE_ACTIVADO';

@@ -4,6 +4,7 @@ import type { FleetUnit } from '../../../flota/tipos/fleet.types';
 import type { Geofence } from '../../../geocercas/tipos/geofence.types';
 import { GeofenceLayer } from './google-geofences';
 import { HistoryLayer } from './google-history';
+import { contar } from '../../../../compartido/mapas/consumo';
 import { loadMapsLibraries } from '../../../../compartido/mapas/google-loader';
 import { MobileLayer } from './google-mobile';
 import { GeofenceLabelLayer } from './google-geofence-labels';
@@ -59,6 +60,7 @@ async function create(): Promise<GoogleMapInstance> {
   const { maps } = await loadMapsLibraries();
   const element = document.createElement('div');
   element.className = 'gmap-canvas';
+  contar('MAPA');
   const map = new maps.Map(element, {
     center: { lat: mapConfig.center.latitude, lng: mapConfig.center.longitude },
     zoom: mapConfig.zoom,

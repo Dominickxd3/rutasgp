@@ -66,3 +66,10 @@ test('la parada muestra el motivo del chofer, o por qué no lo hay', () => {
   assert.equal(con({ foreignClient: 'CLIENTE S.A.C.' }), 'El chofer aún no responde el motivo. En un cliente que no le toca: CLIENTE S.A.C.');
   assert.equal(con({ status: 'SIN_RESPUESTA' }), 'El chofer no respondió el motivo.');
 });
+
+test('el camión sin orden dice si todavía espera o cómo se resolvió', () => {
+  const con = (load: object) => alertText({ kind: 'sin-orden', sede: null, load: { since: '2026-12-28T13:47:00Z', orders: 15, status: 'ESPERA', orderedAt: null, ...load } }).text;
+  assert.match(con({}), /^Lleva 15 pedidos desde las 08:47, sin conductor/);
+  assert.match(con({ orders: 1, status: 'CON_ORDEN', orderedAt: '2026-12-28T15:00:00Z' }), /^Resuelto: 1 pedido desde las 08:47.*10:00\.$/);
+  assert.match(con({ status: 'SIN_CARGA' }), /^Ya no está pendiente/);
+});

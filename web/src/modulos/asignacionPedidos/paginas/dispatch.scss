@@ -364,7 +364,8 @@ $accent-soft: #efefef;
   gap: .6rem;
   i { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: .5rem; background: $panel; }
 }
-.dispatch-fleet__state { display: flex; flex-wrap: wrap; gap: .3rem; }
+.dispatch-fleet__state { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.dispatch-fleet__missing { display: flex; gap: .6rem; margin: 0 clamp(.75rem, 1.5cqi, 1rem) .75rem; padding: .7rem .85rem; border-radius: .6rem; background: #fdeee3; color: #7c2d12; font-size: .84rem; i { margin-top: .15rem; } }
 .dispatch-fleet__actions {
   display: flex;
   justify-content: flex-end;

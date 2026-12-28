@@ -21,7 +21,7 @@ type Row = EstadoSalida & { key: string; id: number; plate: string; load: Order[
   last: boolean };
 type Filter = 'all' | 'pending' | 'done';
 const hour = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
-const FILTERS: [Filter, string][] = [['all', 'Todos'], ['pending', 'Pendientes'], ['done', 'Programados']];
+const FILTERS: [Filter, string][] = [['all', 'Todos'], ['pending', 'Pendientes'], ['done', 'Listos']];
 
 /** Programación del día: a qué hora sale cada camión, con quién y con qué orden de despacho. */
 export function DispatchOrder({ date, orders, vehicles }: { date: string; orders: Order[]; vehicles: Vehicle[] }) {
@@ -61,9 +61,10 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
     const { byTrip, loose } = pedidosPorViaje(trips.map(({ departure }) => departure), load, truckOrders.filter(item => item.vehicleId === truck.id));
     return trips.map((item, index) => {
       const order = truckOrders.find(({ departureId }) => departureId === item.departure.id);
+      const own = byTrip.get(item.departure.id) ?? [];
       const last = index === trips.length - 1;
-      return { ...truck, ...item, key: 'v' + item.departure.id, load: byTrip.get(item.departure.id) ?? [], loose: last ? loose.length : 0, last, order,
-        ...(order ? { label: 'Con orden', complete: true } : estadoSalida(item.departure)) };
+      return { ...truck, ...item, key: 'v' + item.departure.id, load: own, loose: last ? loose.length : 0, last, order,
+        ...(order ? { label: 'Con orden', complete: true } : estadoSalida(item.departure, truckOrdersReady && own.length > 0)) };
     });
   });
   const pending = rows.filter(row => !row.complete);
@@ -112,7 +113,7 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
         <strong>{number}</strong>
         <span>{departure?.plate} · sale {departure?.time} · {total === 1 ? '1 pedido' : total + ' pedidos'}</span>
         <small>{hour.format(new Date(confirmedAt))} · {confirmedBy}</small></li>; })}</ul>}
-      <div><span>Programación de vehículos</span><strong>{count.done} de {rows.length} programados</strong>
+      <div><span>Programación de vehículos</span><strong>{count.done} de {rows.length} listos</strong>
         <progress max={rows.length} value={count.done} aria-label="Avance de la programación" /></div>
     </section>}
     <div className="dispatch-day__tools">
@@ -151,7 +152,7 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
           <button type="button" className="dispatch-btn" aria-haspopup="dialog">{own ? 'Ver orden' : complete ? 'Editar' : departure ? 'Completar' : 'Programar'}<span className="dispatch-sr"> {plate}</span></button></td>
       </tr>; })}</tbody>
     </table> : <p className="dispatch-empty">{!rows.length ? 'Todavía no hay camiones con pedidos en esta fecha.'
-      : search.trim() ? 'Ningún vehículo ni persona coincide.' : filter === 'pending' ? 'No queda ningún camión pendiente.' : 'Todavía no hay camiones programados.'}</p>}
+      : search.trim() ? 'Ningún vehículo ni persona coincide.' : filter === 'pending' ? 'No queda ningún camión pendiente.' : 'Todavía no hay camiones listos.'}</p>}
 
     {history && <TruckHistoryDialog vehicleId={history.id} plate={history.plate} onClose={() => setHistory(null)} />}
     {opened && <DepartureDialog date={date} vehicleId={opened.vehicleId} departureId={opened.departureId} departures={departures} vehicles={vehicles} ordersOf={ordersOf}

@@ -33,6 +33,7 @@ export function createNavigation(
         { path: '/monitoreo/celulares', label: 'Celulares GPS', icon: 'pi pi-mobile' },
         ...(isAdmin ? [{ path: '/monitoreo/accesos', label: 'Gestión de accesos', icon: 'pi pi-id-card',
           badge: counts.pendingAccess || undefined }] : []),
+        ...(isAdmin ? [{ path: '/monitoreo/mapas', label: 'Consumo de mapas', icon: 'pi pi-gauge' }] : []),
         { path: '/monitoreo/geocercas', label: 'Geocercas', icon: 'pi pi-map-marker' },
       ],
     },

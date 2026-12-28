@@ -4,7 +4,7 @@ import { communicationState } from '../../flota/utilidades/unit-status.utils';
 
 export type PhoneAlertKind = 'celular-salida' | 'celular-ingreso' | 'celular-sin-senal' | 'celular-senal' | 'celular-gps-apagado'
   | 'celular-sin-permiso' | 'celular-apagado' | 'celular-ubicacion' | 'celular-bateria' | 'celular-detenido';
-export type FleetAlertKind = PhoneAlertKind | 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
+export type FleetAlertKind = PhoneAlertKind | 'salida' | 'retorno' | 'sin-senal' | 'senal' | 'pedido-anulado' | 'sin-orden' | 'checklist' | 'checklist-fallas' | 'checklist-riesgo';
 
 export interface FleetAlert {
   kind: FleetAlertKind;
@@ -16,6 +16,8 @@ export interface FleetAlert {
   at: number;
   /** Solo en «pedido-anulado», que siempre viene del servidor. */
   order?: { number: string };
+  /** Solo en «sin-orden», que siempre viene del servidor. */
+  load?: { since: string; orders: number; status: 'ESPERA' | 'CON_ORDEN' | 'SIN_CARGA'; orderedAt: string | null };
   /** Solo en los avisos de celulares, que siempre vienen del servidor. `last`: último dato que mandó antes de callar. */
   phone?: { deviceId: string; model: string | null; battery?: number; last?: string; moving?: boolean; position?: { latitude: number; longitude: number }; stop?: { from: string; to: string | null; reply?: { status: string; reason: string | null; notes: string | null; skipReason: string | null; foreignClient: string | null } } };
   /** Solo en los avisos de checklist, que siempre vienen del servidor. */
@@ -104,6 +106,16 @@ function stopText(stop: { from: string; to: string | null } | undefined): string
   return `Estuvo detenido ${time}, desde las ${hourClock.format(Date.parse(stop.from))}, fuera de la sede y de las geocercas de clientes.`;
 }
 
+/** El aviso queda en el historial: dice si el camión todavía espera o cuándo se resolvió. */
+function loadText(load: FleetAlert['load']): string {
+  if (!load) return 'Lleva pedidos sin conductor ni auxiliar.';
+  const orders = load.orders === 1 ? '1 pedido' : `${load.orders} pedidos`;
+  const since = `${orders} desde las ${hourClock.format(Date.parse(load.since))}`;
+  if (load.status === 'CON_ORDEN' && load.orderedAt) return `Resuelto: ${since}, su orden se creó el ${dayClock.format(Date.parse(load.orderedAt))}.`;
+  if (load.status === 'SIN_CARGA') return `Ya no está pendiente: tuvo ${since} y se le retiraron.`;
+  return `Lleva ${since}, sin conductor ni auxiliar. El chofer aún no los recibe en la app.`;
+}
+
 const REASONS: Record<string, string> = { TRAFICO_VEHICULAR: 'Tráfico vehicular', FALLA_MECANICA: 'Falla mecánica', OTRO: 'Otro motivo' };
 const NOT_ASKED: Record<string, string> = {
   BASE: 'estaba en la base', CLIENTE_DEL_DESPACHO: 'estaba en un cliente de su despacho',
@@ -123,7 +135,7 @@ export function stopReason({ phone }: Pick<FleetAlert, 'phone'>): string | null 
 }
 
 /** Qué pasó y el detalle; la placa se muestra aparte. */
-export function alertText({ kind, sede, checklist, order, phone }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order' | 'phone'>): { title: string; text: string } {
+export function alertText({ kind, sede, checklist, order, phone, load }: Pick<FleetAlert, 'kind' | 'sede' | 'checklist' | 'order' | 'phone' | 'load'>): { title: string; text: string } {
   switch (kind) {
     case 'salida': return { title: 'Salida de sede', text: sede ?? 'Está fuera de la sede.' };
     case 'retorno': return { title: 'Ingreso a sede', text: sede ?? 'Está en la sede.' };
@@ -142,6 +154,7 @@ export function alertText({ kind, sede, checklist, order, phone }: Pick<FleetAle
     case 'celular-bateria': return { title: 'Celular con batería baja', text: `Le queda ${phone?.battery ?? 0} % y no está cargando.` };
     case 'celular-detenido': return { title: 'Detenido más de 10 minutos', text: stopText(phone?.stop) };
     case 'pedido-anulado': return { title: 'Pedido anulado', text: `El pedido ${order?.number ?? ''} se anuló en el ERP y salió de este camión.` };
+    case 'sin-orden': return { title: 'Falta la orden de despacho', text: loadText(load) };
     case 'checklist': return { title: 'Inspección conforme', text: checklist?.inspector ?? 'Conductor no informado' };
     case 'checklist-fallas':
     case 'checklist-riesgo': {

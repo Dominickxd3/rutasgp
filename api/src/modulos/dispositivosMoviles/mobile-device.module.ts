@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { GeofencesModule } from '../geocercas/geofences.module';
 import { MobileAuthModule } from '../accesoMovil/mobile-auth.module';
 import { ClientGeofencesModule } from '../geocercasClientes/client-geofences.module';
+import { PuntosEntregaModule } from '../puntosEntrega/puntos-entrega.module';
 import { RoadMatchingModule } from '../ajusteVial/road-matching.module';
 import { EnlaceApkController } from './controladores/enlace-apk.controller';
 import { EntregasController } from './controladores/entregas.controller';
@@ -23,7 +24,7 @@ export { MobileStopsService };
 export { phoneVehicleIdentity } from './utilidades/track-comparison';
 
 @Module({
-  imports: [RoadMatchingModule, GeofencesModule, ClientGeofencesModule, MobileAuthModule],
+  imports: [RoadMatchingModule, GeofencesModule, ClientGeofencesModule, MobileAuthModule, PuntosEntregaModule],
   controllers: [EntregasController, MobileDeviceController, EnlaceApkController, ParadasController],
   providers: [DespachoCelularService, EvidenciasEntregaService, MobileDeviceService, MobileEventsService, MobileTrackingService, PhoneCompanionService, MobileDeliveriesService, MobileStopsService, MobileDiagnosticsService, RoadPrewarmService],
   exports: [MobileStopsService],
