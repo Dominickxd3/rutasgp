@@ -198,7 +198,7 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
           <ul className="dispatch-trip__orders">{moves.map(item => <li key={item.id}>
             <span><strong>{item.from.orderId === order!.id ? item.to ? 'Pasó a ' + item.to.plate : 'Entregó a ' + (item.agency ?? item.plate) : 'Vino de ' + item.from.plate}</strong>
               <small>{horaTrasbordo(item.at)} · {item.orders.length === 1 ? '1 pedido' : item.orders.length + ' pedidos'}{item.missing.length > 0 && ' · Falta evidencia'}</small></span>
-            <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => setTransferId(item.id)}>{item.missing.length ? 'Subir fotos' : 'Ver'}</button></li>)}</ul></section>}
+            <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => setTransferId(item.id)}>Ver</button></li>)}</ul></section>}
         <section>
           <div className="transfer-form__title"><h3>Pedidos</h3>
             {canTransfer && aboard.length > 0 && <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => setExtra('plan')}>Marcar para trasbordo</button>}</div>

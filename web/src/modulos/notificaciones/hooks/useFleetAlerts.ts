@@ -73,7 +73,7 @@ export function useShowLoads(): () => void {
   return useCallback(() => navigate('/distribucion/asignacion', { state: { view: 'assigned' } }), [navigate]);
 }
 
-/** Abre los trasbordos, donde se suben las fotos o se registra el que falta. */
+/** Abre los trasbordos, donde se ven las fotos o se registra el que falta. */
 export function useShowTransfers(): () => void {
   const navigate = useNavigate();
   return useCallback(() => navigate('/distribucion/trasbordos'), [navigate]);

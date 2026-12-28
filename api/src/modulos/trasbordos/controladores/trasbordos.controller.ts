@@ -8,7 +8,7 @@ import { AdministradorGuard } from '../../accesoMovil/mobile-auth.module';
 import { leerUuid } from '../../checklist/checklist.module';
 import { EvidenciasTrasbordoService } from '../servicios/evidencias-trasbordo.service';
 import { TrasbordosService } from '../servicios/trasbordos.service';
-import { leerAnulacion, leerDias, leerIdTexto, leerMarcas, leerMomento, leerTipoFoto, leerTrasbordo } from '../validaciones/trasbordo.validation';
+import { leerAnulacion, leerDias, leerIdTexto, leerMarcas, leerMomento, leerTrasbordo } from '../validaciones/trasbordo.validation';
 
 @ApiTags('orders')
 @Controller('orders/transfers')
@@ -53,15 +53,6 @@ export class TrasbordosController {
   @ApiOperation({ summary: 'Antes de salir: qué pedidos van al camión del cliente o a una agencia' })
   async marcar(@Body() body: unknown, @Headers('cookie') cookie?: string) {
     await this.trasbordos.marcar(leerMarcas(body), this.autor(cookie));
-  }
-
-  @Post('photo')
-  @HttpCode(200)
-  @Throttle({ default: { limit: 300, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Sube desde la web una fotografía (JPEG) del trasbordo' })
-  subir(@Body() content: unknown, @Query('transfer') transfer?: string, @Query('photo') photo?: string, @Query('type') type?: string, @Headers('cookie') cookie?: string) {
-    const usuario = this.autor(cookie);
-    return this.evidencias.desdeWeb({ transferId: leerIdTexto(transfer), id: leerUuid(photo, 'Fotografía'), type: leerTipoFoto(type), content, takenAt: null, position: null }, usuario);
   }
 
   @Get('photo')

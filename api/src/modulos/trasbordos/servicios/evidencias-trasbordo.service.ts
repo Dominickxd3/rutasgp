@@ -10,7 +10,7 @@ import { escribirArchivo } from '../../../comun/archivos/escribir-archivo';
 import { esJpeg, reducirFoto, sesionCelular } from '../../checklist/checklist.module';
 import { CAMION_DEL_CELULAR, GUARDAR_FOTO, GUARDAR_RECEPCION } from '../consultas/trasbordos.queries';
 import type { TipoFoto, Trasbordo } from '../tipos/trasbordo.types';
-import { fotosDe, fotosDelRol, paraCelular } from '../utilidades/evidencia';
+import { fotosDelRol, paraCelular } from '../utilidades/evidencia';
 import { TrasbordosService } from './trasbordos.service';
 
 export interface NuevaFoto { transferId: number; id: string; type: TipoFoto; content: unknown; takenAt: Date | null; position: { latitude: number; longitude: number } | null }
@@ -22,18 +22,12 @@ export class EvidenciasTrasbordoService {
 
   constructor(private readonly database: DatabaseService, private readonly config: ConfigService, private readonly trasbordos: TrasbordosService) {}
 
-  async desdeWeb(foto: NuevaFoto, usuario: string): Promise<{ id: string }> {
-    const t = await this.exigir(foto.transferId);
-    if (!fotosDe(t.type).includes(foto.type)) throw new BadRequestException('Esa fotografía no corresponde a este tipo de trasbordo.');
-    return this.guardar(foto, 'WEB', usuario);
-  }
-
-  /** Cada chofer solo prueba lo suyo: quien entrega y quien recibe envían fotos distintas. */
+  /** Solo la app envía fotografías. Cada chofer prueba lo suyo: quien entrega y quien recibe envían fotos distintas. */
   async desdeCelular(foto: NuevaFoto, authorization?: string): Promise<{ id: string }> {
     const { transfer, vehicle, name } = await this.delCelular(foto.transferId, authorization);
     const rol = transfer.from.vehicleId === vehicle ? 'ENTREGA' : 'RECEPCION';
     if (!fotosDelRol(transfer.type, rol).includes(foto.type)) throw new BadRequestException('Esa fotografía no corresponde a este camión.');
-    return this.guardar(foto, 'APP', name);
+    return this.guardar(foto, name);
   }
 
   async confirmar(recepcion: { id: number; ok: boolean; note: string | null; at: Date }, authorization?: string): Promise<void> {
@@ -50,7 +44,7 @@ export class EvidenciasTrasbordoService {
     return readFile(this.archivo(transferId, id)).catch(() => { throw new NotFoundException('La fotografía no está en el servidor.'); });
   }
 
-  private async guardar(foto: NuevaFoto, origen: 'WEB' | 'APP', usuario: string): Promise<{ id: string }> {
+  private async guardar(foto: NuevaFoto, usuario: string): Promise<{ id: string }> {
     if (!esJpeg(foto.content)) throw new BadRequestException('La fotografía debe ser JPEG.');
     const contenido = foto.content;
     const destino = this.archivo(foto.transferId, foto.id);
@@ -58,7 +52,7 @@ export class EvidenciasTrasbordoService {
       // Primero el archivo: si la base falla se reintenta con el mismo identificador
       if (!await stat(destino).then(() => true, () => false)) await escribirArchivo(destino, await reducirFoto(contenido));
       await (await this.peticion()).input('foto', sql.UniqueIdentifier, foto.id).input('id', sql.Int, foto.transferId).input('tipo', sql.VarChar(12), foto.type)
-        .input('origen', sql.VarChar(3), origen).input('usuario', sql.NVarChar(128), usuario.slice(0, 128)).input('tomada', sql.DateTime2(3), foto.takenAt)
+        .input('origen', sql.VarChar(3), 'APP').input('usuario', sql.NVarChar(128), usuario.slice(0, 128)).input('tomada', sql.DateTime2(3), foto.takenAt)
         .input('latitud', sql.Decimal(9, 6), foto.position?.latitude ?? null).input('longitud', sql.Decimal(9, 6), foto.position?.longitude ?? null).query(GUARDAR_FOTO);
     });
     return { id: foto.id };

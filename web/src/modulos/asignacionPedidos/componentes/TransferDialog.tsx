@@ -18,7 +18,7 @@ import './transfers.scss';
 const enLima = (ms: number) => new Date(ms - 5 * 3_600_000).toISOString().slice(0, 16);
 const DISTANCE_WAIT_MS = 400;
 
-/** Registra que unos pedidos pasaron a otro vehículo. Las fotos se suben en la ventana siguiente. */
+/** Registra que unos pedidos pasaron a otro vehículo. Las fotos las envían los choferes desde la app. */
 export function TransferDialog({ date, orderId, orders, vehicles, departures, truckOrders, transfers, onSaved, onClose }: {
   date: string;
   /** Orden de despacho de la que salen; null = se elige aquí. */
@@ -108,7 +108,7 @@ export function TransferDialog({ date, orderId, orders, vehicles, departures, tr
         plate: outside ? plate.trim() || null : null, receiver: outside ? receiver.trim() || null : null, document: outside ? document.trim() || null : null,
         agency: type === 'AGENCIA' ? agency.trim() : null, voucher: type === 'AGENCIA' ? voucher.trim() || null : null,
       });
-      notifySuccess('Trasbordo registrado', `${chosen.length === 1 ? '1 pedido' : chosen.length + ' pedidos'} de ${plateOf(origin!.vehicleId)}. Faltan las fotos.`);
+      notifySuccess('Trasbordo registrado', `${chosen.length === 1 ? '1 pedido' : chosen.length + ' pedidos'} de ${plateOf(origin!.vehicleId)}. Los choferes envían las fotos desde la app.`);
       onSaved(id);
     } catch (failure) {
       setError((failure as Error).message);

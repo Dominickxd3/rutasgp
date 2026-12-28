@@ -1,9 +1,9 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { notifyError, notifySuccess } from '../../../compartido/alertas/alerts.store';
 import { useSession } from '../../acceso/contexto/SessionContext';
 import { ChecklistPhoto } from '../../checklist/componentes/ChecklistPhoto';
-import { cancelTransfer, transferPhotoUrl, uploadTransferPhoto } from '../servicios/trasbordos.service';
-import type { Transfer, TransferPhotoType, TransferTruck } from '../tipos/trasbordo.types';
+import { cancelTransfer, transferPhotoUrl } from '../servicios/trasbordos.service';
+import type { Transfer, TransferTruck } from '../tipos/trasbordo.types';
 import { aTitulo } from '../utilidades/dispatch-format';
 import { kg } from '../utilidades/order-labels';
 import { distancia, estadoTrasbordo, fotosDe, horaTrasbordo, LEJOS_M, MOTIVOS, nombreFotoTrasbordo, receptorDe } from '../utilidades/trasbordos';
@@ -17,7 +17,6 @@ const maps = ({ latitude, longitude }: { latitude: number; longitude: number }) 
 /** Quién entregó, quién recibió y las pruebas de un trasbordo. */
 export function TransferDetail({ transfer, onChanged, onClose }: { transfer: Transfer; onChanged: () => void; onClose: () => void }) {
   const isAdmin = Boolean(useSession().user?.canEdit);
-  const [uploading, setUploading] = useState<TransferPhotoType | null>(null);
   const [large, setLarge] = useState<string | null>(null);
   /** null = no se está anulando. */
   const [reason, setReason] = useState<string | null>(null);
@@ -27,21 +26,6 @@ export function TransferDetail({ transfer, onChanged, onClose }: { transfer: Tra
   const shown = photos.find(photo => photo.id === large);
   const place = from.position ?? to?.position;
 
-  async function upload(kind: TransferPhotoType, event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setUploading(kind);
-    try {
-      await uploadTransferPhoto(id, kind, file);
-      notifySuccess('Foto guardada', nombreFotoTrasbordo(kind));
-      onChanged();
-    } catch (failure) {
-      notifyError('No se guardó la foto', (failure as Error).message);
-    } finally {
-      setUploading(null);
-    }
-  }
   async function cancel() {
     if (!reason?.trim()) return;
     setSaving(true);
@@ -81,11 +65,9 @@ export function TransferDetail({ transfer, onChanged, onClose }: { transfer: Tra
           const own = photos.filter(photo => photo.type === kind);
           return own.length ? own.map(photo => <li key={photo.id}><button type="button" aria-haspopup="dialog" aria-label={'Ampliar: ' + nombreFotoTrasbordo(kind)} onClick={() => setLarge(photo.id)}>
             <ChecklistPhoto url={transferPhotoUrl(id, photo.id)} alt={nombreFotoTrasbordo(kind)} small /></button>
-            <strong>{nombreFotoTrasbordo(kind)}<small>{photo.by} · {horaTrasbordo(photo.takenAt ?? photo.at)}{photo.source === 'APP' ? ' · desde la app' : ''}</small></strong></li>)
-            : <li key={kind}><label className="transfer-upload">
-              <input type="file" accept="image/*" disabled={uploading !== null || !!cancelled} onChange={event => void upload(kind, event)} />
-              <i className={uploading === kind ? 'pi pi-spin pi-spinner' : 'pi pi-camera'} aria-hidden="true" />
-              <span>{uploading === kind ? 'Subiendo…' : cancelled ? 'Sin foto' : 'Subir foto'}</span></label>
+            <strong>{nombreFotoTrasbordo(kind)}<small>{photo.by} · {horaTrasbordo(photo.takenAt ?? photo.at)}</small></strong></li>)
+            : <li key={kind}><div className="transfer-waiting"><i className="pi pi-mobile" aria-hidden="true" />
+              <span>{cancelled ? 'Sin foto' : `La envía el chofer de ${kind === 'RECEPCION' ? to?.plate : from.plate} desde la app`}</span></div>
               <strong>{nombreFotoTrasbordo(kind)}<small>{cancelled ? '' : 'Falta'}</small></strong></li>;
         })}</ul></section>
       {to && <section><h3>Recepción en la app</h3><p className="delivery-detail__box">{received

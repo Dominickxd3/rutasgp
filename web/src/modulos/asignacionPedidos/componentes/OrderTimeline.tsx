@@ -13,7 +13,7 @@ export function OrderTimeline({ transfers, delivery, plate, onOpen }: { transfer
       {transfers.map(item => { const status = estadoTrasbordo(item); return <li key={item.id}>
         <strong>{item.to ? `Pasó a ${item.to.plate}` : item.type === 'AGENCIA' ? `Entregado a la agencia ${receptorDe(item)}` : `Entregado al camión del cliente ${receptorDe(item)}`}</strong>
         <small>{horaTrasbordo(item.at)} · {MOTIVOS[item.reason]}{item.to && ' · ' + item.to.driver}</small>
-        <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{status.tone === 'pending' ? 'Falta evidencia: subir fotos' : 'Ver evidencias'}</button></li>; })}
+        <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{status.tone === 'pending' ? 'Falta evidencia' : 'Ver evidencias'}</button></li>; })}
       {delivery ? <li><strong>{RESULTADOS[delivery.result].label === 'Completa' ? 'Entregado al cliente' : 'Entrega ' + RESULTADOS[delivery.result].label.toLocaleLowerCase('es')}</strong><small>{horaEntrega(delivery)} · {delivery.plate}</small></li>
         : transfers.at(-1)!.to && <li className="is-pending"><strong>En camino al cliente</strong><small>{plate}</small></li>}
     </ol></section>;
