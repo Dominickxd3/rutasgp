@@ -1,3 +1,4 @@
+import { GoogleMapsLogo } from '../../../compartido/mapas/GoogleMapsLogo';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessMap } from '../../accesosApp/componentes/AccessMap';
 import type { AccessLocation } from '../../accesosApp/servicios/access.service';
@@ -87,7 +88,7 @@ function Evidence({ delivery }: { delivery: Delivery }) {
         <div className="delivery-place__foot"><div><strong className={'is-' + place.tone}><i className={'pi ' + (geofence.status === 'DENTRO' ? 'pi-check-circle' : geofence.status === 'FUERA' ? 'pi-exclamation-circle' : 'pi-map-marker')} aria-hidden="true" /> {place.label}</strong>
           {position && <small>{position.accuracyMeters !== null && `Precisión GPS: ${Math.round(position.accuracyMeters)} metros · `}{old > 0 ? `Última posición conocida, de ${old} min antes` : 'Registrado a las ' + horaEntrega(delivery)}</small>}</div>
           {position && <a className="dispatch-btn" href={`https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`} target="_blank" rel="noreferrer"
-            aria-label="Abrir la ubicación de la entrega en Google Maps"><i className="pi pi-external-link" aria-hidden="true" /> Ver en Google Maps</a>}</div>
+            aria-label="Abrir la ubicación de la entrega en Google Maps"><GoogleMapsLogo /> Ver en Google Maps</a>}</div>
       </div></section>
     <section><h3>Observaciones</h3><p className="delivery-detail__box">{notes?.trim() || 'Sin observaciones.'}</p></section>
     {shown && <LargePhoto url={deliveryPhotoUrl(id, shown.id)} title={nombreFoto(shown.type)} onClose={() => setLarge(null)} />}

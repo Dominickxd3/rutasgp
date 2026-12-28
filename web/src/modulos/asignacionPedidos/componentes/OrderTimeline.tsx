@@ -4,7 +4,9 @@ import { horaEntrega, RESULTADOS } from '../utilidades/entregas';
 import { estadoTrasbordo, horaTrasbordo, MOTIVOS, receptorDe } from '../utilidades/trasbordos';
 
 /** El camino de un pedido: con qué camión salió, por cuáles pasó y cómo terminó. */
-export function OrderTimeline({ transfers, delivery, plate, onOpen }: { transfers: Transfer[]; delivery?: Delivery; plate: string; onOpen: (id: number) => void }) {
+export function OrderTimeline({ transfers, delivery, plate, showEnd = true, onOpen }: {
+  /** false donde no se sabe si ya se entregó. */
+  showEnd?: boolean; transfers: Transfer[]; delivery?: Delivery; plate: string; onOpen: (id: number) => void }) {
   if (!transfers.length) return null;
   const first = transfers[0].from;
   return <section><h3>Historial del pedido</h3>
@@ -15,6 +17,6 @@ export function OrderTimeline({ transfers, delivery, plate, onOpen }: { transfer
         <small>{horaTrasbordo(item.at)} · {MOTIVOS[item.reason]}{item.to && ' · ' + item.to.driver}</small>
         <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{status.tone === 'pending' ? 'Falta evidencia' : 'Ver evidencias'}</button></li>; })}
       {delivery ? <li><strong>{RESULTADOS[delivery.result].label === 'Completa' ? 'Entregado al cliente' : 'Entrega ' + RESULTADOS[delivery.result].label.toLocaleLowerCase('es')}</strong><small>{horaEntrega(delivery)} · {delivery.plate}</small></li>
-        : transfers.at(-1)!.to && <li className="is-pending"><strong>En camino al cliente</strong><small>{plate}</small></li>}
+        : showEnd && transfers.at(-1)!.to && <li className="is-pending"><strong>En camino al cliente</strong><small>{plate}</small></li>}
     </ol></section>;
 }

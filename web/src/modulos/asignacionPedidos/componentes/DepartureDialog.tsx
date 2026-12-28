@@ -8,12 +8,14 @@ import type { Departure, Person, Staff, TruckOrder } from '../tipos/schedule.typ
 import { viajePrevisto } from '../utilidades/cumplimiento';
 import { pedidosPorViaje } from '../utilidades/orden-camion';
 import { estadoSalida } from '../utilidades/estado-salida';
-import { clientOf, faltanPesar, kg, porPesar, previousKg, productsOf, routeLabel, totalKg } from '../utilidades/order-labels';
-import { etiquetaDe, historialDe, horaTrasbordo } from '../utilidades/trasbordos';
+import { faltanPesar, totalKg } from '../utilidades/order-labels';
+import { etiquetaDe, historialDe } from '../utilidades/trasbordos';
+import { OrderDetailDialog } from './OrderDetailDialog';
 import { PersonPicker } from './PersonPicker';
-import { PlanDialog } from './PlanDialog';
 import { TransferDetail } from './TransferDetail';
 import { TransferDialog } from './TransferDialog';
+import { TripOrders } from './TripOrders';
+import { TripTransfers } from './TripTransfers';
 import { TruckPicker } from './TruckPicker';
 
 const CLOSE_MS = 180;
@@ -36,8 +38,10 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const { ready: canTransfer, transfers, plans, reload: reloadTransfers } = useTransfers(date);
-  const [extra, setExtra] = useState<'plan' | 'transfer' | null>(null);
+  const [transferring, setTransferring] = useState(false);
   const [transferId, setTransferId] = useState<number | null>(null);
+  /** Pedido cuyo detalle está abierto en lugar de la orden. */
+  const [detailId, setDetailId] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>();
 
@@ -65,6 +69,7 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
   const locked = saving || !!order;
   /** Trasbordos de esta orden: los que entregó y los que recibió. */
   const moves = order ? transfers.filter(item => !item.cancelled && (item.from.orderId === order.id || item.to?.orderId === order.id)) : [];
+  const detail = load.find(item => item.id_pedido === detailId);
   const opened = transfers.find(({ id }) => id === transferId);
   /** Sin los que ya se llevó el cliente o la agencia. */
   const aboard = load.filter(item => !historialDe(transfers, item.id_pedido).some(({ to }) => !to));
@@ -149,7 +154,7 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
     void run(() => reopenTruck(order.id), 'Salida reabierta');
   }
 
-  return <><dialog ref={dialog} className="dispatch-dialog dispatch-dialog--trip" aria-labelledby="programar-despacho" onClose={close}
+  return <><dialog ref={dialog} className={'dispatch-dialog dispatch-dialog--trip' + (detail ? ' is-behind' : '')} aria-labelledby="programar-despacho" onClose={close}
     onCancel={event => { event.preventDefault(); close(); }}>
     <form className="dispatch-dialog__box" onSubmit={submit}>
       <header className="dispatch-form__head">
@@ -158,19 +163,19 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
         <span className={'dispatch-tag ' + (order ? 'dispatch-tag--info' : status.complete ? 'dispatch-tag--loaded' : 'dispatch-tag--pending')}>{order ? 'Con orden' : status.label}</span>
         <button type="button" className="dispatch-dialog__close" aria-label="Cerrar" onClick={close}><i className="pi pi-times" aria-hidden="true" /></button>
       </header>
-      <div className="dispatch-trip">
+      <div className="dispatch-trip dispatch-trip--split"><div>
         <section>
           {vehicleId === null && <div className="dispatch-form__field"><span>Vehículo</span>
             <TruckPicker vehicles={available} value={vehicle} placeholder="Elegir camión" disabled={saving}
               onChange={item => setTruck(item?.id_vehiculo ?? null)} /></div>}
           <h3>Horario del viaje</h3>
-          <div className="dispatch-trip__times">
+          {!order && <div className="dispatch-trip__times">
             <label>Salida prevista<input type="time" required value={time} disabled={locked} onChange={event => setTime(event.target.value)} />
               <small>{shortDate(date)}</small></label>
             <label>Retorno previsto<input type="time" value={back} disabled={locked || !returnReady} aria-describedby="retorno-ayuda" onChange={event => setBack(event.target.value)} />
               <small id="retorno-ayuda">{!returnReady ? 'Todavía no está activado en la base de datos.'
                 : trip ? shortDate(trip.returnDate) + (trip.returnDate === date ? '' : ' · al día siguiente') : 'Opcional. La hora real la marca la geocerca.'}</small></label>
-          </div>
+          </div>}
           <div className="dispatch-trip__line">
             <p>Salida<strong>{time || '--:--'}</strong></p>
             <div><span>{trip?.duration ?? 'Sin retorno previsto'}</span><i className="pi pi-truck" aria-hidden="true" /></div>
@@ -181,42 +186,31 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
         </section>
         <section>
           <h3>Personal asignado</h3>
+          {order ? <dl className="trip-crew">
+            <div><i className="pi pi-user" aria-hidden="true" /><dt>Chofer</dt><dd>{driver?.name}</dd></div>
+            <div><i className="pi pi-users" aria-hidden="true" /><dt>Auxiliar</dt><dd>{assistant?.name ?? 'Sin auxiliar'}</dd></div></dl> : <>
           <div className="dispatch-trip__person"><i className="pi pi-user" aria-hidden="true" />
             <PersonPicker label="Chofer" placeholder={staff || error ? 'Escribe el nombre del chofer' : 'Cargando…'} people={people('chofer')}
               value={driver} disabled={locked || !staff} note={note} onChange={setDriver} /></div>
           <div className="dispatch-trip__person"><i className="pi pi-users" aria-hidden="true" />
             <PersonPicker label="Auxiliar" placeholder={staff || error ? 'Escribe el nombre del auxiliar' : 'Cargando…'} people={people('auxiliar')}
-              value={assistant} disabled={locked || !staff} note={note} onChange={setAssistant} /></div>
-          {repeated.map(person => <p key={person.name} className="dispatch-form__warn" role="status">{person.name} ya está en {person.plate} ese día. Puedes guardarlo si hará los dos viajes.</p>)}
+              value={assistant} disabled={locked || !staff} note={note} onChange={setAssistant} /></div></>}
+          {!order && repeated.map(person => <p key={person.name} className="dispatch-form__warn" role="status">{person.name} ya está en {person.plate} ese día. Puedes guardarlo si hará los dos viajes.</p>)}
         </section>
-        <dl className="dispatch-trip__totals">
-          <div><dd>{load.length}</dd><dt>{load.length === 1 ? 'Pedido' : 'Pedidos'}</dt></div>
-          <div><dd>{clients}</dd><dt>{clients === 1 ? 'Cliente' : 'Clientes'}</dt></div>
-          <div><dd>{totalKg(load)}</dd><dt>Peso neto</dt></div>
-        </dl>
-        {moves.length > 0 && <section><h3>Trasbordos</h3>
-          <ul className="dispatch-trip__orders">{moves.map(item => <li key={item.id}>
-            <span><strong>{item.from.orderId === order!.id ? item.to ? 'Pasó a ' + item.to.plate : 'Entregó a ' + (item.agency ?? item.plate) : 'Vino de ' + item.from.plate}</strong>
-              <small>{horaTrasbordo(item.at)} · {item.orders.length === 1 ? '1 pedido' : item.orders.length + ' pedidos'}{item.missing.length > 0 && ' · Falta evidencia'}</small></span>
-            <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => setTransferId(item.id)}>Ver</button></li>)}</ul></section>}
+        {order && moves.length > 0 && <section><h3>Trasbordos</h3>
+          <TripTransfers transfers={moves} orderId={order.id} onOpen={setTransferId} /></section>}
+        </div><div>
         <section>
-          <div className="transfer-form__title"><h3>Pedidos</h3>
-            {canTransfer && aboard.length > 0 && <button type="button" className="dispatch-link" aria-haspopup="dialog" onClick={() => setExtra('plan')}>Marcar para trasbordo</button>}</div>
-          {order ? <p className="dispatch-trip__hint">Orden generada por {order.confirmedBy}. Estos pedidos ya están cerrados{isAdmin ? '.' : '; solo un administrador puede reabrir la salida.'}</p>
-            : siblings.length > 0 && <p className="dispatch-trip__hint">Los pedidos sin orden van en el primer viaje que siga abierto.</p>}
-          {load.length > 0 ? <ul className="dispatch-trip__orders">{load.map(item => <li key={item.id_pedido}>
-            <span><strong>{clientOf(item)}</strong>
-              {productsOf(item).map((product, index) => <span key={index} className="dispatch-trip__product">{product}</span>)}
-              <small>#{item.numero.trim()} · {routeLabel(item)}</small>{tagOf(item)}</span>
-            <span className="dispatch-num"><strong>{porPesar(item) ? 'Por pesar' : kg(item.peso_neto)}</strong>
-              {previousKg(item) && <small className="dispatch-changed" title="El peso cambió en el ERP después de cargarlo">Antes {previousKg(item)}</small>}</span>
-          </li>)}</ul> : <p className="dispatch-trip__hint">{truck === null ? 'Elige un vehículo para ver sus pedidos.' : siblings.length ? 'Este viaje todavía no lleva pedidos.' : 'Este vehículo no lleva pedidos de esta fecha.'}</p>}
-        </section>
+          <div><h3>Pedidos</h3>
+            {load.length > 0 && <p className="dispatch-trip__hint">{load.length === 1 ? '1 pedido' : load.length + ' pedidos'} · {clients === 1 ? '1 cliente' : clients + ' clientes'} · {totalKg(load)}{faltanPesar(load)}</p>}</div>
+          {!order && siblings.length > 0 && <p className="dispatch-trip__hint">Los pedidos sin orden van en el primer viaje que siga abierto.</p>}
+          {load.length > 0 ? <TripOrders orders={load} tagOf={tagOf} onOpen={setDetailId} /> : <p className="dispatch-trip__hint">{truck === null ? 'Elige un vehículo para ver sus pedidos.' : siblings.length ? 'Este viaje todavía no lleva pedidos.' : 'Este vehículo no lleva pedidos de esta fecha.'}</p>}
+        </section></div>
       </div>
       {error && <p className="dispatch-message dispatch-message--error" role="alert">{error}</p>}
       <footer className="dispatch-trip__foot">
         {order ? <>{isAdmin && <button type="button" className="dispatch-btn" disabled={saving} onClick={() => void reopen()}>{saving ? 'Reabriendo…' : 'Reabrir salida'}</button>}
-          {canTransfer && aboard.length > 0 && <button type="button" className="dispatch-btn dispatch-btn--primary" aria-haspopup="dialog" disabled={saving} onClick={() => setExtra('transfer')}>Registrar trasbordo</button>}</> : <>
+          {canTransfer && aboard.length > 0 && <button type="button" className="dispatch-btn dispatch-btn--primary" aria-haspopup="dialog" disabled={saving} onClick={() => setTransferring(true)}>Registrar trasbordo</button>}</> : <>
           {saved && <button type="button" className="dispatch-btn dispatch-btn--link" disabled={saving || !ready} onClick={() => void remove()}>Quitar viaje</button>}
           <button type="submit" className={'dispatch-btn' + ((saved && !changed) || orderable ? '' : ' dispatch-btn--primary')} disabled={saving || !ready || !complete || (!!saved && !changed)}
             title={!ready ? 'Falta activar las órdenes de despacho en la base' : complete ? undefined : 'Completa vehículo, hora y chofer'}>
@@ -230,9 +224,9 @@ export function DepartureDialog({ date, vehicleId, departureId, departures, vehi
       </footer>
     </form>
   </dialog>
-    {extra === 'plan' && <PlanDialog plate={plate} orders={aboard} plans={plans} onSaved={reloadTransfers} onClose={() => setExtra(null)} />}
-    {extra === 'transfer' && order && <TransferDialog date={date} orderId={order.id} orders={vehicles.flatMap(item => ordersOf(item.id_vehiculo))} vehicles={vehicles} departures={departures} truckOrders={truckOrders} transfers={transfers}
-      onSaved={id => { setExtra(null); setTransferId(id); reloadTransfers(); onSaved(); }} onClose={() => setExtra(null)} />}
+    {transferring && order && <TransferDialog date={date} orderId={order.id} orders={vehicles.flatMap(item => ordersOf(item.id_vehiculo))} vehicles={vehicles} departures={departures} truckOrders={truckOrders} transfers={transfers}
+      onSaved={id => { setTransferring(false); setTransferId(id); reloadTransfers(); onSaved(); }} onClose={() => setTransferring(false)} />}
+    {detail && <OrderDetailDialog order={detail} tag={tagOf(detail)} plate={plate} transfers={historialDe(transfers, detail.id_pedido)} onOpenTransfer={setTransferId} onClose={() => setDetailId(null)} />}
     {opened && <TransferDetail key={opened.id} transfer={opened} onChanged={() => { reloadTransfers(); onSaved(); }} onClose={() => setTransferId(null)} />}
   </>;
 }

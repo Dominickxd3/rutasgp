@@ -19,17 +19,20 @@ const enLima = (ms: number) => new Date(ms - 5 * 3_600_000).toISOString().slice(
 const DISTANCE_WAIT_MS = 400;
 
 /** Registra que unos pedidos pasaron a otro vehículo. Las fotos las envían los choferes desde la app. */
-export function TransferDialog({ date, orderId, orders, vehicles, departures, truckOrders, transfers, onSaved, onClose }: {
+export function TransferDialog({ date, orderId, preset, orders, vehicles, departures, truckOrders, transfers, onSaved, onClose }: {
   date: string;
   /** Orden de despacho de la que salen; null = se elige aquí. */
-  orderId: number | null; orders: Order[]; vehicles: Vehicle[]; departures: Departure[]; truckOrders: TruckOrder[]; transfers: Transfer[];
+  orderId: number | null;
+  /** Pedidos ya marcados, con quien los recibe si se sabe. */
+  preset?: { orders: number[]; type: TransferType; agency: string | null };
+  orders: Order[]; vehicles: Vehicle[]; departures: Departure[]; truckOrders: TruckOrder[]; transfers: Transfer[];
   onSaved: (id: number) => void; onClose: () => void;
 }) {
   const form = useId();
   const [source, setSource] = useState(orderId);
-  const [selected, setSelected] = useState<number[]>([]);
-  const [type, setType] = useState<TransferType>('PROPIO');
-  const [reason, setReason] = useState<TransferReason>('NO_LLEGA');
+  const [selected, setSelected] = useState<number[]>(preset?.orders ?? []);
+  const [type, setType] = useState<TransferType>(preset?.type ?? 'PROPIO');
+  const [reason, setReason] = useState<TransferReason>(RECEPTORES[preset?.type ?? 'PROPIO'].reason);
   const [note, setNote] = useState('');
   const [at, setAt] = useState(() => enLima(Date.now()));
   const [touched, setTouched] = useState(false);
@@ -37,11 +40,13 @@ export function TransferDialog({ date, orderId, orders, vehicles, departures, tr
   const [trip, setTrip] = useState<number | null>(null);
   const [driver, setDriver] = useState<Person>();
   const [assistant, setAssistant] = useState<Person>();
+  /** Se pidió cambiar el personal del viaje programado. */
+  const [changing, setChanging] = useState(false);
   const [staff, setStaff] = useState<Staff[] | null>(null);
   const [plate, setPlate] = useState('');
   const [receiver, setReceiver] = useState('');
   const [document, setDocument] = useState('');
-  const [agency, setAgency] = useState('');
+  const [agency, setAgency] = useState(preset?.agency ?? '');
   const [voucher, setVoucher] = useState('');
   const [meters, setMeters] = useState<number | null | undefined>();
   const [saving, setSaving] = useState(false);
@@ -60,7 +65,9 @@ export function TransferDialog({ date, orderId, orders, vehicles, departures, tr
   const draft = targetOrder ? undefined : departures.find(item => item.vehicleId === truck);
   /** Pedidos del que recibe que aún no están en ninguna orden: hay que ordenarlos antes o quedarían fuera. */
   const unordered = targetOrder || truck === null ? 0 : orders.filter(order => order.id_vehiculo === truck).length;
-  const needsCrew = type === 'PROPIO' && truck !== null && !targetOrder && !unordered;
+  /** Viaje del que sale el personal: el de su orden o el que ya tiene programado. */
+  const crew = targetOrder ? departures.find(({ id }) => id === targetOrder.departureId) : draft;
+  const needsCrew = type === 'PROPIO' && truck !== null && !targetOrder && !unordered && (!draft || changing);
 
   useEffect(() => {
     if (!needsCrew || staff) return;
@@ -68,7 +75,7 @@ export function TransferDialog({ date, orderId, orders, vehicles, departures, tr
     fetchStaff().then(people => { if (active) setStaff(people); }, (failure: Error) => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, [needsCrew, staff]);
-  useEffect(() => { setDriver(draft?.driver); setAssistant(draft?.assistant ?? undefined); }, [draft?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setChanging(false); setDriver(draft?.driver); setAssistant(draft?.assistant ?? undefined); }, [truck, draft?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const from = origin?.vehicleId;
   useEffect(() => {
@@ -149,9 +156,13 @@ export function TransferDialog({ date, orderId, orders, vehicles, departures, tr
               disabled={saving || !origin} onChange={item => { setTruck(item?.id_vehiculo ?? null); setTrip(null); }} /></div>
           {targetOrders.length > 1 && <label>¿En cuál de sus viajes?<select value={targetOrder?.id} disabled={saving} onChange={event => setTrip(Number(event.target.value))}>
             {targetOrders.map(item => <option key={item.id} value={item.id}>{item.number} · sale {departures.find(({ id }) => id === item.departureId)?.time}</option>)}</select></label>}
-          {targetOrder && <p className="dispatch-trip__hint">Los pedidos entran en su orden {targetOrder.number}, con {departures.find(({ id }) => id === targetOrder.departureId)?.driver.name ?? 'su chofer'}.</p>}
+          {crew && !unordered && !changing && <dl className="delivery-crew transfer-auto">
+            <div><dt>Chofer</dt><dd>{crew.driver.name}</dd></div>
+            <div><dt>Auxiliar</dt><dd>{crew.assistant?.name ?? 'Sin auxiliar'}</dd></div>
+            <p>{targetOrder ? `Los pedidos entran en su orden ${targetOrder.number}.` : `Ya está programado para las ${crew.time}. Se creará su orden con estos pedidos.`}
+              {!targetOrder && <button type="button" className="dispatch-link" disabled={saving} onClick={() => setChanging(true)}>Cambiar personal</button>}</p></dl>}
           {unordered > 0 && <p className="dispatch-form__warn" role="status">{target?.placa} lleva {unordered === 1 ? '1 pedido' : unordered + ' pedidos'} sin orden de despacho. Créala primero en Despacho y vuelve aquí.</p>}
-          {needsCrew && <><p className="dispatch-form__warn" role="status">{target?.placa} no tiene orden de despacho hoy. Se le creará con estos pedidos.</p>
+          {needsCrew && <><p className="dispatch-form__warn" role="status">{changing ? 'Elige quién irá en este viaje.' : `${target?.placa} no está programado este día. Elige su chofer y auxiliar: se le creará su orden con estos pedidos.`}</p>
             <PersonPicker label="Chofer" placeholder={staff ? 'Escribe el nombre del chofer' : 'Cargando…'} people={(staff ?? []).filter(({ role }) => role === 'chofer')} value={driver} disabled={saving || !staff} note={() => undefined} onChange={setDriver} />
             <PersonPicker label="Auxiliar (opcional)" placeholder={staff ? 'Escribe el nombre del auxiliar' : 'Cargando…'} people={(staff ?? []).filter(({ role }) => role === 'auxiliar')} value={assistant} disabled={saving || !staff} note={() => undefined} onChange={setAssistant} /></>}
           {truck !== null && origin && meters !== undefined && <p className={meters !== null && meters <= LEJOS_M ? 'dispatch-trip__hint' : 'dispatch-form__warn'} role="status">

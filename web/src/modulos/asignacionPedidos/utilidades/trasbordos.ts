@@ -1,6 +1,6 @@
 import type { Order } from '../tipos/dispatch.types';
+import type { TruckOrder } from '../tipos/schedule.types';
 import type { Transfer, TransferPhotoType, TransferPlan, TransferReason, TransferType } from '../tipos/trasbordo.types';
-import { aTitulo } from './dispatch-format';
 import { routeOf } from './order-labels';
 
 /** Ruta «TRANSBORDOS EN LIMA» del ERP. */
@@ -41,6 +41,22 @@ export function previstoDe(order: Order, plans: TransferPlan[]): { to: 'CLIENTE'
   if (plan) return plan.to === 'NINGUNO' ? null : { to: plan.to, agency: plan.agency, place: plan.place };
   return routeOf(order) === RUTA_TRASBORDOS ? { to: null, agency: null, place: null } : null;
 }
+/** Pedidos de un camión que faltan pasar a otro vehículo; `orderId` null = todavía sin orden de despacho. */
+export type PorTrasbordar = { vehicleId: number; orderId: number | null; orders: Order[] };
+/** Agrupa por camión y orden lo previsto que nadie registró. `unassigned` son los que aún no tienen camión. */
+export function porTrasbordar(orders: Order[], truckOrders: TruckOrder[], transfers: Transfer[], plans: TransferPlan[]): { groups: PorTrasbordar[]; unassigned: Order[] } {
+  const pending = orders.filter(order => previstoDe(order, plans) && !historialDe(transfers, order.id_pedido).length);
+  const groups = new Map<string, PorTrasbordar>();
+  for (const order of pending) {
+    const vehicleId = order.id_vehiculo;
+    if (!vehicleId) continue;
+    const orderId = truckOrders.find(item => item.vehicleId === vehicleId && item.orderIds.includes(order.id_pedido))?.id ?? null;
+    const key = vehicleId + '-' + orderId;
+    const group = groups.get(key);
+    if (group) group.orders.push(order); else groups.set(key, { vehicleId, orderId, orders: [order] });
+  }
+  return { groups: [...groups.values()].sort((a, b) => b.orders.length - a.orders.length || a.vehicleId - b.vehicleId), unassigned: pending.filter(order => !order.id_vehiculo) };
+}
 export type TransferTag = { label: string; title: string; tone: 'transfer' | 'loaded' };
 export function etiquetaDe(order: Order, transfers: Transfer[], plans: TransferPlan[]): TransferTag | null {
   const ultimo = historialDe(transfers, order.id_pedido).at(-1);
@@ -49,21 +65,4 @@ export function etiquetaDe(order: Order, transfers: Transfer[], plans: TransferP
   if (!previsto) return null;
   const quien = previsto.to === 'AGENCIA' ? 'A la agencia ' + (previsto.agency ?? '') : previsto.to === 'CLIENTE' ? 'Al camión del cliente' : 'Su ruta es de trasbordos';
   return { label: 'Va a trasbordo', tone: 'transfer', title: quien.trim() + (previsto.place ? ' · ' + previsto.place : ' · Falta indicar el punto de encuentro') };
-}
-
-export type Conteo = { name: string; orders: number };
-function contar(pares: string[]): Conteo[] {
-  const total = new Map<string, number>();
-  for (const name of pares) total.set(name, (total.get(name) ?? 0) + 1);
-  return [...total].map(([name, orders]) => ({ name, orders })).sort((a, b) => b.orders - a.orders || a.name.localeCompare(b.name, 'es'));
-}
-/** Dónde, con qué camión y por qué se trasborda más. Cuenta pedidos y deja fuera lo anulado. */
-export function resumen(transfers: Transfer[]) {
-  const pedidos = transfers.filter(t => !t.cancelled).flatMap(t => t.orders.map(order => ({ t, order })));
-  return {
-    orders: pedidos.length,
-    zones: contar(pedidos.map(({ order }) => aTitulo(order.zone ?? '') || 'Sin ruta')),
-    trucks: contar(pedidos.map(({ t }) => t.from.plate)),
-    reasons: contar(pedidos.map(({ t }) => MOTIVOS[t.reason])),
-  };
 }

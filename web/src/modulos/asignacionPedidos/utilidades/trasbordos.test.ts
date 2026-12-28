@@ -4,7 +4,7 @@ import type { Delivery } from '../tipos/delivery.types';
 import type { Order } from '../tipos/dispatch.types';
 import type { Transfer } from '../tipos/trasbordo.types';
 import { repartos } from './entregas';
-import { etiquetaDe, historialDe, previstoDe, resumen } from './trasbordos';
+import { etiquetaDe, historialDe, porTrasbordar, previstoDe } from './trasbordos';
 
 const camion = (vehicleId: number, plate: string) => ({ orderId: vehicleId, number: 'OD', vehicleId, plate, driver: 'X', assistant: null, position: null });
 const A = camion(1, 'AAA-001'), B = camion(2, 'BBB-002'), C = camion(3, 'CCC-003');
@@ -38,8 +38,9 @@ test('cada camión responde por lo suyo: entregó, trasbordó o le pasaron', () 
   assert.deepEqual(repartos([pedido(10, B)], [], [paso(1, A, B, [10])]).map(({ plate, passed, status }) => [plate, passed.length, status]), [['AAA-001', 1, 'FINALIZADO'], ['BBB-002', 0, 'SIN_INICIAR']]);
 });
 
-test('el resumen cuenta pedidos, sin los anulados', () => {
-  const total = resumen([paso(1, A, B, [10, 11]), paso(2, B, null, [12], { reason: 'RECOGE_CLIENTE' }), paso(3, A, B, [13], { cancelled: { by: '', at: '', reason: '' } })]);
-  assert.equal(total.orders, 3);
-  assert.deepEqual([total.trucks[0], total.reasons[1], total.zones], [{ name: 'AAA-001', orders: 2 }, { name: 'Recoge el cliente', orders: 1 }, [{ name: 'Ate', orders: 3 }]]);
+test('por trasbordar: agrupa por camión y orden, cuenta los sin camión y olvida lo ya registrado', () => {
+  const orden = { id: 7, number: 'OD-7', vehicleId: 1, departureId: 1, orderIds: [10, 11, 12], confirmedBy: '', confirmedAt: '' };
+  const { groups, unassigned } = porTrasbordar([pedido(10, A, '017'), pedido(11, A, '017'), pedido(12, A, '017'), pedido(13, A), pedido(14, B, '017'), pedido(15, null, '017')], [orden], [paso(1, A, null, [12])], []);
+  assert.deepEqual(groups.map(({ vehicleId, orderId, orders }) => [vehicleId, orderId, orders.map(({ id_pedido: id }) => id)]), [[1, 7, [10, 11]], [2, null, [14]]]);
+  assert.deepEqual(unassigned.map(({ id_pedido: id }) => id), [15]);
 });

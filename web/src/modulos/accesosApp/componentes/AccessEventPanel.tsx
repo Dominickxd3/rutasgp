@@ -1,3 +1,4 @@
+import { GoogleMapsLogo } from '../../../compartido/mapas/GoogleMapsLogo';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { parseModel } from '../../celulares/utilidades/device-format';
@@ -80,7 +81,7 @@ export function AccessEventPanel({ event, account, onClose }: Props) {
           <p className="accesos__place">{locationText(event)}</p>
           {event.location && (
             <a href={`https://www.google.com/maps/search/?api=1&query=${event.location.latitude},${event.location.longitude}`}
-              target="_blank" rel="noreferrer">Abrir en Google Maps</a>
+              target="_blank" rel="noreferrer"><GoogleMapsLogo /> Abrir en Google Maps</a>
           )}
         </div>
       )}

@@ -69,12 +69,14 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
   });
   const pending = rows.filter(row => !row.complete);
   const visible = rows.filter(row => (filter === 'all' || row.complete === (filter === 'done'))
-    && buscarPersonas([{ id: row.id, name: [row.plate, row.plate.replace('-', ''), row.departure?.driver.name, row.departure?.assistant?.name].join(' ') }], search).length > 0);
+    && buscarPersonas([{ id: row.id, name: [row.plate, row.plate.replace('-', ''), row.departure?.driver.name, row.departure?.assistant?.name, row.order?.number].join(' ') }], search).length > 0);
   const count = { all: rows.length, pending: pending.length, done: rows.length - pending.length };
   // Va en una orden lo que ya tiene hora, chofer y pedidos; el auxiliar puede faltar
   const canOrder = (row: Row) => truckOrdersReady && !!row.departure && !row.order && row.load.length > 0;
   const chosen = rows.filter(row => canOrder(row) && marked.includes(row.departure!.id));
   const selectable = visible.filter(canOrder);
+  /** Todas las que ya pueden tener su orden, aunque el filtro no las muestre. */
+  const orderable = rows.filter(canOrder);
   const allMarked = selectable.length > 0 && selectable.every(row => chosen.includes(row));
   const toggle = (id: number) => setMarked(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
 
@@ -99,23 +101,6 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
     {error && <p className="dispatch-message dispatch-message--error" role="alert">{error}</p>}
     {!ready && <p className="dispatch-order__notice" role="status">Todavía no se puede guardar: falta activar las órdenes de despacho en la base de datos.</p>}
 
-    {rows.length > 0 && <section className="dispatch-day__card" aria-label="Órdenes de despacho">
-      <div>
-        <div><h2>Órdenes de despacho</h2>
-          <p role="status">{chosen.length ? (chosen.length === 1 ? '1 salida marcada' : chosen.length + ' salidas marcadas') + ': cada una tendrá su propia orden' : 'Cada camión tiene su propia orden. Marca uno o varios para generarlas.'}</p></div>
-        <button type="button" className="dispatch-btn dispatch-btn--primary" disabled={creating || !chosen.length} onClick={() => void generate()}
-          title={!truckOrdersReady ? 'Falta activar las órdenes de despacho en la base' : undefined}>
-          {creating ? 'Generando…' : chosen.length ? chosen.length > 1 ? `Generar ${chosen.length} órdenes` : 'Generar orden' : 'Generar orden'}</button>
-      </div>
-      {truckOrders.length > 0 && <ul className="dispatch-day__orders">{truckOrders.map(({ number, confirmedBy, confirmedAt, departureId }) => { const departure = departures.find(({ id }) => id === departureId);
-        // Los que siguen en el camión: si el ERP anula uno, deja de contar
-        const total = rows.find(row => row.departure?.id === departureId)?.load.length ?? 0; return <li key={number}>
-        <strong>{number}</strong>
-        <span>{departure?.plate} · sale {departure?.time} · {total === 1 ? '1 pedido' : total + ' pedidos'}</span>
-        <small>{hour.format(new Date(confirmedAt))} · {confirmedBy}</small></li>; })}</ul>}
-      <div><span>Programación de vehículos</span><strong>{count.done} de {rows.length} listos</strong>
-        <progress max={rows.length} value={count.done} aria-label="Avance de la programación" /></div>
-    </section>}
     <div className="dispatch-day__tools">
       <div className="dispatch-day__filters" role="group" aria-label="Filtrar por estado">
         {FILTERS.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
@@ -124,7 +109,7 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
       <button type="button" className="dispatch-btn" aria-haspopup="dialog" onClick={() => setOpened({ vehicleId: null, departureId: null })}>
         <i className="pi pi-plus" aria-hidden="true" /> Programar camión</button>
     </div>
-    <input type="search" className="dispatch-day__search" aria-label="Buscar vehículo, chofer o auxiliar" placeholder="Buscar vehículo, chofer o auxiliar…"
+    <input type="search" className="dispatch-day__search" aria-label="Buscar vehículo, chofer, auxiliar u orden" placeholder="Buscar vehículo, chofer, auxiliar u orden…"
       value={search} onChange={event => setSearch(event.target.value)} />
 
     {visible.length > 0 ? <table className="dispatch-order__table dispatch-day__table">
@@ -144,7 +129,7 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
         <td data-label="Personal" className="dispatch-day__crew">
           <div><i className="pi pi-user" role="img" aria-label="Chofer" />{departure?.driver.name ?? 'Sin chofer'}</div>
           <div><i className="pi pi-users" role="img" aria-label="Auxiliar" /><span>{departure?.assistant?.name ?? 'Sin auxiliar'}</span></div></td>
-        <td data-label="Estado"><span className={'dispatch-tag dispatch-tag--' + (own ? 'info' : complete ? 'loaded' : 'pending')}>{label}</span>{own && <small>{own.number}</small>}</td>
+        <td data-label="Estado"><span className={'dispatch-tag dispatch-tag--' + (own ? 'info' : complete ? 'loaded' : 'pending')}>{label}</span>{own && <><small className="dispatch-day__number">{own.number}</small><small>{hour.format(new Date(own.confirmedAt))} · {own.confirmedBy}</small></>}</td>
         <td>{last && tripsReady && <button type="button" className="dispatch-day__icon" aria-haspopup="dialog" aria-label={'Agregar otro viaje a ' + plate} title="Agregar otro viaje"
           onClick={event => { event.stopPropagation(); setOpened({ vehicleId: id, departureId: null }); }}><i className="pi pi-plus" aria-hidden="true" /></button>}
           <button type="button" className="dispatch-day__icon" aria-haspopup="dialog" aria-label={'Ver historial de ' + plate} title="Ver historial"
@@ -154,8 +139,17 @@ export function DispatchOrder({ date, orders, vehicles }: { date: string; orders
     </table> : <p className="dispatch-empty">{!rows.length ? 'Todavía no hay camiones con pedidos en esta fecha.'
       : search.trim() ? 'Ningún vehículo ni persona coincide.' : filter === 'pending' ? 'No queda ningún camión pendiente.' : 'Todavía no hay camiones listos.'}</p>}
 
+    {orderable.length > 0 && <section className="dispatch-day__bar" aria-label="Generar órdenes de despacho">
+      <p role="status"><strong>{chosen.length ? chosen.length === 1 ? chosen[0].plate + ' marcado' : chosen.length + ' salidas marcadas'
+        : orderable.length === 1 ? orderable[0].plate + ' está listo para su orden' : orderable.length + ' salidas listas para su orden'}</strong>
+        <span>{chosen.length ? totalKg(chosen.flatMap(({ load }) => load)) + ' · una orden por salida' : 'Ya tienen hora, chofer y pedidos'}</span></p>
+      {chosen.length < orderable.length && <button type="button" className="dispatch-btn" disabled={creating} onClick={() => setMarked(orderable.map(row => row.departure!.id))}>{orderable.length === 1 ? 'Marcar' : 'Marcar todas'}</button>}
+      {chosen.length > 0 && <button type="button" className="dispatch-btn dispatch-btn--primary" disabled={creating} onClick={() => void generate()}>
+        {creating ? 'Generando…' : chosen.length > 1 ? `Generar ${chosen.length} órdenes` : 'Generar orden'}</button>}
+    </section>}
+
     {history && <TruckHistoryDialog vehicleId={history.id} plate={history.plate} onClose={() => setHistory(null)} />}
-    {opened && <DepartureDialog date={date} vehicleId={opened.vehicleId} departureId={opened.departureId} departures={departures} vehicles={vehicles} ordersOf={ordersOf}
+    {opened && <DepartureDialog key={opened.vehicleId + '-' + opened.departureId} date={date} vehicleId={opened.vehicleId} departureId={opened.departureId} departures={departures} vehicles={vehicles} ordersOf={ordersOf}
       truckOrders={truckOrders} truckOrdersReady={truckOrdersReady}
       ready={ready} returnReady={returnReady} tripsReady={tripsReady} onSaved={reload} onClose={() => setOpened(null)} />}
   </div>;
